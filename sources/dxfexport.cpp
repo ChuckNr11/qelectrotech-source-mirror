@@ -864,6 +864,10 @@ void DxfExport::write(Diagram *diagram, int width, int height,
 		qreal fontSize = xref->font().pointSizeF();
 		if (fontSize < 0)
 			fontSize = xref->font().pixelSize();
+			//The label is drawn scaled on the sheet, so the export
+			//has to use the size it takes there, and the offsets
+			//below are multiples of that size
+		fontSize *= xref->scale();
 
 		qreal angle = xref->rotation();
 		QGraphicsItem *parent = xref->parentItem();

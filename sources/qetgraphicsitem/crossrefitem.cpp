@@ -377,6 +377,11 @@ void CrossRefItem::autoPos()
 	if (m_element->elementData().m_master_type == ElementData::PLC)
 		return;
 
+		//The scale is set first: every positioning below places the
+		//scaled size, and keepReadable() only writes transform(), which
+		//QGraphicsItem applies after scale() and so does not clear it.
+	applyScale();
+
 		//Below the symbol, or where the user put it: a master with its own
 		//display, whose cross reference is a child of the symbol itself
 	if (!m_text && !m_group && m_display.enabled
@@ -384,9 +389,11 @@ void CrossRefItem::autoPos()
 			|| m_display.position == ElementData::XRefDisplay::Manual))
 	{
 		const QRectF body = m_element->mapRectToScene(m_element->drawingRect());
+		const qreal factor = m_properties.xrefScaleFactor();
 		const QPointF target = m_display.position == ElementData::XRefDisplay::Manual
 				? m_element->scenePos() + m_display.manual
-				: QPointF(body.center().x() - boundingRect().width() / 2,
+				: QPointF(body.center().x()
+						  - boundingRect().width() * factor / 2,
 						  body.bottom() + m_display.gap);
 		setPos(pos() + parentItem()->mapFromScene(target)
 			   - parentItem()->mapFromScene(mapToScene(boundingRect().topLeft())));
@@ -400,6 +407,31 @@ void CrossRefItem::autoPos()
 	else
 		QGIUtility::centerToParentBottom(this);
 	m_element->keepReadable(this);
+}
+
+/**
+	@brief CrossRefItem::applyScale
+	Draw this cross reference at the size its properties ask for.
+	The scale is applied about the top left of the bounding rect, the
+	corner the positioning code places, so a factor other than 1.0
+	grows the item down and to the right of the point it was put at.
+	keepReadable() only writes transform(), which QGraphicsItem applies
+	after scale(): the scale is not cleared by it.
+*/
+void CrossRefItem::applyScale()
+{
+	const QRectF rect = boundingRect();
+	const qreal factor = m_properties.xrefScaleFactor();
+
+	if (rect.isEmpty() || qFuzzyCompare(factor, qreal(1.0)))
+	{
+		setTransformOriginPoint(QPointF());
+		setScale(1.0);
+		return;
+	}
+
+	setTransformOriginPoint(rect.topLeft());
+	setScale(factor);
 }
 
 /**
@@ -446,6 +478,9 @@ void CrossRefItem::stackAtBottom()
 	QList<Placed> placed;
 	for (CrossRefItem *xref : std::as_const(xrefs)) {
 		const qreal offset = xref->m_properties.offset();
+			//Positioning places the scaled size, so the scale of every
+			//cross in the loop has to be set before it is placed
+		xref->applyScale();
 		QGIUtility::centerToBottomDiagram(xref, xref->m_element,
 										  offset <= 40 ? 5 : offset);
 		if (xref->boundingRect().isEmpty()

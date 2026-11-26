@@ -91,6 +91,42 @@
        </layout>
       </item>
       <item>
+       <layout class="QHBoxLayout" name="horizontalLayout_9">
+        <item>
+         <widget class="QLabel" name="m_scale_label">
+          <property name="text">
+           <string>Scale:</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QDoubleSpinBox" name="m_scale_sb">
+          <property name="toolTip">
+           <string>Scale factor applied to every cross reference of this type. 1.0 keeps the historical size.</string>
+          </property>
+          <property name="whatsThis">
+           <string>Scale factor applied to every cross reference of this type, lines and texts alike. 1.0 keeps the historical size, above 1.0 draws it bigger, below 1.0 smaller.</string>
+          </property>
+          <property name="decimals">
+           <number>1</number>
+          </property>
+          <property name="minimum">
+           <double>0.500000000000000</double>
+          </property>
+          <property name="maximum">
+           <double>3.000000000000000</double>
+          </property>
+          <property name="singleStep">
+           <double>0.100000000000000</double>
+          </property>
+          <property name="value">
+           <double>1.000000000000000</double>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </item>
+      <item>
        <widget class="QCheckBox" name="m_stack_overlapping_cb">
         <property name="toolTip">
          <string>When the texts of two cross-references overlap, the one of the higher element is placed above the other.</string>
@@ -351,6 +387,7 @@
   <tabstop>m_type_cb</tabstop>
   <tabstop>m_snap_to_cb</tabstop>
   <tabstop>m_offset_sb</tabstop>
+  <tabstop>m_scale_sb</tabstop>
   <tabstop>m_stack_overlapping_cb</tabstop>
   <tabstop>m_xrefpos_cb</tabstop>
   <tabstop>m_display_has_contacts_rb</tabstop>

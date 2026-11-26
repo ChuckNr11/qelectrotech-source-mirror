@@ -415,13 +415,15 @@ void ElementTextItemGroup::updateAlignment()
 	if(m_slave_Xref_item)
 	{
 		int slave_offset = 0;
+		qreal scale = 1.0;
 		Element *master_elmt = m_parent_element->linkedElements().isEmpty()
 			? nullptr : m_parent_element->linkedElements().first();
 		if (master_elmt && m_parent_element->diagram()) {
 			XRefProperties xrp = m_parent_element->diagram()->project()->defaultXRefProperties(master_elmt->kindInformations()["type"].toString());
 			slave_offset = xrp.slaveOffset();
+			scale = xrp.xrefScaleFactor();
 		}
-		adjustSlaveXrefPos(slave_offset);
+		adjustSlaveXrefPos(slave_offset, scale);
 	}
 	if(m_hold_to_bottom_of_page)
 		autoPos();
@@ -1041,7 +1043,8 @@ void ElementTextItemGroup::updateXref()
 					else
 						m_slave_Xref_item->setPlainText(xref_label);
 					
-					adjustSlaveXrefPos(xrp.slaveOffset());
+					adjustSlaveXrefPos(xrp.slaveOffset(),
+										xrp.xrefScaleFactor());
 					return;
 				}
 			}
@@ -1115,12 +1118,15 @@ void ElementTextItemGroup::updateXref()
 	}
 }
 
-void ElementTextItemGroup::adjustSlaveXrefPos(int slave_offset)
+void ElementTextItemGroup::adjustSlaveXrefPos(int slave_offset, qreal scale)
 {
 	QRectF r = boundingRect();
-	QPointF pos(r.center().x() - m_slave_Xref_item->boundingRect().width()/2,
-				r.bottom() + slave_offset);
-	m_slave_Xref_item->setPos(pos);
+		//Only the width is scaled: the item hangs from pos(), so a
+		//factor of 1 gives exactly the position this has always had
+	const qreal w = m_slave_Xref_item->boundingRect().width() * scale;
+	m_slave_Xref_item->setScale(scale);
+	m_slave_Xref_item->setPos(r.center().x() - w/2,
+							  r.bottom() + slave_offset);
 }
 
 void ElementTextItemGroup::autoPos()
@@ -1138,8 +1144,9 @@ void ElementTextItemGroup::autoPos()
 		{
 			QRectF rectXref = master->XrefBoundingRect();
 			offset = xrp.offset() <= 40 ? 5 : xrp.offset();
-			
-			offset += (int)rectXref.height();
+				//The cross is drawn scaled, so it is the height it
+				//takes on the sheet which stands above the group
+			offset += (int)(rectXref.height() * xrp.xrefScaleFactor());
 		}
 	}
 	qreal r = rotation();

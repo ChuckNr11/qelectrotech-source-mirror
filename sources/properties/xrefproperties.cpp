@@ -94,6 +94,7 @@ void XRefProperties::toSettings(QSettings &settings,
 	settings.setValue(prefix % "offset", offset);
 	int slave_offset = m_slave_offset;
 	settings.setValue(prefix % "slave_offset", slave_offset);
+	settings.setValue(prefix % "xrefscalefactor", m_scale_factor);
 	QString master_label = m_master_label;
 	settings.setValue(prefix % "master_label", master_label);
 	QString slave_label = m_slave_label;
@@ -128,6 +129,10 @@ void XRefProperties::fromSettings(const QSettings &settings,
 	snap == "bottom"? m_snap_to = Bottom : m_snap_to = Label;
 	m_offset = settings.value(prefix % "offset", "0").toInt();
 	m_slave_offset = settings.value(prefix % "slave_offset", "0").toInt();
+		//A setting which is missing or holds no positive number keeps
+		//the historical size
+	const qreal scale = settings.value(prefix % "xrefscalefactor", 1.0).toDouble();
+	m_scale_factor = scale > 0 ? scale : 1.0;
 	m_master_label = settings.value(prefix % "master_label", "%f-%l%c").toString();
 	m_slave_label = settings.value(prefix % "slave_label", "(%f-%l%c)").toString();
 	m_font = settings.value(prefix % "font").toString();
@@ -168,6 +173,12 @@ QDomElement XRefProperties::toXml(QDomDocument &xml_document) const
 	int offset = m_offset;
 	xml_element.setAttribute("offset", QString::number(offset));
 	xml_element.setAttribute("slave_offset", QString::number(m_slave_offset));
+		//Only written when it differs from 1.0: a project which never
+		//asked for another size saves exactly what it saved before this
+		//attribute existed.
+	if (!qFuzzyCompare(m_scale_factor, qreal(1.0)))
+		xml_element.setAttribute("xrefscalefactor",
+								QString::number(m_scale_factor, 'g', 3));
 	QString master_label = m_master_label;
 	xml_element.setAttribute("master_label", master_label);
 	QString slave_label = m_slave_label;
@@ -206,6 +217,11 @@ bool XRefProperties::fromXml(const QDomElement &xml_element) {
 
 	m_offset = xml_element.attribute("offset", "0").toInt();
 	m_slave_offset = xml_element.attribute("slave_offset", "0").toInt();
+	bool scale_ok = false;
+	const qreal scale = xml_element.attribute("xrefscalefactor")
+			.toDouble(&scale_ok);
+		//A missing, empty or garbage attribute keeps the historical size
+	m_scale_factor = scale_ok && scale > 0 ? scale : 1.0;
 	m_master_label = xml_element.attribute("master_label", "%f-%l%c");
 	m_slave_label = xml_element.attribute("slave_label","(%f-%l%c)");
 	m_font = xml_element.attribute("font");
@@ -261,6 +277,7 @@ bool XRefProperties::operator ==(const XRefProperties &xrp) const{
 			&& m_master_label== xrp.m_master_label
 			&& m_offset      == xrp.m_offset
 			&& m_slave_offset== xrp.m_slave_offset
+			&& qFuzzyCompare(m_scale_factor, xrp.m_scale_factor)
 			&& m_xref_pos    == xrp.m_xref_pos
 			&& m_slave_label == xrp.m_slave_label
 			&& m_font        == xrp.m_font);

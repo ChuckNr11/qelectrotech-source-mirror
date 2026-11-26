@@ -2393,6 +2393,18 @@ add_test(NAME tst_xrefpos COMMAND tst_xrefpos)
 target_include_directories(tst_xrefpos PRIVATE ${QET_DIR}/sources)
 target_link_libraries(tst_xrefpos PRIVATE Qt::Test Qt::Widgets Qt::Xml pugixml::pugixml)
 
+# XRefProperties::fromXml() -- the scale factor of a cross reference:
+# a project written before the attribute existed, or with garbage in
+# it, draws every cross reference at the size it has always had.
+add_executable(
+  tst_xrefscale
+  tst_xrefscale.cpp
+  ${QET_DIR}/sources/properties/xrefproperties.cpp
+  ${QET_DIR}/sources/properties/propertiesinterface.cpp)
+add_test(NAME tst_xrefscale COMMAND tst_xrefscale)
+target_include_directories(tst_xrefscale PRIVATE ${QET_DIR}/sources)
+target_link_libraries(tst_xrefscale PRIVATE Qt::Test Qt::Widgets Qt::Xml pugixml::pugixml)
+
 # BorderProperties::fromXml() -- the project's <border> for new folios:
 # column width and row height are decimals and are read as such.
 add_executable(

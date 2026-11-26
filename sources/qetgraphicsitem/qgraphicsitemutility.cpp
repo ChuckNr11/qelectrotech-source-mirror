@@ -42,7 +42,14 @@ bool centerToParentBottom(QGraphicsItem *item) {
 
 	QPointF p = item -> parentItem() -> boundingRect().center();
 	p.ry() +=   item -> parentItem() -> boundingRect().height()/2;
-	p.rx() -=  (item -> boundingRect().width()/2 + item->boundingRect().left()); //< we add boundingrect.left because this value can be négative
+		//The centre of the rect as it is drawn: a scaled item covers
+		//width() * scale() on the sheet, and the centre has to be the
+		//centre of that, not of the unscaled rect.
+	const QRectF rect = item -> boundingRect();
+	const qreal scale = item -> scale();
+	const QPointF centre = rect.topLeft()
+			+ (rect.center() - rect.topLeft()) * scale;
+	p.rx() -=  centre.x(); //< we add boundingrect.left because this value can be négative
 
 	item -> setPos(p);
 	return true;
@@ -66,12 +73,19 @@ bool centerToBottomDiagram (QGraphicsItem *item_to_center, Element *element_to_f
 	
 	QRectF  border = element_to_follow -> diagram() -> border_and_titleblock.insideBorderRect();
 	QPointF point  = element_to_follow -> sceneBoundingRect().center();
-	
-	point.setY(border.bottom() - item_to_center -> boundingRect().height() - offset );
-	point.rx() -= (item_to_center -> boundingRect().width()/2);
+
+		//The rect as it is drawn: a scaled item is boundingRect() scaled
+		//about its top left, so that is the size it takes on the sheet.
+	const QRectF item_rect = item_to_center -> boundingRect();
+	const qreal item_scale = item_to_center -> scale();
+	const QSizeF drawn_size(item_rect.width() * item_scale,
+							item_rect.height() * item_scale);
+
+	point.setY(border.bottom() - drawn_size.height() - offset );
+	point.rx() -= (drawn_size.width()/2);
 	
 		//Apply the difference between the pos() of item and its bounding rect
-	QPointF tl = item_to_center->boundingRect().topLeft();
+	QPointF tl = item_rect.topLeft();
 	point.rx() -= tl.x();
 	point.ry() -= tl.y();
 	
@@ -81,10 +95,18 @@ bool centerToBottomDiagram (QGraphicsItem *item_to_center, Element *element_to_f
 		//given back below
 	item_to_center -> resetTransform();
 	
-	item_to_center->setPos(item_to_center->mapFromScene(point));
+		//Through the parent, not the item: mapFromScene() of the item
+		//itself inverts its own scale too, which would put a scaled item
+		//at point / scale instead of point. The parent's mapping is the
+		//same for every scale, and the same as the item's for scale 1.
+	QGraphicsItem *parent = item_to_center->parentItem();
+	if (parent)
+		item_to_center->setPos(parent->mapFromScene(point));
+	else
+		item_to_center->setPos(point);
 	
 	qreal rot = item_to_center->rotation();
-	QGraphicsItem *parent = item_to_center->parentItem();
+	parent = item_to_center->parentItem();
 	while (parent) {
 		rot += parent->rotation();
 		parent = parent->parentItem();
@@ -103,8 +125,8 @@ bool centerToBottomDiagram (QGraphicsItem *item_to_center, Element *element_to_f
 		const QPointF wanted(
 					element_to_follow->sceneBoundingRect().center().x()
 					- placed.width() / 2,
-					border.bottom() - item_to_center->boundingRect().height() - offset);
-		QGraphicsItem *parent = item_to_center->parentItem();
+					border.bottom() - drawn_size.height() - offset);
+		parent = item_to_center->parentItem();
 		item_to_center->setPos(parent->mapFromScene(
 								   parent->mapToScene(item_to_center->pos())
 								   + wanted - placed.topLeft()));

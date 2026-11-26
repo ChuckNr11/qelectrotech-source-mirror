@@ -133,6 +133,7 @@ class CrossRefItem : public QGraphicsObject
 
 	private:
 		void linkedChanged();
+		void applyScale();
 		void buildHeaderContact(QPainter &painter, QPointF no_pos, QPointF nc_pos);
 		void setUpCrossBoundingRect(QPainter &painter);
 		void setGeometryRect(const QRectF &rect);

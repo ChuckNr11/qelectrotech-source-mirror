@@ -201,6 +201,7 @@ void XRefPropertiesWidget::saveProperties(int index) {
 	if (ui->m_slave_offset_sb->value() != qBound(ui->m_slave_offset_sb->minimum(), xrp.slaveOffset(),
 												 ui->m_slave_offset_sb->maximum()))
 		xrp.setSlaveOffset(ui->m_slave_offset_sb->value());
+	xrp.setXrefScaleFactor(ui->m_scale_sb->value());
 
 	m_properties.insert(type, xrp);
 }
@@ -237,6 +238,8 @@ void XRefPropertiesWidget::updateDisplay()
 
 	int slave_offset = xrp.slaveOffset();
 	ui->m_slave_offset_sb->setValue(slave_offset);
+
+	ui->m_scale_sb->setValue(xrp.xrefScaleFactor());
 
 	if (xrp.snapTo() == XRefProperties::Bottom){
 		 ui->m_snap_to_cb->setCurrentIndex(ui->m_snap_to_cb->findData("bottom"));
@@ -280,6 +283,10 @@ void XRefPropertiesWidget::updateDisplay()
 	ui->m_display_has_cross_rb->setVisible(!is_plc);
 	ui->m_show_terminal_name_cb->setVisible(!is_plc);
 	ui->m_show_all_slaves_cb->setVisible(!is_plc);
+		//A PLC's cross reference is its IO table, drawn by the element
+		//itself: the scale would be offered for nothing
+	ui->m_scale_label->setVisible(!is_plc);
+	ui->m_scale_sb->setVisible(!is_plc);
 
 	//A cable is not an element: it draws no cross of its own and stands
 	//at no place of the sheet to be pointed at. Its reference is a line
