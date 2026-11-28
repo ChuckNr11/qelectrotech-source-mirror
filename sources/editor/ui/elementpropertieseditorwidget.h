@@ -111,6 +111,7 @@ class ElementPropertiesEditorWidget : public QDialog
 		void readPlcTable();
 		void plcSetupExtraColumns(int row, const ElementData::PlcIO &io);
 		void plcAddModuleLabelRow(int module, const QString &label);
+		void plcAddBoxSupplyRow(const ElementData::PlcSupplyRow &supply);
 		void populateTerminalSizeCombos(double section, double width, const QString &catalog_entry);
 		void refreshTerminalWidthCombo();
 		void populateTerminalColorCombo(const QString &spec);
@@ -170,6 +171,16 @@ class ElementPropertiesEditorWidget : public QDialog
 	QLineEdit *m_plc_box_title_edit = nullptr;
 	QLineEdit *m_plc_box_row_edit = nullptr;
 	QLineEdit *m_plc_box_supply_edit = nullptr;
+	QLineEdit *m_plc_box_left_outer_edit = nullptr;
+	QLineEdit *m_plc_box_left_inner_edit = nullptr;
+	QLineEdit *m_plc_box_right_inner_edit = nullptr;
+	QLineEdit *m_plc_box_right_outer_edit = nullptr;
+	QSpinBox *m_plc_box_outer_width_spinbox = nullptr;
+	QComboBox *m_plc_box_terminal_mark_cb = nullptr;
+	QComboBox *m_plc_box_channel_mark_cb = nullptr;
+	QSpinBox *m_plc_box_columns_spinbox = nullptr;
+	QLineEdit *m_plc_box_footer_edit = nullptr;
+	QTableWidget *m_plc_box_supply_rows = nullptr;
 	QSpinBox *m_plc_rack_slot_w_spinbox = nullptr;
 	QSpinBox *m_plc_rack_slot_h_spinbox = nullptr;
 	QCheckBox *m_plc_rack_range_cb = nullptr;

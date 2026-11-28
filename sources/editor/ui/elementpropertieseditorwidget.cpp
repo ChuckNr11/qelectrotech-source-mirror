@@ -1711,6 +1711,95 @@ void ElementPropertiesEditorWidget::createPlcConfigWidgets()
 	m_plc_box_supply_edit->setToolTip(
 		tr("Text of the supply row (blank = the built-in one)"));
 	box_layout->addWidget(m_plc_box_supply_edit, 4, 1, 1, 3);
+
+	// Text zones beside and inside the frame, the marks on the
+	// border, the footer and the supply terminals of a card overview
+	const QString zone_tip =
+		tr("Text beside the box. A | in the template splits it into "
+		   "the block at the outer edge and the block against the "
+		   "border.\n%1").arg(plc_placeholders);
+
+	box_layout->addWidget(new QLabel(tr("Outside left:"), box_page), 5, 0);
+	m_plc_box_left_outer_edit = new QLineEdit(box_page);
+	m_plc_box_left_outer_edit->setToolTip(zone_tip);
+	box_layout->addWidget(m_plc_box_left_outer_edit, 5, 1, 1, 3);
+	box_layout->addWidget(new QLabel(tr("Inside left:"), box_page), 6, 0);
+	m_plc_box_left_inner_edit = new QLineEdit(box_page);
+	m_plc_box_left_inner_edit->setPlaceholderText(
+		QStringLiteral("%label  %address  %function"));
+	m_plc_box_left_inner_edit->setToolTip(plc_placeholders);
+	box_layout->addWidget(m_plc_box_left_inner_edit, 6, 1, 1, 3);
+	box_layout->addWidget(new QLabel(tr("Inside right:"), box_page), 7, 0);
+	m_plc_box_right_inner_edit = new QLineEdit(box_page);
+	m_plc_box_right_inner_edit->setPlaceholderText(
+		QStringLiteral("%label  %address  %function"));
+	m_plc_box_right_inner_edit->setToolTip(plc_placeholders);
+	box_layout->addWidget(m_plc_box_right_inner_edit, 7, 1, 1, 3);
+	box_layout->addWidget(new QLabel(tr("Outside right:"), box_page), 8, 0);
+	m_plc_box_right_outer_edit = new QLineEdit(box_page);
+	m_plc_box_right_outer_edit->setToolTip(zone_tip);
+	box_layout->addWidget(m_plc_box_right_outer_edit, 8, 1, 1, 3);
+
+	box_layout->addWidget(new QLabel(tr("Outside width:"), box_page), 9, 0);
+	m_plc_box_outer_width_spinbox = new QSpinBox(box_page);
+	m_plc_box_outer_width_spinbox->setRange(0, 300);
+	m_plc_box_outer_width_spinbox->setValue(60);
+	m_plc_box_outer_width_spinbox->setSuffix(tr(" mm"));
+	m_plc_box_outer_width_spinbox->setToolTip(
+		tr("Width of the text zones beside the box"));
+	box_layout->addWidget(m_plc_box_outer_width_spinbox, 9, 1);
+	box_layout->addWidget(new QLabel(tr("Columns per side:"), box_page), 9, 2);
+	m_plc_box_columns_spinbox = new QSpinBox(box_page);
+	m_plc_box_columns_spinbox->setRange(1, 2);
+	m_plc_box_columns_spinbox->setValue(1);
+	m_plc_box_columns_spinbox->setToolTip(
+		tr("Channel columns per side, for high-count modules"));
+	box_layout->addWidget(m_plc_box_columns_spinbox, 9, 3);
+
+	box_layout->addWidget(new QLabel(tr("Terminal mark:"), box_page), 10, 0);
+	m_plc_box_terminal_mark_cb = new QComboBox(box_page);
+	m_plc_box_terminal_mark_cb->addItem(tr("Stub"), ElementData::BoxMarkNone);
+	m_plc_box_terminal_mark_cb->addItem(tr("Circle"), ElementData::BoxMarkCircle);
+	m_plc_box_terminal_mark_cb->addItem(tr("Square"), ElementData::BoxMarkSquare);
+	m_plc_box_terminal_mark_cb->setToolTip(
+		tr("What is drawn on the border where a channel's terminal sits"));
+	box_layout->addWidget(m_plc_box_terminal_mark_cb, 10, 1);
+	box_layout->addWidget(new QLabel(tr("Channel mark:"), box_page), 10, 2);
+	m_plc_box_channel_mark_cb = new QComboBox(box_page);
+	m_plc_box_channel_mark_cb->addItem(tr("None"), ElementData::BoxChannelMarkNone);
+	m_plc_box_channel_mark_cb->addItem(tr("Contact"), ElementData::BoxChannelMarkContact);
+	m_plc_box_channel_mark_cb->setToolTip(
+		tr("A small contact mark beside a channel's terminal"));
+	box_layout->addWidget(m_plc_box_channel_mark_cb, 10, 3);
+
+	box_layout->addWidget(new QLabel(tr("Footer:"), box_page), 11, 0);
+	m_plc_box_footer_edit = new QLineEdit(box_page);
+	m_plc_box_footer_edit->setToolTip(
+		tr("Text in the footer band, e.g. the order number"));
+	box_layout->addWidget(m_plc_box_footer_edit, 11, 1, 1, 3);
+
+	box_layout->addWidget(new QLabel(tr("Supply terminals:"), box_page), 12, 0);
+	m_plc_box_supply_rows = new QTableWidget(box_page);
+	m_plc_box_supply_rows->setColumnCount(4);
+	m_plc_box_supply_rows->setHorizontalHeaderLabels({
+		tr("Terminal"), tr("Text"), tr("Reference"), tr("Side")
+	});
+	m_plc_box_supply_rows->horizontalHeader()->setSectionResizeMode(
+		QHeaderView::Stretch);
+	m_plc_box_supply_rows->setMaximumHeight(120);
+	m_plc_box_supply_rows->setToolTip(
+		tr("The box's supply terminals (L+, M, PE...). Leave the list "
+		   "empty to use the single supply row above."));
+	box_layout->addWidget(m_plc_box_supply_rows, 12, 1, 1, 3);
+	auto *supply_add = new QPushButton(tr("+"), box_page);
+	auto *supply_remove = new QPushButton(tr("-"), box_page);
+	supply_add->setMaximumWidth(30);
+	supply_remove->setMaximumWidth(30);
+	supply_add->setToolTip(tr("Add a supply terminal"));
+	supply_remove->setToolTip(tr("Remove the selected supply terminal"));
+	box_layout->addWidget(supply_add, 13, 1);
+	box_layout->addWidget(supply_remove, 13, 2);
+
 	box_layout->setColumnStretch(4, 1);
 	m_plc_display_stack->addWidget(box_page);
 
@@ -1805,6 +1894,14 @@ void ElementPropertiesEditorWidget::createPlcConfigWidgets()
 		if (row >= 0)
 			m_plc_module_labels->removeRow(row);
 	});
+	connect(supply_add, &QPushButton::clicked, this, [this]() {
+		plcAddBoxSupplyRow(ElementData::PlcSupplyRow());
+	});
+	connect(supply_remove, &QPushButton::clicked, this, [this]() {
+		int row = m_plc_box_supply_rows->currentRow();
+		if (row >= 0)
+			m_plc_box_supply_rows->removeRow(row);
+	});
 
 	// Ctrl+V shortcut for paste
 	auto *paste_shortcut = new QShortcut(QKeySequence::Paste, m_plc_table);
@@ -1880,6 +1977,33 @@ void ElementPropertiesEditorWidget::plcAddModuleLabelRow(int module, const QStri
 	module_sb->setValue(module);
 	m_plc_module_labels->setCellWidget(row, 0, module_sb);
 	m_plc_module_labels->setItem(row, 1, new QTableWidgetItem(label));
+}
+
+/**
+ * @brief ElementPropertiesEditorWidget::plcAddBoxSupplyRow
+ * Add one row to the module box's supply terminals table, with the
+ * side combo the dialog reads back.
+ * @param supply the values to show, empty for a new row
+ */
+void ElementPropertiesEditorWidget::plcAddBoxSupplyRow(const ElementData::PlcSupplyRow &supply)
+{
+	if (!m_plc_box_supply_rows)
+		return;
+
+	int row = m_plc_box_supply_rows->rowCount();
+	m_plc_box_supply_rows->insertRow(row);
+	m_plc_box_supply_rows->setItem(row, 0, new QTableWidgetItem(supply.terminal));
+	m_plc_box_supply_rows->setItem(row, 1, new QTableWidgetItem(supply.text));
+	m_plc_box_supply_rows->setItem(row, 2, new QTableWidgetItem(supply.crossRef));
+
+	auto *side_cb = new QComboBox(m_plc_box_supply_rows);
+	side_cb->addItem(tr("Left"), QStringLiteral("left"));
+	side_cb->addItem(tr("Right"), QStringLiteral("right"));
+	const QString side = supply.side.isEmpty()
+		? QStringLiteral("left") : supply.side;
+	int side_idx = side_cb->findData(side);
+	side_cb->setCurrentIndex(side_idx < 0 ? 0 : side_idx);
+	m_plc_box_supply_rows->setCellWidget(row, 3, side_cb);
 }
 
 /**
@@ -1989,6 +2113,24 @@ void ElementPropertiesEditorWidget::populatePlcTable()
 	m_plc_box_title_edit->setText(plc_data.box_settings.titleTemplate);
 	m_plc_box_row_edit->setText(plc_data.box_settings.rowTemplate);
 	m_plc_box_supply_edit->setText(plc_data.box_settings.supplyLabel);
+	m_plc_box_left_outer_edit->setText(plc_data.box_settings.leftOuterTemplate);
+	m_plc_box_left_inner_edit->setText(plc_data.box_settings.leftInnerTemplate);
+	m_plc_box_right_inner_edit->setText(plc_data.box_settings.rightInnerTemplate);
+	m_plc_box_right_outer_edit->setText(plc_data.box_settings.rightOuterTemplate);
+	m_plc_box_outer_width_spinbox->setValue(
+		static_cast<int>(plc_data.box_settings.outerZoneWidth));
+	m_plc_box_columns_spinbox->setValue(plc_data.box_settings.columnsPerSide);
+	int mark_idx = m_plc_box_terminal_mark_cb->findData(
+		plc_data.box_settings.terminalMark);
+	m_plc_box_terminal_mark_cb->setCurrentIndex(mark_idx < 0 ? 0 : mark_idx);
+	int channel_idx = m_plc_box_channel_mark_cb->findData(
+		plc_data.box_settings.channelMark);
+	m_plc_box_channel_mark_cb->setCurrentIndex(channel_idx < 0 ? 0 : channel_idx);
+	m_plc_box_footer_edit->setText(plc_data.box_settings.footerTemplate);
+	m_plc_box_supply_rows->setRowCount(0);
+	for (const auto &supply : plc_data.box_settings.supply_rows) {
+		plcAddBoxSupplyRow(supply);
+	}
 	m_plc_rack_slot_w_spinbox->setValue(static_cast<int>(plc_data.rack_settings.slotWidth));
 	m_plc_rack_slot_h_spinbox->setValue(static_cast<int>(plc_data.rack_settings.slotHeight));
 	m_plc_rack_range_cb->setChecked(plc_data.rack_settings.showAddressRange);
@@ -2156,6 +2298,36 @@ void ElementPropertiesEditorWidget::readPlcTable()
 	plc_data.box_settings.titleTemplate = m_plc_box_title_edit->text();
 	plc_data.box_settings.rowTemplate = m_plc_box_row_edit->text();
 	plc_data.box_settings.supplyLabel = m_plc_box_supply_edit->text();
+	plc_data.box_settings.leftOuterTemplate = m_plc_box_left_outer_edit->text();
+	plc_data.box_settings.leftInnerTemplate = m_plc_box_left_inner_edit->text();
+	plc_data.box_settings.rightInnerTemplate = m_plc_box_right_inner_edit->text();
+	plc_data.box_settings.rightOuterTemplate = m_plc_box_right_outer_edit->text();
+	plc_data.box_settings.outerZoneWidth = m_plc_box_outer_width_spinbox->value();
+	plc_data.box_settings.columnsPerSide = m_plc_box_columns_spinbox->value();
+	plc_data.box_settings.terminalMark =
+		static_cast<ElementData::PlcBoxTerminalMark>(
+			m_plc_box_terminal_mark_cb->currentData().toInt());
+	plc_data.box_settings.channelMark =
+		static_cast<ElementData::PlcBoxChannelMark>(
+			m_plc_box_channel_mark_cb->currentData().toInt());
+	plc_data.box_settings.footerTemplate = m_plc_box_footer_edit->text();
+	for (int row = 0; row < m_plc_box_supply_rows->rowCount(); ++row) {
+		ElementData::PlcSupplyRow supply;
+		auto *terminal_item = m_plc_box_supply_rows->item(row, 0);
+		if (terminal_item)
+			supply.terminal = terminal_item->text();
+		auto *text_item = m_plc_box_supply_rows->item(row, 1);
+		if (text_item)
+			supply.text = text_item->text();
+		auto *ref_item = m_plc_box_supply_rows->item(row, 2);
+		if (ref_item)
+			supply.crossRef = ref_item->text();
+		auto *side_cb = qobject_cast<QComboBox *>(
+			m_plc_box_supply_rows->cellWidget(row, 3));
+		if (side_cb)
+			supply.side = side_cb->currentData().toString();
+		plc_data.box_settings.supply_rows.append(supply);
+	}
 	plc_data.rack_settings.slotWidth = m_plc_rack_slot_w_spinbox->value();
 	plc_data.rack_settings.slotHeight = m_plc_rack_slot_h_spinbox->value();
 	plc_data.rack_settings.showAddressRange = m_plc_rack_range_cb->isChecked();
