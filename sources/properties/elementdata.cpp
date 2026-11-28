@@ -55,6 +55,27 @@ void writePlcDisplayToXml(QDomDocument &document, QDomElement &xml_plc,
 			xml_box.setAttribute(QStringLiteral("title"), box.titleTemplate);
 			xml_box.setAttribute(QStringLiteral("row"), box.rowTemplate);
 			xml_box.setAttribute(QStringLiteral("supply"), box.supplyLabel);
+			xml_box.setAttribute(QStringLiteral("leftOuter"), box.leftOuterTemplate);
+			xml_box.setAttribute(QStringLiteral("leftInner"), box.leftInnerTemplate);
+			xml_box.setAttribute(QStringLiteral("rightInner"), box.rightInnerTemplate);
+			xml_box.setAttribute(QStringLiteral("rightOuter"), box.rightOuterTemplate);
+			xml_box.setAttribute(QStringLiteral("outerZoneWidth"),
+				QString::number(box.outerZoneWidth, 'f', 2));
+			xml_box.setAttribute(QStringLiteral("footer"), box.footerTemplate);
+			xml_box.setAttribute(QStringLiteral("columnsPerSide"),
+				box.columnsPerSide);
+			xml_box.setAttribute(QStringLiteral("terminalMark"),
+				ElementData::plcBoxTerminalMarkToString(box.terminalMark));
+			xml_box.setAttribute(QStringLiteral("channelMark"),
+				ElementData::plcBoxChannelMarkToString(box.channelMark));
+			for (const auto &supply : box.supply_rows) {
+				auto xml_supply = document.createElement(QStringLiteral("supplyRow"));
+				xml_supply.setAttribute(QStringLiteral("terminal"), supply.terminal);
+				xml_supply.setAttribute(QStringLiteral("text"), supply.text);
+				xml_supply.setAttribute(QStringLiteral("crossRef"), supply.crossRef);
+				xml_supply.setAttribute(QStringLiteral("side"), supply.side);
+				xml_box.appendChild(xml_supply);
+			}
 			xml_display.appendChild(xml_box);
 		} else if (data.displayMode == ElementData::PlcDisplayRack) {
 			const auto &rack = data.rack_settings;
@@ -112,6 +133,30 @@ void readPlcDisplayFromXml(const QDomElement &xml_plc,
 				box.titleTemplate = xml_box.attribute(QStringLiteral("title"));
 				box.rowTemplate = xml_box.attribute(QStringLiteral("row"));
 				box.supplyLabel = xml_box.attribute(QStringLiteral("supply"));
+				box.leftOuterTemplate = xml_box.attribute(QStringLiteral("leftOuter"));
+				box.leftInnerTemplate = xml_box.attribute(QStringLiteral("leftInner"));
+				box.rightInnerTemplate = xml_box.attribute(QStringLiteral("rightInner"));
+				box.rightOuterTemplate = xml_box.attribute(QStringLiteral("rightOuter"));
+				box.outerZoneWidth = xml_box.attribute(
+					QStringLiteral("outerZoneWidth"), QStringLiteral("60.0"))
+					.toDouble();
+				box.footerTemplate = xml_box.attribute(QStringLiteral("footer"));
+				box.columnsPerSide = qBound(1,
+					xml_box.attribute(QStringLiteral("columnsPerSide"),
+						QStringLiteral("1")).toInt(), 2);
+				box.terminalMark = ElementData::plcBoxTerminalMarkFromString(
+					xml_box.attribute(QStringLiteral("terminalMark")));
+				box.channelMark = ElementData::plcBoxChannelMarkFromString(
+					xml_box.attribute(QStringLiteral("channelMark")));
+				for (const auto &xml_supply :
+					 QETXML::findInDomElement(xml_box, QStringLiteral("supplyRow"))) {
+					ElementData::PlcSupplyRow supply;
+					supply.terminal = xml_supply.attribute(QStringLiteral("terminal"));
+					supply.text = xml_supply.attribute(QStringLiteral("text"));
+					supply.crossRef = xml_supply.attribute(QStringLiteral("crossRef"));
+					supply.side = xml_supply.attribute(QStringLiteral("side"));
+					box.supply_rows.append(supply);
+				}
 			}
 		} else if (data.displayMode == ElementData::PlcDisplayRack) {
 			auto xml_rack = xml_display.firstChildElement(
@@ -1758,4 +1803,63 @@ ElementData::PlcDisplayMode ElementData::plcDisplayModeFromString(const QString 
 		return ElementData::PlcDisplayRack;
 	}
 	return ElementData::PlcDisplayTable;
+}
+
+/**
+ * @brief ElementData::plcBoxTerminalMarkToString
+ * Convert a PlcBoxTerminalMark to string for XML storage.
+ */
+QString ElementData::plcBoxTerminalMarkToString(PlcBoxTerminalMark mark)
+{
+	switch (mark) {
+		case BoxMarkNone:
+			return QStringLiteral("none");
+		case BoxMarkCircle:
+			return QStringLiteral("circle");
+		case BoxMarkSquare:
+			return QStringLiteral("square");
+	}
+	return QStringLiteral("none");
+}
+
+/**
+ * @brief ElementData::plcBoxTerminalMarkFromString
+ * Convert a string from XML to PlcBoxTerminalMark. An unknown or
+ * empty string is the stub every box drew before.
+ */
+ElementData::PlcBoxTerminalMark ElementData::plcBoxTerminalMarkFromString(const QString &string)
+{
+	if (string == QLatin1String("circle")) {
+		return ElementData::BoxMarkCircle;
+	} else if (string == QLatin1String("square")) {
+		return ElementData::BoxMarkSquare;
+	}
+	return ElementData::BoxMarkNone;
+}
+
+/**
+ * @brief ElementData::plcBoxChannelMarkToString
+ * Convert a PlcBoxChannelMark to string for XML storage.
+ */
+QString ElementData::plcBoxChannelMarkToString(PlcBoxChannelMark mark)
+{
+	switch (mark) {
+		case BoxChannelMarkNone:
+			return QStringLiteral("none");
+		case BoxChannelMarkContact:
+			return QStringLiteral("contact");
+	}
+	return QStringLiteral("none");
+}
+
+/**
+ * @brief ElementData::plcBoxChannelMarkFromString
+ * Convert a string from XML to PlcBoxChannelMark.
+ */
+ElementData::PlcBoxChannelMark ElementData::plcBoxChannelMarkFromString(const QString &string)
+{
+	if (string == QLatin1String("contact")) {
+		return ElementData::BoxChannelMarkContact;
+	}
+	return ElementData::BoxChannelMarkNone;
 }

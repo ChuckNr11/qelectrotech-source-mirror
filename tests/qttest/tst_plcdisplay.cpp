@@ -39,6 +39,7 @@ class tst_plcdisplay : public QObject
 		void anOldFileWithoutADisplayElementStaysTheTable();
 		void anUnknownDisplayModeFallsBackToTheTable();
 		void theBoxDisplaySurvivesASaveAndAReload();
+		void theBoxLayoutDetailsSurviveASaveAndAReload();
 		void theRackDisplaySurvivesASaveAndAReload();
 		void oneRowsOwnLayoutFieldsSurviveASaveAndAReload();
 		void moduleLabelsSurviveASaveAndAReload();
@@ -193,6 +194,53 @@ void tst_plcdisplay::theBoxDisplaySurvivesASaveAndAReload()
 }
 
 /**
+	The layout details of the module box -- the text zones beside and
+	inside the frame, the marks on the border, the footer and the
+	supply terminals -- survive a save and a reload.
+*/
+void tst_plcdisplay::theBoxLayoutDetailsSurviveASaveAndAReload()
+{
+	ElementData::PlcMasterData plc = twoRows();
+	plc.displayMode = ElementData::PlcDisplayBox;
+	plc.box_settings.leftOuterTemplate = QStringLiteral("%function | %xref");
+	plc.box_settings.leftInnerTemplate = QStringLiteral("%label %address");
+	plc.box_settings.rightInnerTemplate = QStringLiteral("%address %label");
+	plc.box_settings.rightOuterTemplate = QStringLiteral("%xref | %function");
+	plc.box_settings.outerZoneWidth = 45.0;
+	plc.box_settings.footerTemplate = QStringLiteral("6ES7 521-1BL00-0AA0");
+	plc.box_settings.columnsPerSide = 2;
+	plc.box_settings.terminalMark = ElementData::BoxMarkCircle;
+	plc.box_settings.channelMark = ElementData::BoxChannelMarkContact;
+	ElementData::PlcSupplyRow l_plus;
+	l_plus.terminal = QStringLiteral("X10:1");
+	l_plus.text = QStringLiteral("L+");
+	l_plus.crossRef = QStringLiteral("/62.3");
+	ElementData::PlcSupplyRow m;
+	m.terminal = QStringLiteral("X10:2");
+	m.text = QStringLiteral("M");
+	m.side = QStringLiteral("right");
+	plc.box_settings.supply_rows << l_plus << m;
+
+	ElementData::PlcMasterData reloaded;
+	QVERIFY(roundTripDefinition(plc, reloaded));
+	QVERIFY(reloaded.box_settings == plc.box_settings);
+	QCOMPARE(reloaded.box_settings.supply_rows.size(), 2);
+	QCOMPARE(reloaded.box_settings.supply_rows.at(0).terminal,
+			 QStringLiteral("X10:1"));
+	QCOMPARE(reloaded.box_settings.supply_rows.at(1).side,
+			 QStringLiteral("right"));
+	QCOMPARE(reloaded.box_settings.terminalMark, ElementData::BoxMarkCircle);
+	QCOMPARE(reloaded.box_settings.channelMark,
+			 ElementData::BoxChannelMarkContact);
+
+	// An unknown mark reads back as the stub every box drew before
+	QCOMPARE(ElementData::plcBoxTerminalMarkFromString(QStringLiteral("banana")),
+			 ElementData::BoxMarkNone);
+	QCOMPARE(ElementData::plcBoxChannelMarkFromString(QStringLiteral("banana")),
+			 ElementData::BoxChannelMarkNone);
+}
+
+/**
 	The rack overview and its layout survive a save and a reload.
 */
 void tst_plcdisplay::theRackDisplaySurvivesASaveAndAReload()
@@ -295,6 +343,14 @@ void tst_plcdisplay::theNewFieldsTakePartInTheEqualityCheck()
 	other = plc;
 
 	other.box_settings.width = 55.0;
+	QVERIFY(plc != other);
+	other = plc;
+
+	other.box_settings.leftOuterTemplate = QStringLiteral("%function");
+	QVERIFY(plc != other);
+	other = plc;
+
+	other.box_settings.supply_rows.append(ElementData::PlcSupplyRow());
 	QVERIFY(plc != other);
 	other = plc;
 

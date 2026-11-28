@@ -148,6 +148,53 @@ class ElementData : public PropertiesInterface
 		};
 
 		/**
+		 * @brief The PlcBoxTerminalMark enum
+		 * What is drawn on the module box' border where a channel's
+		 * terminal sits. The stub of a symbol written before the
+		 * choice existed is what "none" draws.
+		 */
+		enum PlcBoxTerminalMark {
+			BoxMarkNone,
+			BoxMarkCircle,
+			BoxMarkSquare
+		};
+		Q_ENUM(PlcBoxTerminalMark)
+
+		/**
+		 * @brief The PlcBoxChannelMark enum
+		 * The little contact mark a channel can carry beside its
+		 * terminal, as some overviews draw them.
+		 */
+		enum PlcBoxChannelMark {
+			BoxChannelMarkNone,
+			BoxChannelMarkContact
+		};
+		Q_ENUM(PlcBoxChannelMark)
+
+		/**
+		 * @brief The PlcSupplyRow struct
+		 * One supply terminal of the module box (L+, M, PE...): its
+		 * terminal designation, its text and the reference it is fed
+		 * from, on the side of the box it sits on.
+		 */
+		struct PlcSupplyRow {
+			QString terminal;         ///< e.g. "X10:1"
+			QString text;             ///< e.g. "L+"
+			QString crossRef;         ///< e.g. "/62.3" where it comes from
+			QString side;             ///< "left"/"right", empty = left
+
+			bool operator==(const PlcSupplyRow &other) const {
+				return terminal == other.terminal
+					&& text == other.text
+					&& crossRef == other.crossRef
+					&& side == other.side;
+			}
+			bool operator!=(const PlcSupplyRow &other) const {
+				return !(*this == other);
+			}
+		};
+
+		/**
 		 * @brief The PlcBoxSettings struct
 		 * Layout of the module box display: a frame with one row per
 		 * visible IO and the terminal stubs on its sides. An empty
@@ -161,6 +208,16 @@ class ElementData : public PropertiesInterface
 			QString titleTemplate;        ///< Box title, e.g. "%module"; empty = "%module"
 			QString rowTemplate;          ///< One row's text; empty = "%label %address %function"
 			QString supplyLabel;          ///< Supply row's text; empty = the built-in one
+			QString leftOuterTemplate;    ///< Text left of the box; "|" splits edge block | border block
+			QString leftInnerTemplate;    ///< Text right of the left border; empty = rowTemplate
+			QString rightInnerTemplate;   ///< Text left of the right border; empty = rowTemplate
+			QString rightOuterTemplate;   ///< Text right of the box; "|" splits edge block | border block
+			qreal outerZoneWidth = 60.0;  ///< Width of the outer text zones in mm
+			QString footerTemplate;       ///< Footer band text, e.g. an order number
+			int columnsPerSide = 1;       ///< Channel columns per side (1-2)
+			PlcBoxTerminalMark terminalMark = BoxMarkNone;   ///< Mark on the border per channel
+			PlcBoxChannelMark channelMark = BoxChannelMarkNone; ///< Contact mark per channel
+			QVector<PlcSupplyRow> supply_rows;  ///< Supply terminals; empty = the single supply row
 
 			bool operator==(const PlcBoxSettings &other) const {
 				return qFuzzyCompare(width, other.width)
@@ -169,7 +226,17 @@ class ElementData : public PropertiesInterface
 					&& splitSides == other.splitSides
 					&& titleTemplate == other.titleTemplate
 					&& rowTemplate == other.rowTemplate
-					&& supplyLabel == other.supplyLabel;
+					&& supplyLabel == other.supplyLabel
+					&& leftOuterTemplate == other.leftOuterTemplate
+					&& leftInnerTemplate == other.leftInnerTemplate
+					&& rightInnerTemplate == other.rightInnerTemplate
+					&& rightOuterTemplate == other.rightOuterTemplate
+					&& qFuzzyCompare(outerZoneWidth, other.outerZoneWidth)
+					&& footerTemplate == other.footerTemplate
+					&& columnsPerSide == other.columnsPerSide
+					&& terminalMark == other.terminalMark
+					&& channelMark == other.channelMark
+					&& supply_rows == other.supply_rows;
 			}
 			bool operator!=(const PlcBoxSettings &other) const {
 				return !(*this == other);
@@ -286,6 +353,10 @@ class ElementData : public PropertiesInterface
 
 		static QString plcDisplayModeToString(PlcDisplayMode mode);
 		static PlcDisplayMode plcDisplayModeFromString(const QString &string);
+		static QString plcBoxTerminalMarkToString(PlcBoxTerminalMark mark);
+		static PlcBoxTerminalMark plcBoxTerminalMarkFromString(const QString &string);
+		static QString plcBoxChannelMarkToString(PlcBoxChannelMark mark);
+		static PlcBoxChannelMark plcBoxChannelMarkFromString(const QString &string);
 
 		enum TerminalType {
 			TTGeneric,
