@@ -37,6 +37,7 @@ class QLineEdit;
 class QScrollBar;
 class QComboBox;
 class QStackedWidget;
+class QScrollArea;
 class PartTerminal;
 
 namespace Ui {
@@ -144,6 +145,7 @@ class ElementPropertiesEditorWidget : public QDialog
 
 		// PLC configuration widgets (created programmatically)
 		QGroupBox *m_plc_gb = nullptr;
+		QScrollArea *m_plc_scroll = nullptr;
 		QTableWidget *m_plc_table = nullptr;
 		QTableWidget *m_plc_terminal_table = nullptr;
 		QCheckBox *m_plc_break_checkboxes[4] = {nullptr, nullptr, nullptr, nullptr};

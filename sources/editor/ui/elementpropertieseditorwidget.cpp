@@ -47,6 +47,7 @@
 #include <QHBoxLayout>
 #include <QGridLayout>
 #include <QStackedWidget>
+#include <QScrollArea>
 #include <QIcon>
 #include <QLabel>
 #include <QLocale>
@@ -237,6 +238,18 @@ ElementPropertiesEditorWidget::ElementPropertiesEditorWidget(ElementData data, Q
 	QET::trackDialogGeometry(this);
 	setUpInterface();
 	upDateInterface();
+
+	// The size this dialog was remembered with may be older than
+	// the settings it shows: never open more cramped than the
+	// content asks for, and never larger than the screen
+	const QSize hint = sizeHint();
+	const QRect avail = screen() ? screen()->availableGeometry()
+								 : QRect(0, 0, 1024, 768);
+	const int wanted_w = qMin(hint.width(), avail.width() - 40);
+	const int wanted_h = qMin(hint.height(), avail.height() - 80);
+	if (width() < wanted_w || height() < wanted_h) {
+		resize(qMax(width(), wanted_w), qMax(height(), wanted_h));
+	}
 }
 
 /**
@@ -302,7 +315,7 @@ void ElementPropertiesEditorWidget::upDateInterface()
 			if (!m_plc_gb) {
 				createPlcConfigWidgets();
 			}
-			m_plc_gb->setVisible(true);
+			m_plc_scroll->setVisible(true);
 			ui->max_slaves_checkbox->setVisible(false);
 			ui->max_slaves_spinbox->setVisible(false);
 			ui->m_slave_groups_checkbox->setVisible(false);
@@ -310,7 +323,7 @@ void ElementPropertiesEditorWidget::upDateInterface()
 			populatePlcTable();
 		} else {
 			if (m_plc_gb)
-				m_plc_gb->setVisible(false);
+				m_plc_scroll->setVisible(false);
 			ui->max_slaves_checkbox->setVisible(true);
 			ui->max_slaves_spinbox->setVisible(true);
 			ui->m_slave_groups_checkbox->setVisible(true);
@@ -482,7 +495,7 @@ void ElementPropertiesEditorWidget::setUpInterface()
 			if (!m_plc_gb) {
 				createPlcConfigWidgets();
 			}
-			m_plc_gb->setVisible(true);
+			m_plc_scroll->setVisible(true);
 			ui->max_slaves_checkbox->setVisible(false);
 			ui->max_slaves_spinbox->setVisible(false);
 			ui->m_slave_groups_checkbox->setVisible(false);
@@ -490,7 +503,7 @@ void ElementPropertiesEditorWidget::setUpInterface()
 			populatePlcTable();
 		} else {
 			if (m_plc_gb)
-				m_plc_gb->setVisible(false);
+				m_plc_scroll->setVisible(false);
 			ui->max_slaves_checkbox->setVisible(true);
 			ui->max_slaves_spinbox->setVisible(true);
 			ui->m_slave_groups_checkbox->setVisible(true);
@@ -1672,114 +1685,127 @@ void ElementPropertiesEditorWidget::createPlcConfigWidgets()
 		.arg(QStringLiteral("%address, %function, %comment, %type, "
 						   "%label, %xref, %rang, %module, %slot, %%"));
 
-	// Module box layout
+	// Module box layout: the frame, the text zones of a card
+	// overview beside and inside it, the marks on the border and
+	// the supply terminals -- grouped so the settings keep their
+	// height instead of being squeezed at the bottom of the dialog
 	auto *box_page = new QWidget(m_plc_gb);
-	auto *box_layout = new QGridLayout(box_page);
-	box_layout->addWidget(new QLabel(tr("Width:"), box_page), 0, 0);
-	m_plc_box_width_spinbox = new QSpinBox(box_page);
-	m_plc_box_width_spinbox->setRange(10, 500);
-	m_plc_box_width_spinbox->setValue(120);
-	m_plc_box_width_spinbox->setSuffix(tr(" mm"));
-	box_layout->addWidget(m_plc_box_width_spinbox, 0, 1);
-	box_layout->addWidget(new QLabel(tr("Title height:"), box_page), 0, 2);
-	m_plc_box_header_spinbox = new QSpinBox(box_page);
-	m_plc_box_header_spinbox->setRange(0, 50);
-	m_plc_box_header_spinbox->setValue(10);
-	m_plc_box_header_spinbox->setSuffix(tr(" mm"));
-	box_layout->addWidget(m_plc_box_header_spinbox, 0, 3);
+	auto *box_layout = new QVBoxLayout(box_page);
 
-	m_plc_box_supply_cb = new QCheckBox(tr("Supply row"), box_page);
-	m_plc_box_supply_cb->setChecked(true);
-	box_layout->addWidget(m_plc_box_supply_cb, 1, 0, 1, 2);
-	m_plc_box_split_cb = new QCheckBox(tr("Inputs left, outputs right"), box_page);
-	m_plc_box_split_cb->setChecked(true);
-	box_layout->addWidget(m_plc_box_split_cb, 1, 2, 1, 2);
-
-	box_layout->addWidget(new QLabel(tr("Title:"), box_page), 2, 0);
-	m_plc_box_title_edit = new QLineEdit(box_page);
-	m_plc_box_title_edit->setPlaceholderText(QStringLiteral("%module"));
-	m_plc_box_title_edit->setToolTip(plc_placeholders);
-	box_layout->addWidget(m_plc_box_title_edit, 2, 1, 1, 3);
-	box_layout->addWidget(new QLabel(tr("Row:"), box_page), 3, 0);
-	m_plc_box_row_edit = new QLineEdit(box_page);
-	m_plc_box_row_edit->setPlaceholderText(
-		QStringLiteral("%label  %address  %function"));
-	m_plc_box_row_edit->setToolTip(plc_placeholders);
-	box_layout->addWidget(m_plc_box_row_edit, 3, 1, 1, 3);
-	box_layout->addWidget(new QLabel(tr("Supply row text:"), box_page), 4, 0);
-	m_plc_box_supply_edit = new QLineEdit(box_page);
-	m_plc_box_supply_edit->setToolTip(
-		tr("Text of the supply row (blank = the built-in one)"));
-	box_layout->addWidget(m_plc_box_supply_edit, 4, 1, 1, 3);
-
-	// Text zones beside and inside the frame, the marks on the
-	// border, the footer and the supply terminals of a card overview
 	const QString zone_tip =
 		tr("Text beside the box. A | in the template splits it into "
 		   "the block at the outer edge and the block against the "
 		   "border.\n%1").arg(plc_placeholders);
 
-	box_layout->addWidget(new QLabel(tr("Outside left:"), box_page), 5, 0);
-	m_plc_box_left_outer_edit = new QLineEdit(box_page);
+	// The frame
+	auto *frame_group = new QGroupBox(tr("Frame"), box_page);
+	auto *frame_layout = new QGridLayout(frame_group);
+	frame_layout->addWidget(new QLabel(tr("Width:"), frame_group), 0, 0);
+	m_plc_box_width_spinbox = new QSpinBox(frame_group);
+	m_plc_box_width_spinbox->setRange(10, 500);
+	m_plc_box_width_spinbox->setValue(120);
+	m_plc_box_width_spinbox->setSuffix(tr(" mm"));
+	frame_layout->addWidget(m_plc_box_width_spinbox, 0, 1);
+	frame_layout->addWidget(new QLabel(tr("Title height:"), frame_group), 0, 2);
+	m_plc_box_header_spinbox = new QSpinBox(frame_group);
+	m_plc_box_header_spinbox->setRange(0, 50);
+	m_plc_box_header_spinbox->setValue(10);
+	m_plc_box_header_spinbox->setSuffix(tr(" mm"));
+	frame_layout->addWidget(m_plc_box_header_spinbox, 0, 3);
+	frame_layout->addWidget(new QLabel(tr("Title:"), frame_group), 1, 0);
+	m_plc_box_title_edit = new QLineEdit(frame_group);
+	m_plc_box_title_edit->setPlaceholderText(QStringLiteral("%module"));
+	m_plc_box_title_edit->setToolTip(plc_placeholders);
+	frame_layout->addWidget(m_plc_box_title_edit, 1, 1, 1, 3);
+	frame_layout->addWidget(new QLabel(tr("Footer:"), frame_group), 2, 0);
+	m_plc_box_footer_edit = new QLineEdit(frame_group);
+	m_plc_box_footer_edit->setToolTip(
+		tr("Text in the footer band, e.g. the order number"));
+	frame_layout->addWidget(m_plc_box_footer_edit, 2, 1, 1, 3);
+	m_plc_box_supply_cb = new QCheckBox(tr("Supply row"), frame_group);
+	m_plc_box_supply_cb->setChecked(true);
+	frame_layout->addWidget(m_plc_box_supply_cb, 3, 0, 1, 2);
+	m_plc_box_split_cb = new QCheckBox(
+		tr("Inputs left, outputs right"), frame_group);
+	m_plc_box_split_cb->setChecked(true);
+	frame_layout->addWidget(m_plc_box_split_cb, 3, 2, 1, 2);
+	box_layout->addWidget(frame_group);
+
+	// The text zones beside and inside the frame
+	auto *zones_group = new QGroupBox(tr("Text zones"), box_page);
+	auto *zones_layout = new QGridLayout(zones_group);
+	zones_layout->addWidget(new QLabel(tr("Row:"), zones_group), 0, 0);
+	m_plc_box_row_edit = new QLineEdit(zones_group);
+	m_plc_box_row_edit->setPlaceholderText(
+		QStringLiteral("%label  %address  %function"));
+	m_plc_box_row_edit->setToolTip(plc_placeholders);
+	zones_layout->addWidget(m_plc_box_row_edit, 0, 1, 1, 3);
+	zones_layout->addWidget(new QLabel(tr("Outside left:"), zones_group), 1, 0);
+	m_plc_box_left_outer_edit = new QLineEdit(zones_group);
 	m_plc_box_left_outer_edit->setToolTip(zone_tip);
-	box_layout->addWidget(m_plc_box_left_outer_edit, 5, 1, 1, 3);
-	box_layout->addWidget(new QLabel(tr("Inside left:"), box_page), 6, 0);
-	m_plc_box_left_inner_edit = new QLineEdit(box_page);
+	zones_layout->addWidget(m_plc_box_left_outer_edit, 1, 1);
+	zones_layout->addWidget(new QLabel(tr("Inside left:"), zones_group), 1, 2);
+	m_plc_box_left_inner_edit = new QLineEdit(zones_group);
 	m_plc_box_left_inner_edit->setPlaceholderText(
 		QStringLiteral("%label  %address  %function"));
 	m_plc_box_left_inner_edit->setToolTip(plc_placeholders);
-	box_layout->addWidget(m_plc_box_left_inner_edit, 6, 1, 1, 3);
-	box_layout->addWidget(new QLabel(tr("Inside right:"), box_page), 7, 0);
-	m_plc_box_right_inner_edit = new QLineEdit(box_page);
+	zones_layout->addWidget(m_plc_box_left_inner_edit, 1, 3);
+	zones_layout->addWidget(new QLabel(tr("Outside right:"), zones_group), 2, 0);
+	m_plc_box_right_outer_edit = new QLineEdit(zones_group);
+	m_plc_box_right_outer_edit->setToolTip(zone_tip);
+	zones_layout->addWidget(m_plc_box_right_outer_edit, 2, 1);
+	zones_layout->addWidget(new QLabel(tr("Inside right:"), zones_group), 2, 2);
+	m_plc_box_right_inner_edit = new QLineEdit(zones_group);
 	m_plc_box_right_inner_edit->setPlaceholderText(
 		QStringLiteral("%label  %address  %function"));
 	m_plc_box_right_inner_edit->setToolTip(plc_placeholders);
-	box_layout->addWidget(m_plc_box_right_inner_edit, 7, 1, 1, 3);
-	box_layout->addWidget(new QLabel(tr("Outside right:"), box_page), 8, 0);
-	m_plc_box_right_outer_edit = new QLineEdit(box_page);
-	m_plc_box_right_outer_edit->setToolTip(zone_tip);
-	box_layout->addWidget(m_plc_box_right_outer_edit, 8, 1, 1, 3);
-
-	box_layout->addWidget(new QLabel(tr("Outside width:"), box_page), 9, 0);
-	m_plc_box_outer_width_spinbox = new QSpinBox(box_page);
+	zones_layout->addWidget(m_plc_box_right_inner_edit, 2, 3);
+	zones_layout->addWidget(new QLabel(tr("Outside width:"), zones_group), 3, 0);
+	m_plc_box_outer_width_spinbox = new QSpinBox(zones_group);
 	m_plc_box_outer_width_spinbox->setRange(0, 300);
 	m_plc_box_outer_width_spinbox->setValue(60);
 	m_plc_box_outer_width_spinbox->setSuffix(tr(" mm"));
 	m_plc_box_outer_width_spinbox->setToolTip(
 		tr("Width of the text zones beside the box"));
-	box_layout->addWidget(m_plc_box_outer_width_spinbox, 9, 1);
-	box_layout->addWidget(new QLabel(tr("Columns per side:"), box_page), 9, 2);
-	m_plc_box_columns_spinbox = new QSpinBox(box_page);
+	zones_layout->addWidget(m_plc_box_outer_width_spinbox, 3, 1);
+	zones_layout->addWidget(new QLabel(tr("Columns per side:"), zones_group), 3, 2);
+	m_plc_box_columns_spinbox = new QSpinBox(zones_group);
 	m_plc_box_columns_spinbox->setRange(1, 2);
 	m_plc_box_columns_spinbox->setValue(1);
 	m_plc_box_columns_spinbox->setToolTip(
 		tr("Channel columns per side, for high-count modules"));
-	box_layout->addWidget(m_plc_box_columns_spinbox, 9, 3);
+	zones_layout->addWidget(m_plc_box_columns_spinbox, 3, 3);
+	box_layout->addWidget(zones_group);
 
-	box_layout->addWidget(new QLabel(tr("Terminal mark:"), box_page), 10, 0);
-	m_plc_box_terminal_mark_cb = new QComboBox(box_page);
+	// The marks on the border
+	auto *marks_group = new QGroupBox(tr("Marks"), box_page);
+	auto *marks_layout = new QGridLayout(marks_group);
+	marks_layout->addWidget(new QLabel(tr("Terminal mark:"), marks_group), 0, 0);
+	m_plc_box_terminal_mark_cb = new QComboBox(marks_group);
 	m_plc_box_terminal_mark_cb->addItem(tr("Stub"), ElementData::BoxMarkNone);
 	m_plc_box_terminal_mark_cb->addItem(tr("Circle"), ElementData::BoxMarkCircle);
 	m_plc_box_terminal_mark_cb->addItem(tr("Square"), ElementData::BoxMarkSquare);
 	m_plc_box_terminal_mark_cb->setToolTip(
 		tr("What is drawn on the border where a channel's terminal sits"));
-	box_layout->addWidget(m_plc_box_terminal_mark_cb, 10, 1);
-	box_layout->addWidget(new QLabel(tr("Channel mark:"), box_page), 10, 2);
-	m_plc_box_channel_mark_cb = new QComboBox(box_page);
+	marks_layout->addWidget(m_plc_box_terminal_mark_cb, 0, 1);
+	marks_layout->addWidget(new QLabel(tr("Channel mark:"), marks_group), 0, 2);
+	m_plc_box_channel_mark_cb = new QComboBox(marks_group);
 	m_plc_box_channel_mark_cb->addItem(tr("None"), ElementData::BoxChannelMarkNone);
 	m_plc_box_channel_mark_cb->addItem(tr("Contact"), ElementData::BoxChannelMarkContact);
 	m_plc_box_channel_mark_cb->setToolTip(
 		tr("A small contact mark beside a channel's terminal"));
-	box_layout->addWidget(m_plc_box_channel_mark_cb, 10, 3);
+	marks_layout->addWidget(m_plc_box_channel_mark_cb, 0, 3);
+	box_layout->addWidget(marks_group);
 
-	box_layout->addWidget(new QLabel(tr("Footer:"), box_page), 11, 0);
-	m_plc_box_footer_edit = new QLineEdit(box_page);
-	m_plc_box_footer_edit->setToolTip(
-		tr("Text in the footer band, e.g. the order number"));
-	box_layout->addWidget(m_plc_box_footer_edit, 11, 1, 1, 3);
-
-	box_layout->addWidget(new QLabel(tr("Supply terminals:"), box_page), 12, 0);
-	m_plc_box_supply_rows = new QTableWidget(box_page);
+	// The supply terminals
+	auto *supply_group = new QGroupBox(tr("Supply terminals"), box_page);
+	auto *supply_layout = new QGridLayout(supply_group);
+	supply_layout->addWidget(new QLabel(tr("Supply row text:"), supply_group), 0, 0);
+	m_plc_box_supply_edit = new QLineEdit(supply_group);
+	m_plc_box_supply_edit->setToolTip(
+		tr("Text of the supply row (blank = the built-in one)"));
+	supply_layout->addWidget(m_plc_box_supply_edit, 0, 1, 1, 3);
+	m_plc_box_supply_rows = new QTableWidget(supply_group);
 	m_plc_box_supply_rows->setColumnCount(4);
 	m_plc_box_supply_rows->setHorizontalHeaderLabels({
 		tr("Terminal"), tr("Text"), tr("Reference"), tr("Side")
@@ -1790,17 +1816,17 @@ void ElementPropertiesEditorWidget::createPlcConfigWidgets()
 	m_plc_box_supply_rows->setToolTip(
 		tr("The box's supply terminals (L+, M, PE...). Leave the list "
 		   "empty to use the single supply row above."));
-	box_layout->addWidget(m_plc_box_supply_rows, 12, 1, 1, 3);
-	auto *supply_add = new QPushButton(tr("+"), box_page);
-	auto *supply_remove = new QPushButton(tr("-"), box_page);
+	supply_layout->addWidget(m_plc_box_supply_rows, 1, 0, 1, 4);
+	auto *supply_add = new QPushButton(tr("+"), supply_group);
+	auto *supply_remove = new QPushButton(tr("-"), supply_group);
 	supply_add->setMaximumWidth(30);
 	supply_remove->setMaximumWidth(30);
 	supply_add->setToolTip(tr("Add a supply terminal"));
 	supply_remove->setToolTip(tr("Remove the selected supply terminal"));
-	box_layout->addWidget(supply_add, 13, 1);
-	box_layout->addWidget(supply_remove, 13, 2);
+	supply_layout->addWidget(supply_add, 2, 0);
+	supply_layout->addWidget(supply_remove, 2, 1);
+	box_layout->addWidget(supply_group);
 
-	box_layout->setColumnStretch(4, 1);
 	m_plc_display_stack->addWidget(box_page);
 
 	// Rack overview layout
@@ -1862,9 +1888,15 @@ void ElementPropertiesEditorWidget::createPlcConfigWidgets()
 
 	plc_layout->addWidget(m_plc_display_stack);
 
-	// Add to master group box - row 4, full width
+	// Add to master group box - row 4, full width, in a scroll
+	// area: the settings take the height they need and are never
+	// squeezed together, on a small screen they scroll
 	auto *gl = qobject_cast<QGridLayout*>(ui->m_master_gb->layout());
-	gl->addWidget(m_plc_gb, 4, 0, 1, 2);
+	m_plc_scroll = new QScrollArea(ui->m_master_gb);
+	m_plc_scroll->setWidget(m_plc_gb);
+	m_plc_scroll->setWidgetResizable(true);
+	m_plc_scroll->setFrameShape(QFrame::NoFrame);
+	gl->addWidget(m_plc_scroll, 4, 0, 1, 2);
 
 	// Connect signals
 	connect(add_btn, &QPushButton::clicked, this, &ElementPropertiesEditorWidget::plcAddRow);
