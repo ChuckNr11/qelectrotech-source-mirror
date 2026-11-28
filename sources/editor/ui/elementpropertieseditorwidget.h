@@ -110,6 +110,7 @@ class ElementPropertiesEditorWidget : public QDialog
 		void populatePlcTable();
 		void readPlcTable();
 		void plcSetupExtraColumns(int row, const ElementData::PlcIO &io);
+		void plcAddModuleLabelRow(int module, const QString &label);
 		void populateTerminalSizeCombos(double section, double width, const QString &catalog_entry);
 		void refreshTerminalWidthCombo();
 		void populateTerminalColorCombo(const QString &spec);

@@ -1759,8 +1759,15 @@ void ElementPropertiesEditorWidget::createPlcConfigWidgets()
 	auto *label_remove = new QPushButton(tr("-"), rack_page);
 	label_add->setMaximumWidth(30);
 	label_remove->setMaximumWidth(30);
+	label_add->setToolTip(tr("Add a module label"));
+	label_remove->setToolTip(tr("Remove the selected module label"));
 	rack_layout->addWidget(label_add, 5, 1);
 	rack_layout->addWidget(label_remove, 5, 2);
+	auto *labels_hint = new QLabel(
+		tr("Names for the modules of the entries (column Module). "
+		   "Shown on the rack's plates and as %module."), rack_page);
+	labels_hint->setWordWrap(true);
+	rack_layout->addWidget(labels_hint, 6, 0, 1, 4);
 	rack_layout->setColumnStretch(4, 1);
 	m_plc_display_stack->addWidget(rack_page);
 
@@ -1778,7 +1785,20 @@ void ElementPropertiesEditorWidget::createPlcConfigWidgets()
 	connect(m_plc_display_cb, QOverload<int>::of(&QComboBox::currentIndexChanged),
 		this, &ElementPropertiesEditorWidget::plcDisplayModeChanged);
 	connect(label_add, &QPushButton::clicked, this, [this]() {
-		m_plc_module_labels->insertRow(m_plc_module_labels->rowCount());
+		// Suggest the next module number no label exists for yet,
+		// and start editing the name right away
+		int module = 0;
+		for (int row = 0; row < m_plc_module_labels->rowCount(); ++row) {
+			auto *sb = qobject_cast<QSpinBox *>(
+				m_plc_module_labels->cellWidget(row, 0));
+			if (sb)
+				module = qMax(module, sb->value() + 1);
+		}
+		plcAddModuleLabelRow(module, QString());
+		int row = m_plc_module_labels->rowCount() - 1;
+		m_plc_module_labels->selectRow(row);
+		if (m_plc_module_labels->item(row, 1))
+			m_plc_module_labels->editItem(m_plc_module_labels->item(row, 1));
 	});
 	connect(label_remove, &QPushButton::clicked, this, [this]() {
 		int row = m_plc_module_labels->currentRow();
@@ -1836,6 +1856,30 @@ void ElementPropertiesEditorWidget::plcSetupExtraColumns(int row, const ElementD
 	show_item->setCheckState(io.hidden ? Qt::Unchecked : Qt::Checked);
 	show_item->setToolTip(tr("Uncheck to keep the entry but leave it out of the drawing"));
 	m_plc_table->setItem(row, 7, show_item);
+}
+
+/**
+ * @brief ElementPropertiesEditorWidget::plcAddModuleLabelRow
+ * Add one row to the module labels table, with the spinner the
+ * dialog reads the module number back from -- without it the label
+ * would be lost when the dialog is accepted.
+ * @param module the module number the label names
+ * @param label the name, empty for a new row
+ */
+void ElementPropertiesEditorWidget::plcAddModuleLabelRow(int module, const QString &label)
+{
+	if (!m_plc_module_labels)
+		return;
+
+	int row = m_plc_module_labels->rowCount();
+	m_plc_module_labels->insertRow(row);
+
+	auto *module_sb = new QSpinBox(m_plc_module_labels);
+	module_sb->setMinimum(0);
+	module_sb->setMaximum(64);
+	module_sb->setValue(module);
+	m_plc_module_labels->setCellWidget(row, 0, module_sb);
+	m_plc_module_labels->setItem(row, 1, new QTableWidgetItem(label));
 }
 
 /**
@@ -1951,16 +1995,10 @@ void ElementPropertiesEditorWidget::populatePlcTable()
 	m_plc_rack_title_edit->setText(plc_data.rack_settings.titleTemplate);
 	m_plc_rack_plate_edit->setText(plc_data.rack_settings.plateTemplate);
 
-	m_plc_module_labels->setRowCount(plc_data.moduleLabels.size());
-	int label_row = 0;
+	m_plc_module_labels->setRowCount(0);
 	for (auto it = plc_data.moduleLabels.constBegin();
-		 it != plc_data.moduleLabels.constEnd(); ++it, ++label_row) {
-		auto *module_sb = new QSpinBox(m_plc_module_labels);
-		module_sb->setMinimum(0);
-		module_sb->setMaximum(64);
-		module_sb->setValue(it.key());
-		m_plc_module_labels->setCellWidget(label_row, 0, module_sb);
-		m_plc_module_labels->setItem(label_row, 1, new QTableWidgetItem(it.value()));
+		 it != plc_data.moduleLabels.constEnd(); ++it) {
+		plcAddModuleLabelRow(it.key(), it.value());
 	}
 
 	// UI columns 0-4 map to data model indices 0,1,2,3,4

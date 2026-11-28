@@ -581,6 +581,9 @@ qet_add_app_test(tst_plclist tst_plclist.cpp)
 # The PLC display modes: the IO table as always, a module box or a rack
 # overview, saved beside the IO data they draw.
 qet_add_app_test(tst_plcdisplay tst_plcdisplay.cpp)
+# The module labels a PLC display draws its rack plates with: every row
+# of the little table carries the module spinner the dialog reads back.
+qet_add_app_test(tst_plcmodulelabels tst_plcmodulelabels.cpp)
 # Device types: parts and their ways to be drawn, kept by .qet, .qetdb and
 # the user's library of .qetdt files.
 qet_add_app_test(tst_devicetype tst_devicetype.cpp)
