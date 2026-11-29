@@ -107,7 +107,7 @@ class ElementTextItemGroup : public QObject, public  QGraphicsItemGroup
 		
 	private:
 		void updateXref();
-		void adjustSlaveXrefPos(int slave_offset = 0);
+		void adjustSlaveXrefPos(int slave_offset = 0, qreal scale = 1.0);
 		void autoPos();
 
 	private:

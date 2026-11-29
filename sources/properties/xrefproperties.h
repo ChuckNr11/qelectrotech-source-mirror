@@ -97,6 +97,16 @@ class XRefProperties : public PropertiesInterface
 	void setSlaveOffset(const int offset) {m_slave_offset = offset;}
 	int slaveOffset() const				 {return m_slave_offset;}
 
+		/**
+			The factor every cross reference of this type is drawn with:
+			1.0 keeps the historical size, above 1.0 draws it bigger,
+			below 1.0 smaller. It scales the whole item (lines, texts
+			and the space it takes), so the positioning code has to
+			place the scaled size.
+		*/
+	void setXrefScaleFactor(const qreal factor) {m_scale_factor = factor;}
+	qreal xrefScaleFactor() const			   {return m_scale_factor;}
+
 	void setKey(QString& key) {m_key = key;}
 
 	private:
@@ -114,6 +124,7 @@ class XRefProperties : public PropertiesInterface
 	QString m_font;
 	int     m_offset;
 	int     m_slave_offset;
+	qreal   m_scale_factor = 1.0;
 	QString m_key;
 };
 

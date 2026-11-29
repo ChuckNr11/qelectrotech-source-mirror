@@ -648,7 +648,17 @@ void Element::keepReadable(QGraphicsItem *child) const
 	rotation.translate(origin.x(), origin.y());
 	rotation.rotate(child->rotation());
 	rotation.translate(-origin.x(), -origin.y());
-	const QPointF centre = rotation.mapRect(child->boundingRect()).center();
+		//The centre of the box as it is drawn: a child with a scale()
+		//covers boundingRect() scaled about its transform origin, and
+		//the mirror has to be the middle of that, not of the unscaled
+		//rect. scale 1 leaves the centre where it has always been.
+	const QRectF rect = child->boundingRect();
+	const qreal child_scale = child->scale();
+	const QRectF drawn(origin.x() + (rect.left() - origin.x()) * child_scale,
+					   origin.y() + (rect.top() - origin.y()) * child_scale,
+					   rect.width() * child_scale,
+					   rect.height() * child_scale);
+	const QPointF centre = rotation.mapRect(drawn).center();
 
 	const QTransform mirror = flip
 							  * QTransform::fromTranslate(-centre.x(), -centre.y())
