@@ -17,24 +17,34 @@
 	along with QElectroTech.  If not, see <http://www.gnu.org/licenses/>.
 */
 #include "PlcNavigatorDockWidget.h"
+#include "PlcEditorDialog.h"
 #include "../PlcBoundElement.h"
+#include "../PlcCatalog.h"
+#include "../PlcEditService.h"
 #include "../../diagram.h"
 #include "../../diagramview.h"
 #include "../../qetgraphicsitem/element.h"
 #include "../../qetproject.h"
 
+#include <QAction>
 #include <QComboBox>
 #include <QGraphicsItem>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QInputDialog>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenu>
+#include <QMessageBox>
 #include <QStyle>
 #include <QTableWidget>
 #include <QTimer>
+#include <QToolButton>
 #include <QTreeWidget>
 #include <QVBoxLayout>
 #include <QSplitter>
+
+#include <algorithm>
 
 namespace {
 
@@ -76,6 +86,30 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 	search_layout->addWidget(m_filter);
 	layout->addLayout(search_layout);
 
+	auto *edit_layout = new QHBoxLayout();
+	edit_layout->setSpacing(3);
+	m_add_button = new QToolButton(contents);
+	m_add_button->setObjectName(QStringLiteral("plc_navigator_add"));
+	m_add_button->setText(tr("Add"));
+	m_add_button->setPopupMode(QToolButton::InstantPopup);
+	m_add_menu = new QMenu(m_add_button);
+	m_add_button->setMenu(m_add_menu);
+	edit_layout->addWidget(m_add_button);
+	m_edit_button = new QToolButton(contents);
+	m_edit_button->setObjectName(QStringLiteral("plc_navigator_edit"));
+	m_edit_button->setText(tr("Edit"));
+	edit_layout->addWidget(m_edit_button);
+	m_duplicate_button = new QToolButton(contents);
+	m_duplicate_button->setObjectName(QStringLiteral("plc_navigator_duplicate"));
+	m_duplicate_button->setText(tr("Duplicate"));
+	edit_layout->addWidget(m_duplicate_button);
+	m_delete_button = new QToolButton(contents);
+	m_delete_button->setObjectName(QStringLiteral("plc_navigator_delete"));
+	m_delete_button->setText(tr("Delete"));
+	edit_layout->addWidget(m_delete_button);
+	edit_layout->addStretch(1);
+	layout->addLayout(edit_layout);
+
 	auto *splitter = new QSplitter(Qt::Vertical, contents);
 	splitter->setChildrenCollapsible(false);
 
@@ -86,6 +120,7 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 	m_tree->setAlternatingRowColors(true);
 	m_tree->setSelectionMode(QAbstractItemView::SingleSelection);
 	m_tree->setUniformRowHeights(true);
+	m_tree->setContextMenuPolicy(Qt::CustomContextMenu);
 	m_tree->header()->setStretchLastSection(false);
 	m_tree->header()->setSectionResizeMode(0, QHeaderView::Stretch);
 	m_tree->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
@@ -99,8 +134,9 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 		tr("Data type"), tr("Function"), tr("Comment"), tr("Module"),
 		tr("Device"), tr("Station"), tr("Status")});
 	m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
-	m_table->setSelectionMode(QAbstractItemView::SingleSelection);
+	m_table->setSelectionMode(QAbstractItemView::ExtendedSelection);
 	m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+	m_table->setContextMenuPolicy(Qt::CustomContextMenu);
 	m_table->verticalHeader()->setVisible(false);
 	m_table->horizontalHeader()->setStretchLastSection(true);
 
@@ -133,8 +169,21 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 			this, &PlcNavigatorDockWidget::onTableSelectionChanged);
 	connect(m_table, &QTableWidget::cellDoubleClicked,
 			this, &PlcNavigatorDockWidget::onTableCellDoubleClicked);
+	connect(m_tree, &QTreeWidget::customContextMenuRequested,
+			this, &PlcNavigatorDockWidget::onTreeContextMenu);
+	connect(m_table, &QTableWidget::customContextMenuRequested,
+			this, &PlcNavigatorDockWidget::onTableContextMenu);
+	connect(m_add_menu, &QMenu::aboutToShow,
+			this, &PlcNavigatorDockWidget::onAddMenuAboutToShow);
+	connect(m_edit_button, &QToolButton::clicked,
+			this, &PlcNavigatorDockWidget::editSelected);
+	connect(m_duplicate_button, &QToolButton::clicked,
+			this, &PlcNavigatorDockWidget::duplicateSelected);
+	connect(m_delete_button, &QToolButton::clicked,
+			this, &PlcNavigatorDockWidget::deleteSelected);
 
 	updateStatus();
+	updateActionState();
 }
 
 PlcNavigatorDockWidget::~PlcNavigatorDockWidget()
@@ -225,14 +274,18 @@ void PlcNavigatorDockWidget::scheduleReload()
 void PlcNavigatorDockWidget::reload()
 {
 	m_dirty = false;
+	if (m_debounce_timer)
+		m_debounce_timer->stop();
 	const QUuid previous = selectedModelUuid();
 	if (!m_project) {
 		m_query = PlcNavigatorQuery();
 		rebuildView(QUuid());
+		updateActionState();
 		return;
 	}
 	m_query = PlcNavigatorQuery(m_project->plcManager());
 	rebuildView(previous);
+	updateActionState();
 }
 
 void PlcNavigatorDockWidget::rebuildView(const QUuid &previous_uuid)
@@ -577,6 +630,7 @@ void PlcNavigatorDockWidget::applyFilter()
 		m_syncing_selection = previous_guard;
 		populateTable();
 	}
+	updateActionState();
 }
 
 void PlcNavigatorDockWidget::selectTreeItem(QTreeWidgetItem *item)
@@ -622,6 +676,7 @@ bool PlcNavigatorDockWidget::selectModelObject(const QUuid &uuid, bool sync_to_d
 		}
 	}
 	m_syncing_selection = previous_guard;
+	updateActionState();
 	if (sync_to_drawing)
 		syncSelectionToDrawing(uuid);
 	emit modelObjectSelected(uuid);
@@ -737,6 +792,7 @@ void PlcNavigatorDockWidget::onTreeSelectionChanged()
 	if (m_syncing_selection) return;
 	const QUuid uuid = selectedTreeUuid();
 	populateTable();
+	updateActionState();
 	if (!uuid.isNull()) {
 		syncSelectionToDrawing(uuid);
 		emit modelObjectSelected(uuid);
@@ -746,6 +802,7 @@ void PlcNavigatorDockWidget::onTreeSelectionChanged()
 void PlcNavigatorDockWidget::onTableSelectionChanged()
 {
 	if (m_syncing_selection) return;
+	updateActionState();
 	const QUuid uuid = selectedModelUuid();
 	if (!uuid.isNull()) {
 		syncSelectionToDrawing(uuid);
@@ -784,4 +841,607 @@ void PlcNavigatorDockWidget::onDiagramSelectionChanged()
 			return;
 		}
 	}
+}
+
+PlcNavigatorDockWidget::SelectedKind PlcNavigatorDockWidget::selectedKind() const
+{
+	if (!m_project) return SelectedKind::None;
+	const QUuid uuid = selectedModelUuid();
+	if (uuid.isNull()) return SelectedKind::None;
+	const PlcManager &manager = m_project->plcManager();
+	for (const PlcStation &station : manager.stations) {
+		if (station.uuid == uuid) return SelectedKind::Station;
+		for (const PlcDevice &device : station.devices) {
+			if (device.uuid == uuid) return SelectedKind::Device;
+			for (const PlcModule &module : device.modules) {
+				if (module.uuid == uuid) return SelectedKind::Module;
+				for (const PlcChannel &channel : module.channels)
+					if (channel.uuid == uuid) return SelectedKind::Channel;
+			}
+		}
+	}
+	return SelectedKind::None;
+}
+
+QUuid PlcNavigatorDockWidget::contextStationUuid(bool allow_single_fallback) const
+{
+	if (!m_project) return QUuid();
+	const QUuid uuid = selectedModelUuid();
+	const PlcManager &manager = m_project->plcManager();
+	for (const PlcStation &station : manager.stations) {
+		if (station.uuid == uuid) return station.uuid;
+		for (const PlcDevice &device : station.devices) {
+			if (device.uuid == uuid) return station.uuid;
+			for (const PlcModule &module : device.modules) {
+				if (module.uuid == uuid) return station.uuid;
+				for (const PlcChannel &channel : module.channels)
+					if (channel.uuid == uuid) return station.uuid;
+			}
+		}
+	}
+	if (allow_single_fallback && manager.stations.size() == 1)
+		return manager.stations.first().uuid;
+	return QUuid();
+}
+
+QUuid PlcNavigatorDockWidget::contextDeviceUuid() const
+{
+	if (!m_project) return QUuid();
+	const QUuid uuid = selectedModelUuid();
+	const PlcManager &manager = m_project->plcManager();
+	for (const PlcStation &station : manager.stations) {
+		for (const PlcDevice &device : station.devices) {
+			if (device.uuid == uuid) return device.uuid;
+			for (const PlcModule &module : device.modules) {
+				if (module.uuid == uuid) return device.uuid;
+				for (const PlcChannel &channel : module.channels)
+					if (channel.uuid == uuid) return device.uuid;
+			}
+		}
+	}
+	return QUuid();
+}
+
+QUuid PlcNavigatorDockWidget::contextModuleUuid() const
+{
+	if (!m_project) return QUuid();
+	const QUuid uuid = selectedModelUuid();
+	const PlcManager &manager = m_project->plcManager();
+	for (const PlcStation &station : manager.stations)
+		for (const PlcDevice &device : station.devices)
+			for (const PlcModule &module : device.modules) {
+				if (module.uuid == uuid) return module.uuid;
+				for (const PlcChannel &channel : module.channels)
+					if (channel.uuid == uuid) return module.uuid;
+			}
+	return QUuid();
+}
+
+QList<QUuid> PlcNavigatorDockWidget::selectedChannelUuids() const
+{
+	QSet<int> rows;
+	if (m_table) {
+		for (const QTableWidgetItem *item : m_table->selectedItems())
+			if (item) rows.insert(item->row());
+	}
+	QList<int> sorted_rows(rows.cbegin(), rows.cend());
+	std::sort(sorted_rows.begin(), sorted_rows.end());
+	QList<QUuid> uuids;
+	for (int row : sorted_rows) {
+		const QTableWidgetItem *first = m_table->item(row, 0);
+		if (!first) continue;
+		const QUuid uuid(first->data(Qt::UserRole).toString());
+		if (!uuid.isNull()) uuids << uuid;
+	}
+	return uuids;
+}
+
+void PlcNavigatorDockWidget::updateActionState()
+{
+	const bool has_selection = selectedKind() != SelectedKind::None;
+	if (m_edit_button) m_edit_button->setEnabled(has_selection);
+	if (m_duplicate_button) m_duplicate_button->setEnabled(has_selection);
+	if (m_delete_button) m_delete_button->setEnabled(has_selection);
+}
+
+void PlcNavigatorDockWidget::afterChange(const QUuid &select_uuid)
+{
+	reload();
+	if (!select_uuid.isNull())
+		selectModelObject(select_uuid, false);
+}
+
+QUuid PlcNavigatorDockWidget::chooseTarget(
+		const QString &title, const QString &label,
+		const QList<QPair<QUuid, QString>> &targets) const
+{
+	QStringList labels;
+	for (const auto &target : targets)
+		labels << target.second;
+	if (labels.isEmpty()) return QUuid();
+	bool ok = false;
+	const QString chosen = QInputDialog::getItem(
+				const_cast<PlcNavigatorDockWidget *>(this),
+				title, label, labels, 0, false, &ok);
+	if (!ok) return QUuid();
+	const int index = labels.indexOf(chosen);
+	return index >= 0 ? targets.at(index).first : QUuid();
+}
+
+void PlcNavigatorDockWidget::onAddMenuAboutToShow()
+{
+	if (!m_add_menu) return;
+	m_add_menu->clear();
+	m_add_menu->addAction(tr("Add station..."), this,
+						  &PlcNavigatorDockWidget::addStation);
+	QAction *device_action = m_add_menu->addAction(
+				tr("Add device..."), this, &PlcNavigatorDockWidget::addDevice);
+	device_action->setEnabled(!contextStationUuid(true).isNull());
+	QAction *module_action = m_add_menu->addAction(
+				tr("Add module..."), this, &PlcNavigatorDockWidget::addModule);
+	module_action->setEnabled(!contextDeviceUuid().isNull());
+	QAction *catalog_action = m_add_menu->addAction(
+				tr("Add module from catalog..."), this,
+				&PlcNavigatorDockWidget::addModuleFromCatalog);
+	catalog_action->setEnabled(!contextDeviceUuid().isNull());
+	QAction *channel_action = m_add_menu->addAction(
+				tr("Add channel..."), this, &PlcNavigatorDockWidget::addChannel);
+	channel_action->setEnabled(!contextModuleUuid().isNull());
+}
+
+void PlcNavigatorDockWidget::addStation()
+{
+	if (!m_project) return;
+	PlcEditorDialog dialog(PlcEditorDialog::Kind::Station, this);
+	dialog.setStation(PlcStation());
+	if (dialog.exec() != QDialog::Accepted) return;
+	const QUuid uuid = PlcEditService::addStation(m_project, dialog.station());
+	if (!uuid.isNull())
+		afterChange(uuid);
+}
+
+void PlcNavigatorDockWidget::addDevice()
+{
+	if (!m_project) return;
+	const QUuid station_uuid = contextStationUuid(true);
+	if (station_uuid.isNull()) {
+		QMessageBox::information(this, tr("Add device"),
+								 tr("Select or add a station first."));
+		return;
+	}
+	PlcDevice device;
+	device.kind = QStringLiteral("cpu");
+	PlcEditorDialog dialog(PlcEditorDialog::Kind::Device, this);
+	dialog.setDevice(device);
+	if (dialog.exec() != QDialog::Accepted) return;
+	const QUuid uuid = PlcEditService::addDevice(
+				m_project, station_uuid, dialog.device());
+	if (!uuid.isNull())
+		afterChange(uuid);
+}
+
+void PlcNavigatorDockWidget::addModule()
+{
+	if (!m_project) return;
+	const QUuid device_uuid = contextDeviceUuid();
+	if (device_uuid.isNull()) {
+		QMessageBox::information(this, tr("Add module"),
+								 tr("Select a device first."));
+		return;
+	}
+	PlcEditorDialog dialog(PlcEditorDialog::Kind::Module, this);
+	dialog.setModule(PlcModule());
+	if (dialog.exec() != QDialog::Accepted) return;
+	const QUuid uuid = PlcEditService::addModule(
+				m_project, device_uuid, dialog.module());
+	if (!uuid.isNull())
+		afterChange(uuid);
+}
+
+void PlcNavigatorDockWidget::addChannel()
+{
+	if (!m_project) return;
+	const QUuid module_uuid = contextModuleUuid();
+	if (module_uuid.isNull()) {
+		QMessageBox::information(this, tr("Add channel"),
+								 tr("Select a module first."));
+		return;
+	}
+	const PlcModule *module = m_project->plcManager().module(module_uuid);
+	if (!module) return;
+	PlcChannel channel;
+	channel.number = module->channels.size();
+	channel.io_type = QStringLiteral("input");
+	channel.signal_kind = QStringLiteral("digital");
+	channel.data_type = QStringLiteral("bool");
+	channel.address_offset = 0;
+	channel.address_length = 1;
+	PlcEditorDialog dialog(PlcEditorDialog::Kind::Channel, this);
+	dialog.setChannel(channel);
+	if (dialog.exec() != QDialog::Accepted) return;
+	const QUuid uuid = PlcEditService::addChannel(
+				m_project, module_uuid, dialog.channel());
+	if (!uuid.isNull())
+		afterChange(uuid);
+}
+
+void PlcNavigatorDockWidget::addModuleFromCatalog()
+{
+	if (!m_project) return;
+	const QUuid device_uuid = contextDeviceUuid();
+	if (device_uuid.isNull()) {
+		QMessageBox::information(this, tr("Add module from catalog"),
+								 tr("Select a device first."));
+		return;
+	}
+	PlcCatalogLibrary library;
+	library.reload();
+	QList<PlcCatalog> catalogs = library.catalogs();
+	if (catalogs.isEmpty()) {
+		catalogs << PlcCatalog::siemensS7Example();
+	}
+	QStringList labels;
+	QList<QPair<int, int>> choices;
+	for (int c = 0 ; c < catalogs.size() ; ++c) {
+		const PlcCatalog &catalog = catalogs.at(c);
+		for (int m = 0 ; m < catalog.modules.size() ; ++m) {
+			const PlcCatalogModule &module = catalog.modules.at(m);
+			labels << tr("%1 / %2 (%3)")
+					  .arg(catalog.name, module.name, module.order_number);
+			choices << qMakePair(c, m);
+		}
+	}
+	if (labels.isEmpty()) return;
+	bool ok = false;
+	const QString chosen = QInputDialog::getItem(
+				this, tr("Add module from catalog"), tr("Module:"),
+				labels, 0, false, &ok);
+	if (!ok) return;
+	const int index = labels.indexOf(chosen);
+	if (index < 0 || index >= choices.size()) return;
+	const auto choice = choices.at(index);
+	const PlcCatalog &catalog = catalogs.at(choice.first);
+	const QUuid catalog_module_uuid = catalog.modules.at(choice.second).uuid;
+	const QUuid uuid = PlcEditService::addModuleFromCatalog(
+				m_project, device_uuid, catalog, catalog_module_uuid);
+	if (!uuid.isNull())
+		afterChange(uuid);
+}
+
+void PlcNavigatorDockWidget::editSelected()
+{
+	if (!m_project) return;
+	const SelectedKind kind = selectedKind();
+	const QUuid uuid = selectedModelUuid();
+	if (kind == SelectedKind::None || uuid.isNull()) return;
+	const PlcManager &manager = m_project->plcManager();
+	switch (kind) {
+		case SelectedKind::Station: {
+			const PlcStation *source = manager.station(uuid);
+			if (!source) return;
+			PlcEditorDialog dialog(PlcEditorDialog::Kind::Station, this);
+			dialog.setStation(*source);
+			if (dialog.exec() != QDialog::Accepted) return;
+			PlcStation updated = dialog.station();
+			updated.uuid = uuid;
+			if (PlcEditService::editStation(m_project, updated))
+				afterChange(uuid);
+			break;
+		}
+		case SelectedKind::Device: {
+			const PlcDevice *source = manager.device(uuid);
+			if (!source) return;
+			PlcEditorDialog dialog(PlcEditorDialog::Kind::Device, this);
+			dialog.setDevice(*source);
+			if (dialog.exec() != QDialog::Accepted) return;
+			PlcDevice updated = dialog.device();
+			updated.uuid = uuid;
+			if (PlcEditService::editDevice(m_project, updated))
+				afterChange(uuid);
+			break;
+		}
+		case SelectedKind::Module: {
+			const PlcModule *source = manager.module(uuid);
+			if (!source) return;
+			PlcEditorDialog dialog(PlcEditorDialog::Kind::Module, this);
+			dialog.setModule(*source);
+			if (dialog.exec() != QDialog::Accepted) return;
+			PlcModule updated = dialog.module();
+			updated.uuid = uuid;
+			if (PlcEditService::editModule(m_project, updated))
+				afterChange(uuid);
+			break;
+		}
+		case SelectedKind::Channel: {
+			const PlcChannel *source = manager.channel(uuid);
+			if (!source) return;
+			PlcEditorDialog dialog(PlcEditorDialog::Kind::Channel, this);
+			dialog.setChannel(*source);
+			if (dialog.exec() != QDialog::Accepted) return;
+			PlcChannel updated = dialog.channel();
+			updated.uuid = uuid;
+			if (PlcEditService::editChannel(m_project, updated))
+				afterChange(uuid);
+			break;
+		}
+		case SelectedKind::None:
+			break;
+	}
+}
+
+void PlcNavigatorDockWidget::renameSelected()
+{
+	if (!m_project) return;
+	const SelectedKind kind = selectedKind();
+	const QUuid uuid = selectedModelUuid();
+	if (kind == SelectedKind::None || uuid.isNull()) return;
+	const PlcManager &manager = m_project->plcManager();
+	if (kind == SelectedKind::Channel) {
+		const PlcChannel *source = manager.channel(uuid);
+		if (!source) return;
+		bool ok = false;
+		const QString tag = QInputDialog::getText(
+					this, tr("Rename channel"), tr("Tag:"),
+					QLineEdit::Normal, source->tag, &ok);
+		if (!ok) return;
+		PlcChannel updated = *source;
+		updated.tag = tag;
+		if (PlcEditService::editChannel(m_project, updated))
+			afterChange(uuid);
+		return;
+	}
+	QString current;
+	if (kind == SelectedKind::Station) {
+		if (const PlcStation *source = manager.station(uuid)) current = source->name;
+	} else if (kind == SelectedKind::Device) {
+		if (const PlcDevice *source = manager.device(uuid)) current = source->name;
+	} else if (kind == SelectedKind::Module) {
+		if (const PlcModule *source = manager.module(uuid)) current = source->name;
+	}
+	bool ok = false;
+	const QString name = QInputDialog::getText(
+				this, tr("Rename"), tr("Name:"),
+				QLineEdit::Normal, current, &ok);
+	if (!ok || name.trimmed().isEmpty()) return;
+	if (kind == SelectedKind::Station) {
+		PlcStation updated = *manager.station(uuid);
+		updated.name = name;
+		if (PlcEditService::editStation(m_project, updated))
+			afterChange(uuid);
+	} else if (kind == SelectedKind::Device) {
+		PlcDevice updated = *manager.device(uuid);
+		updated.name = name;
+		if (PlcEditService::editDevice(m_project, updated))
+			afterChange(uuid);
+	} else if (kind == SelectedKind::Module) {
+		PlcModule updated = *manager.module(uuid);
+		updated.name = name;
+		if (PlcEditService::editModule(m_project, updated))
+			afterChange(uuid);
+	}
+}
+
+void PlcNavigatorDockWidget::duplicateSelected()
+{
+	if (!m_project) return;
+	const SelectedKind kind = selectedKind();
+	const QUuid uuid = selectedModelUuid();
+	if (kind == SelectedKind::None || uuid.isNull()) return;
+	QUuid created;
+	switch (kind) {
+		case SelectedKind::Station:
+			created = PlcEditService::duplicateStation(m_project, uuid);
+			break;
+		case SelectedKind::Device:
+			created = PlcEditService::duplicateDevice(m_project, uuid);
+			break;
+		case SelectedKind::Module:
+			created = PlcEditService::duplicateModule(m_project, uuid);
+			break;
+		case SelectedKind::Channel:
+			created = PlcEditService::duplicateChannel(m_project, uuid);
+			break;
+		case SelectedKind::None:
+			break;
+	}
+	if (!created.isNull())
+		afterChange(created);
+}
+
+void PlcNavigatorDockWidget::deleteSelected()
+{
+	if (!m_project) return;
+	const SelectedKind kind = selectedKind();
+	const QUuid uuid = selectedModelUuid();
+	if (kind == SelectedKind::None || uuid.isNull()) return;
+	bool changed = false;
+	if (kind == SelectedKind::Channel) {
+		const QList<QUuid> channels = selectedChannelUuids();
+		if (channels.size() > 1)
+			changed = PlcEditService::removeChannels(m_project, channels);
+		else
+			changed = PlcEditService::removeChannel(m_project, uuid);
+	} else {
+		switch (kind) {
+			case SelectedKind::Station:
+				changed = PlcEditService::removeStation(m_project, uuid);
+				break;
+			case SelectedKind::Device:
+				changed = PlcEditService::removeDevice(m_project, uuid);
+				break;
+			case SelectedKind::Module:
+				changed = PlcEditService::removeModule(m_project, uuid);
+				break;
+			case SelectedKind::Channel:
+			case SelectedKind::None:
+				break;
+		}
+	}
+	if (changed)
+		afterChange(QUuid());
+}
+
+void PlcNavigatorDockWidget::moveSelectedUp()
+{
+	if (!m_project) return;
+	const SelectedKind kind = selectedKind();
+	const QUuid uuid = selectedModelUuid();
+	if (kind == SelectedKind::None || uuid.isNull()) return;
+	bool moved = false;
+	switch (kind) {
+		case SelectedKind::Station:
+			moved = PlcEditService::moveStationBy(m_project, uuid, -1); break;
+		case SelectedKind::Device:
+			moved = PlcEditService::moveDeviceBy(m_project, uuid, -1); break;
+		case SelectedKind::Module:
+			moved = PlcEditService::moveModuleBy(m_project, uuid, -1); break;
+		case SelectedKind::Channel:
+			moved = PlcEditService::moveChannelBy(m_project, uuid, -1); break;
+		case SelectedKind::None:
+			break;
+	}
+	if (moved) afterChange(uuid);
+}
+
+void PlcNavigatorDockWidget::moveSelectedDown()
+{
+	if (!m_project) return;
+	const SelectedKind kind = selectedKind();
+	const QUuid uuid = selectedModelUuid();
+	if (kind == SelectedKind::None || uuid.isNull()) return;
+	bool moved = false;
+	switch (kind) {
+		case SelectedKind::Station:
+			moved = PlcEditService::moveStationBy(m_project, uuid, 1); break;
+		case SelectedKind::Device:
+			moved = PlcEditService::moveDeviceBy(m_project, uuid, 1); break;
+		case SelectedKind::Module:
+			moved = PlcEditService::moveModuleBy(m_project, uuid, 1); break;
+		case SelectedKind::Channel:
+			moved = PlcEditService::moveChannelBy(m_project, uuid, 1); break;
+		case SelectedKind::None:
+			break;
+	}
+	if (moved) afterChange(uuid);
+}
+
+void PlcNavigatorDockWidget::moveSelectedToOtherParent()
+{
+	if (!m_project) return;
+	const SelectedKind kind = selectedKind();
+	const QUuid uuid = selectedModelUuid();
+	if (kind == SelectedKind::None || uuid.isNull()) return;
+	const PlcManager &manager = m_project->plcManager();
+	QList<QPair<QUuid, QString>> targets;
+	QUuid current_parent;
+	if (kind == SelectedKind::Device) {
+		current_parent = contextStationUuid();
+		for (const PlcStation &station : manager.stations)
+			if (station.uuid != current_parent)
+				targets << qMakePair(station.uuid, station.name);
+	} else if (kind == SelectedKind::Module) {
+		current_parent = contextDeviceUuid();
+		for (const PlcStation &station : manager.stations)
+			for (const PlcDevice &device : station.devices)
+				if (device.uuid != current_parent)
+					targets << qMakePair(device.uuid,
+										 station.name + QStringLiteral(" / ") + device.name);
+	} else if (kind == SelectedKind::Channel) {
+		current_parent = contextModuleUuid();
+		for (const PlcStation &station : manager.stations)
+			for (const PlcDevice &device : station.devices)
+				for (const PlcModule &module : device.modules)
+					if (module.uuid != current_parent)
+						targets << qMakePair(module.uuid,
+											 station.name + QStringLiteral(" / ")
+											 + device.name + QStringLiteral(" / ")
+											 + module.name);
+	} else {
+		return;
+	}
+	if (targets.isEmpty()) return;
+	const QUuid target = chooseTarget(tr("Move"), tr("Target:"), targets);
+	if (target.isNull()) return;
+	bool moved = false;
+	if (kind == SelectedKind::Device)
+		moved = PlcEditService::moveDevice(m_project, uuid, target);
+	else if (kind == SelectedKind::Module)
+		moved = PlcEditService::moveModule(m_project, uuid, target);
+	else if (kind == SelectedKind::Channel)
+		moved = PlcEditService::moveChannel(m_project, uuid, target);
+	if (moved) afterChange(uuid);
+}
+
+void PlcNavigatorDockWidget::setSelectedChannelsStatus()
+{
+	if (!m_project) return;
+	const QList<QUuid> uuids = selectedChannelUuids();
+	if (uuids.isEmpty()) return;
+	bool ok = false;
+	const QString status = QInputDialog::getText(
+				this, tr("Set status"), tr("Status for selected channels:"),
+				QLineEdit::Normal, QString(), &ok);
+	if (!ok) return;
+	const PlcManager &manager = m_project->plcManager();
+	QList<PlcChannel> updated;
+	for (const QUuid &uuid : uuids) {
+		const PlcChannel *source = manager.channel(uuid);
+		if (!source) continue;
+		PlcChannel channel = *source;
+		channel.status = status;
+		updated << channel;
+	}
+	if (PlcEditService::editChannels(m_project, updated, tr("Set channel status")))
+		afterChange(uuids.first());
+}
+
+void PlcNavigatorDockWidget::onTreeContextMenu(const QPoint &pos)
+{
+	if (!m_tree) return;
+	QTreeWidgetItem *item = m_tree->itemAt(pos);
+	if (!item) return;
+	const QUuid uuid(item->data(0, ObjectUuidRole).toString());
+	if (!uuid.isNull() && uuid != selectedModelUuid())
+		selectModelObject(uuid, false);
+	QMenu menu(this);
+	menu.addAction(tr("Rename..."), this, &PlcNavigatorDockWidget::renameSelected);
+	menu.addAction(tr("Edit..."), this, &PlcNavigatorDockWidget::editSelected);
+	menu.addAction(tr("Duplicate"), this, &PlcNavigatorDockWidget::duplicateSelected);
+	menu.addAction(tr("Delete"), this, &PlcNavigatorDockWidget::deleteSelected);
+	menu.addSeparator();
+	menu.addAction(tr("Move up"), this, &PlcNavigatorDockWidget::moveSelectedUp);
+	menu.addAction(tr("Move down"), this, &PlcNavigatorDockWidget::moveSelectedDown);
+	if (selectedKind() == SelectedKind::Device
+			|| selectedKind() == SelectedKind::Module)
+		menu.addAction(tr("Move to..."), this,
+					   &PlcNavigatorDockWidget::moveSelectedToOtherParent);
+	menu.exec(m_tree->viewport()->mapToGlobal(pos));
+}
+
+void PlcNavigatorDockWidget::onTableContextMenu(const QPoint &pos)
+{
+	if (!m_table) return;
+	QTableWidgetItem *item = m_table->itemAt(pos);
+	if (!item) return;
+	if (!item->isSelected()) {
+		m_table->clearSelection();
+		m_table->setCurrentCell(item->row(), 0);
+		m_table->selectRow(item->row());
+	}
+	const int selected_count = selectedChannelUuids().size();
+	QMenu menu(this);
+	menu.addAction(tr("Edit channel..."), this, &PlcNavigatorDockWidget::editSelected);
+	menu.addAction(tr("Rename channel..."), this, &PlcNavigatorDockWidget::renameSelected);
+	menu.addAction(tr("Duplicate channel"), this, &PlcNavigatorDockWidget::duplicateSelected);
+	menu.addAction(selected_count > 1 ? tr("Delete channels") : tr("Delete channel"),
+				   this, &PlcNavigatorDockWidget::deleteSelected);
+	menu.addSeparator();
+	menu.addAction(tr("Move up"), this, &PlcNavigatorDockWidget::moveSelectedUp);
+	menu.addAction(tr("Move down"), this, &PlcNavigatorDockWidget::moveSelectedDown);
+	menu.addAction(tr("Move to module..."), this,
+				   &PlcNavigatorDockWidget::moveSelectedToOtherParent);
+	menu.addSeparator();
+	menu.addAction(tr("Set status..."), this,
+				   &PlcNavigatorDockWidget::setSelectedChannelsStatus);
+	menu.exec(m_table->viewport()->mapToGlobal(pos));
 }

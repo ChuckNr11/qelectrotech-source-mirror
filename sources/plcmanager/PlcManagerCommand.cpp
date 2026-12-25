@@ -22,11 +22,12 @@
 
 PlcManagerCommand::PlcManagerCommand(QETProject *project, const PlcManager &before,
 									 const PlcManager &after, const QString &text,
-									 QUndoCommand *parent) :
+									 QUndoCommand *parent, bool mergeable) :
 	QUndoCommand(text, parent),
 	m_project(project),
 	m_before(before),
-	m_after(after)
+	m_after(after),
+	m_mergeable(mergeable)
 {
 }
 
@@ -45,7 +46,11 @@ void PlcManagerCommand::redo()
 bool PlcManagerCommand::mergeWith(const QUndoCommand *other)
 {
 	const auto *next = dynamic_cast<const PlcManagerCommand *>(other);
-	if (!next || next->m_project != m_project || !m_project)
+	if (!next || !m_mergeable || !next->m_mergeable)
+		return false;
+	if (next->m_project != m_project || !m_project)
+		return false;
+	if (text() != next->text())
 		return false;
 	if (next->m_before != m_after || next->m_after == m_after)
 		return false;

@@ -36,7 +36,8 @@ class PlcManagerCommand : public QUndoCommand
 		PlcManagerCommand(QETProject *project, const PlcManager &before,
 						  const PlcManager &after,
 						  const QString &text = QString(),
-						  QUndoCommand *parent = nullptr);
+						  QUndoCommand *parent = nullptr,
+						  bool mergeable = false);
 		void undo() override;
 		void redo() override;
 		int id() const override {return 8;}
@@ -46,6 +47,7 @@ class PlcManagerCommand : public QUndoCommand
 		QPointer<QETProject> m_project;
 		PlcManager m_before;
 		PlcManager m_after;
+		bool m_mergeable = false;
 };
 
 #endif // PLCMANAGERCOMMAND_H

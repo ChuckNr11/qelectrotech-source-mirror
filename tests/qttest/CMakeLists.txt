@@ -3442,3 +3442,8 @@ target_compile_definitions(tst_plccatalog PRIVATE
 qet_add_app_test(tst_plcnavigator tst_plcnavigator.cpp)
 target_compile_definitions(tst_plcnavigator PRIVATE
   QET_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+# PLC Navigator P4: create/edit/delete/duplicate/move commands with undo,
+# macro channel edits, properties dialog validation and dock edit actions.
+qet_add_app_test(tst_plcediting tst_plcediting.cpp)
+target_compile_definitions(tst_plcediting PRIVATE
+  QET_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")

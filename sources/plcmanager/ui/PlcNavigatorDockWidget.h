@@ -25,6 +25,8 @@
 #include <QHash>
 #include <QList>
 #include <QMetaObject>
+#include <QPair>
+#include <QPoint>
 #include <QPointer>
 #include <QUuid>
 
@@ -33,8 +35,10 @@ class Element;
 class QComboBox;
 class QLabel;
 class QLineEdit;
+class QMenu;
 class QTableWidget;
 class QTimer;
+class QToolButton;
 class QTreeWidget;
 class QTreeWidgetItem;
 class QETProject;
@@ -93,8 +97,34 @@ class PlcNavigatorDockWidget : public QDockWidget
 		void onTreeItemDoubleClicked(QTreeWidgetItem *item, int column);
 		void onTableCellDoubleClicked(int row, int column);
 		void onDiagramSelectionChanged();
+		void onTreeContextMenu(const QPoint &pos);
+		void onTableContextMenu(const QPoint &pos);
+		void onAddMenuAboutToShow();
+		void addStation();
+		void addDevice();
+		void addModule();
+		void addChannel();
+		void addModuleFromCatalog();
+		void editSelected();
+		void renameSelected();
+		void duplicateSelected();
+		void deleteSelected();
+		void moveSelectedUp();
+		void moveSelectedDown();
+		void moveSelectedToOtherParent();
+		void setSelectedChannelsStatus();
 
 	private:
+		enum class SelectedKind { None, Station, Device, Module, Channel };
+		SelectedKind selectedKind() const;
+		QUuid contextStationUuid(bool allow_single_fallback = false) const;
+		QUuid contextDeviceUuid() const;
+		QUuid contextModuleUuid() const;
+		QList<QUuid> selectedChannelUuids() const;
+		void updateActionState();
+		void afterChange(const QUuid &select_uuid);
+		QUuid chooseTarget(const QString &title, const QString &label,
+						   const QList<QPair<QUuid, QString>> &targets) const;
 		void connectProject(QETProject *project);
 		void disconnectProject();
 		void connectDiagram(Diagram *diagram);
@@ -119,6 +149,11 @@ class PlcNavigatorDockWidget : public QDockWidget
 		QLineEdit *m_search = nullptr;
 		QComboBox *m_filter = nullptr;
 		QLabel *m_status = nullptr;
+		QToolButton *m_add_button = nullptr;
+		QToolButton *m_edit_button = nullptr;
+		QToolButton *m_duplicate_button = nullptr;
+		QToolButton *m_delete_button = nullptr;
+		QMenu *m_add_menu = nullptr;
 		QTimer *m_debounce_timer = nullptr;
 		QPointer<QETProject> m_project;
 		PlcNavigatorQuery m_query;

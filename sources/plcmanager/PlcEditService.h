@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/*
+	Copyright 2006-2026 The QElectroTech Team
+	This file is part of QElectroTech.
+
+	QElectroTech is free software: you can redistribute it and/or modify
+	it under the terms of the GNU General Public License as published by
+	the Free Software Foundation, either version 2 of the License, or
+	(at your option) any later version.
+
+	QElectroTech is distributed in the hope that it will be useful,
+	but WITHOUT ANY WARRANTY; without even the implied warranty of
+	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+	GNU General Public License for more details.
+
+	You should have received a copy of the GNU General Public License
+	along with QElectroTech.  If not, see <http://www.gnu.org/licenses/>.
+*/
+#ifndef PLCEDITSERVICE_H
+#define PLCEDITSERVICE_H
+
+#include "PlcCatalog.h"
+#include "PlcModel.h"
+
+#include <QCoreApplication>
+#include <QList>
+#include <QString>
+#include <QUuid>
+
+class QETProject;
+
+/**
+	Model editing for the PLC Navigator. Every operation changes a copy of
+	the project's PLC model and pushes one descriptive PlcManagerCommand on
+	the project undo stack: one user edit is one undo step. Deletions leave
+	placements in the model as orphans for later reporting.
+*/
+class PlcEditService
+{
+	Q_DECLARE_TR_FUNCTIONS(PlcEditService)
+
+	public:
+		static QUuid addStation(QETProject *project, const PlcStation &station,
+								int index = -1);
+		static QUuid addDevice(QETProject *project, const QUuid &station_uuid,
+							   const PlcDevice &device, int index = -1);
+		static QUuid addModule(QETProject *project, const QUuid &device_uuid,
+							   const PlcModule &module, int index = -1);
+		static QUuid addChannel(QETProject *project, const QUuid &module_uuid,
+								const PlcChannel &channel, int index = -1);
+		static QUuid addModuleFromCatalog(QETProject *project,
+										  const QUuid &device_uuid,
+										  const PlcCatalog &catalog,
+										  const QUuid &catalog_module_uuid,
+										  int index = -1);
+
+		static bool editStation(QETProject *project, const PlcStation &station);
+		static bool editDevice(QETProject *project, const PlcDevice &device);
+		static bool editModule(QETProject *project, const PlcModule &module);
+		static bool editChannel(QETProject *project, const PlcChannel &channel);
+		static bool editChannels(QETProject *project,
+								 const QList<PlcChannel> &channels,
+								 const QString &text = QString());
+
+		static bool removeStation(QETProject *project, const QUuid &uuid);
+		static bool removeDevice(QETProject *project, const QUuid &uuid);
+		static bool removeModule(QETProject *project, const QUuid &uuid);
+		static bool removeChannel(QETProject *project, const QUuid &uuid);
+		static bool removeChannels(QETProject *project, const QList<QUuid> &uuids,
+								   const QString &text = QString());
+
+		static QUuid duplicateStation(QETProject *project, const QUuid &uuid,
+									  int index = -1);
+		static QUuid duplicateDevice(QETProject *project, const QUuid &uuid,
+									 int index = -1);
+		static QUuid duplicateModule(QETProject *project, const QUuid &uuid,
+									 int index = -1);
+		static QUuid duplicateChannel(QETProject *project, const QUuid &uuid,
+									  int index = -1);
+
+		static bool moveStation(QETProject *project, const QUuid &uuid, int index);
+		static bool moveDevice(QETProject *project, const QUuid &uuid,
+							   const QUuid &target_station_uuid, int index = -1);
+		static bool moveModule(QETProject *project, const QUuid &uuid,
+							   const QUuid &target_device_uuid, int index = -1);
+		static bool moveChannel(QETProject *project, const QUuid &uuid,
+								const QUuid &target_module_uuid, int index = -1);
+		static bool moveStationBy(QETProject *project, const QUuid &uuid, int delta);
+		static bool moveDeviceBy(QETProject *project, const QUuid &uuid, int delta);
+		static bool moveModuleBy(QETProject *project, const QUuid &uuid, int delta);
+		static bool moveChannelBy(QETProject *project, const QUuid &uuid, int delta);
+};
+
+#endif // PLCEDITSERVICE_H
