@@ -3437,3 +3437,8 @@ qet_add_app_test(tst_plccatalog tst_plccatalog.cpp)
 target_compile_definitions(tst_plccatalog PRIVATE
   QET_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
   QET_EXAMPLES_DIR="${QET_DIR}/examples")
+# PLC Navigator P3: display query/filter/issues, dock tree/table/search,
+# placement jump and bidirectional selection with folio items.
+qet_add_app_test(tst_plcnavigator tst_plcnavigator.cpp)
+target_compile_definitions(tst_plcnavigator PRIVATE
+  QET_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")

@@ -1,0 +1,787 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/*
+	Copyright 2006-2026 The QElectroTech Team
+	This file is part of QElectroTech.
+
+	QElectroTech is free software: you can redistribute it and/or modify
+	it under the terms of the GNU General Public License as published by
+	the Free Software Foundation, either version 2 of the License, or
+	(at your option) any later version.
+
+	QElectroTech is distributed in the hope that it will be useful,
+	but WITHOUT ANY WARRANTY; without even the implied warranty of
+	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+	GNU General Public License for more details.
+
+	You should have received a copy of the GNU General Public License
+	along with QElectroTech.  If not, see <http://www.gnu.org/licenses/>.
+*/
+#include "PlcNavigatorDockWidget.h"
+#include "../PlcBoundElement.h"
+#include "../../diagram.h"
+#include "../../diagramview.h"
+#include "../../qetgraphicsitem/element.h"
+#include "../../qetproject.h"
+
+#include <QComboBox>
+#include <QGraphicsItem>
+#include <QHBoxLayout>
+#include <QHeaderView>
+#include <QLabel>
+#include <QLineEdit>
+#include <QStyle>
+#include <QTableWidget>
+#include <QTimer>
+#include <QTreeWidget>
+#include <QVBoxLayout>
+#include <QSplitter>
+
+namespace {
+
+QString displayName(const QString &name, const QString &fallback)
+{
+	return name.trimmed().isEmpty() ? fallback : name;
+}
+
+} // namespace
+
+PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
+	QDockWidget(parent)
+{
+	setObjectName(QStringLiteral("plc_navigator_dock"));
+	setWindowTitle(tr("PLC Navigator"));
+	setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
+
+	auto *contents = new QWidget(this);
+	auto *layout = new QVBoxLayout(contents);
+	layout->setContentsMargins(3, 3, 3, 3);
+	layout->setSpacing(3);
+
+	auto *search_layout = new QHBoxLayout();
+	search_layout->setSpacing(4);
+	m_search = new QLineEdit(contents);
+	m_search->setObjectName(QStringLiteral("plc_navigator_search"));
+	m_search->setClearButtonEnabled(true);
+	m_search->setPlaceholderText(tr("Search tag, address, function, module..."));
+	search_layout->addWidget(m_search, 1);
+	m_filter = new QComboBox(contents);
+	m_filter->setObjectName(QStringLiteral("plc_navigator_filter"));
+	m_filter->addItem(tr("All channels"), int(PlcNavigatorFilter::All));
+	m_filter->addItem(tr("Inputs"), int(PlcNavigatorFilter::Inputs));
+	m_filter->addItem(tr("Outputs"), int(PlcNavigatorFilter::Outputs));
+	m_filter->addItem(tr("Analog"), int(PlcNavigatorFilter::Analog));
+	m_filter->addItem(tr("Digital"), int(PlcNavigatorFilter::Digital));
+	m_filter->addItem(tr("Unaddressed"), int(PlcNavigatorFilter::Unaddressed));
+	m_filter->addItem(tr("With warnings"), int(PlcNavigatorFilter::WithIssues));
+	search_layout->addWidget(m_filter);
+	layout->addLayout(search_layout);
+
+	auto *splitter = new QSplitter(Qt::Vertical, contents);
+	splitter->setChildrenCollapsible(false);
+
+	m_tree = new QTreeWidget(splitter);
+	m_tree->setObjectName(QStringLiteral("plc_navigator_tree"));
+	m_tree->setColumnCount(3);
+	m_tree->setHeaderLabels({tr("PLC structure"), tr("Details"), tr("Status")});
+	m_tree->setAlternatingRowColors(true);
+	m_tree->setSelectionMode(QAbstractItemView::SingleSelection);
+	m_tree->setUniformRowHeights(true);
+	m_tree->header()->setStretchLastSection(false);
+	m_tree->header()->setSectionResizeMode(0, QHeaderView::Stretch);
+	m_tree->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+	m_tree->header()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
+
+	m_table = new QTableWidget(splitter);
+	m_table->setObjectName(QStringLiteral("plc_navigator_channels"));
+	m_table->setColumnCount(11);
+	m_table->setHorizontalHeaderLabels({
+		tr("Tag"), tr("Address"), tr("Direction"), tr("Signal"),
+		tr("Data type"), tr("Function"), tr("Comment"), tr("Module"),
+		tr("Device"), tr("Station"), tr("Status")});
+	m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
+	m_table->setSelectionMode(QAbstractItemView::SingleSelection);
+	m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+	m_table->verticalHeader()->setVisible(false);
+	m_table->horizontalHeader()->setStretchLastSection(true);
+
+	splitter->addWidget(m_tree);
+	splitter->addWidget(m_table);
+	splitter->setStretchFactor(0, 1);
+	splitter->setStretchFactor(1, 2);
+	layout->addWidget(splitter, 1);
+
+	m_status = new QLabel(contents);
+	m_status->setObjectName(QStringLiteral("plc_navigator_status"));
+	m_status->setWordWrap(true);
+	layout->addWidget(m_status);
+	setWidget(contents);
+
+	m_debounce_timer = new QTimer(this);
+	m_debounce_timer->setSingleShot(true);
+	m_debounce_timer->setInterval(150);
+	connect(m_debounce_timer, &QTimer::timeout, this, &PlcNavigatorDockWidget::reload);
+
+	connect(m_search, &QLineEdit::textChanged,
+			this, &PlcNavigatorDockWidget::onSearchTextChanged);
+	connect(m_filter, qOverload<int>(&QComboBox::currentIndexChanged),
+			this, &PlcNavigatorDockWidget::onFilterChanged);
+	connect(m_tree, &QTreeWidget::itemSelectionChanged,
+			this, &PlcNavigatorDockWidget::onTreeSelectionChanged);
+	connect(m_tree, &QTreeWidget::itemDoubleClicked,
+			this, &PlcNavigatorDockWidget::onTreeItemDoubleClicked);
+	connect(m_table, &QTableWidget::itemSelectionChanged,
+			this, &PlcNavigatorDockWidget::onTableSelectionChanged);
+	connect(m_table, &QTableWidget::cellDoubleClicked,
+			this, &PlcNavigatorDockWidget::onTableCellDoubleClicked);
+
+	updateStatus();
+}
+
+PlcNavigatorDockWidget::~PlcNavigatorDockWidget()
+{
+	disconnectProject();
+}
+
+void PlcNavigatorDockWidget::setProject(QETProject *project)
+{
+	if (m_project == project) return;
+	disconnectProject();
+	m_project = project;
+	connectProject(m_project);
+	if (!isVisible()) {
+		m_dirty = true;
+		return;
+	}
+	scheduleReload();
+}
+
+QETProject *PlcNavigatorDockWidget::project() const
+{
+	return m_project.data();
+}
+
+PlcNavigatorFilter PlcNavigatorDockWidget::filter() const
+{
+	return m_filter_value;
+}
+
+QString PlcNavigatorDockWidget::statusText() const
+{
+	return m_status ? m_status->text() : QString();
+}
+
+void PlcNavigatorDockWidget::showEvent(QShowEvent *event)
+{
+	QDockWidget::showEvent(event);
+	if (m_dirty) {
+		m_dirty = false;
+		reload();
+	}
+}
+
+void PlcNavigatorDockWidget::connectProject(QETProject *project)
+{
+	if (!project) return;
+	m_connections.append(connect(project, &QETProject::plcManagerChanged,
+								 this, &PlcNavigatorDockWidget::scheduleReload));
+	m_connections.append(connect(project, &QETProject::diagramAdded,
+								 this, [this](QETProject *, Diagram *diagram) {
+		if (diagram)
+			connectDiagram(diagram);
+		scheduleReload();
+	}));
+	m_connections.append(connect(project, &QETProject::diagramRemoved,
+								 this, [this](QETProject *, Diagram *) {
+		scheduleReload();
+	}));
+	for (Diagram *diagram : project->diagrams())
+		connectDiagram(diagram);
+}
+
+void PlcNavigatorDockWidget::disconnectProject()
+{
+	for (const QMetaObject::Connection &connection : m_connections)
+		disconnect(connection);
+	m_connections.clear();
+}
+
+void PlcNavigatorDockWidget::connectDiagram(Diagram *diagram)
+{
+	if (!diagram) return;
+	m_connections.append(connect(diagram, &QGraphicsScene::selectionChanged,
+								 this, &PlcNavigatorDockWidget::onDiagramSelectionChanged));
+}
+
+void PlcNavigatorDockWidget::scheduleReload()
+{
+	if (!isVisible()) {
+		m_dirty = true;
+		return;
+	}
+	if (m_debounce_timer)
+		m_debounce_timer->start();
+}
+
+void PlcNavigatorDockWidget::reload()
+{
+	m_dirty = false;
+	const QUuid previous = selectedModelUuid();
+	if (!m_project) {
+		m_query = PlcNavigatorQuery();
+		rebuildView(QUuid());
+		return;
+	}
+	m_query = PlcNavigatorQuery(m_project->plcManager());
+	rebuildView(previous);
+}
+
+void PlcNavigatorDockWidget::rebuildView(const QUuid &previous_uuid)
+{
+	if (m_tree) {
+		m_items.clear();
+		m_tree->clear();
+	}
+	const QList<PlcNavigatorChannelInfo> visible_all =
+			m_query.channels(m_filter_value, m_search ? m_search->text() : QString(),
+							 QUuid());
+	rebuildTree(visible_all);
+	bool selected = false;
+	if (m_query.containsModelObject(previous_uuid))
+		selected = selectModelObject(previous_uuid, false);
+	if (!selected) {
+		const bool previous = m_syncing_selection;
+		m_syncing_selection = true;
+		m_tree->clearSelection();
+		m_tree->setCurrentItem(nullptr);
+		m_syncing_selection = previous;
+		populateTable();
+	}
+}
+
+void PlcNavigatorDockWidget::rebuildTree(
+		const QList<PlcNavigatorChannelInfo> &visible_rows)
+{
+	if (!m_project) return;
+	const PlcManager &manager = m_project->plcManager();
+	const bool filtering = m_filter_value != PlcNavigatorFilter::All
+			|| (m_search && !m_search->text().trimmed().isEmpty());
+	QSet<QUuid> visible_stations;
+	QSet<QUuid> visible_devices;
+	QSet<QUuid> visible_modules;
+	for (const PlcNavigatorChannelInfo &row : visible_rows) {
+		visible_stations.insert(row.station_uuid);
+		visible_devices.insert(row.device_uuid);
+		visible_modules.insert(row.module_uuid);
+	}
+
+	QHash<QUuid, int> station_warnings;
+	QHash<QUuid, int> device_warnings;
+	QHash<QUuid, int> module_warnings;
+	for (const PlcNavigatorChannelInfo &row : m_query.allChannels()) {
+		const int count = row.issue_kinds.size();
+		if (!count) continue;
+		station_warnings[row.station_uuid] += count;
+		device_warnings[row.device_uuid] += count;
+		module_warnings[row.module_uuid] += count;
+	}
+
+	const QIcon warning_icon = style()->standardIcon(QStyle::SP_MessageBoxWarning);
+	const auto set_warning = [&warning_icon](QTreeWidgetItem *item, int count) {
+		item->setData(0, WarningCountRole, count);
+		if (count > 0) {
+			item->setIcon(0, warning_icon);
+			item->setText(2, count == 1 ? tr("1 warning")
+										: tr("%1 warnings").arg(count));
+			item->setToolTip(2, item->text(2));
+		}
+	};
+
+	for (const PlcStation &station : manager.stations) {
+		if (filtering && !visible_stations.contains(station.uuid))
+			continue;
+		auto *station_item = new QTreeWidgetItem(m_tree);
+		station_item->setText(0, displayName(station.name, tr("(unnamed station)")));
+		QStringList station_details;
+		if (!station.designation.isEmpty())
+			station_details << station.designation;
+		if (!station.location.isEmpty())
+			station_details << station.location;
+		station_item->setText(1, station_details.join(QStringLiteral(" / ")));
+		station_item->setData(0, NodeTypeRole, StationNode);
+		station_item->setData(0, ObjectUuidRole, station.uuid.toString());
+		set_warning(station_item, station_warnings.value(station.uuid));
+		m_items.insert(station.uuid, station_item);
+
+		for (const PlcDevice &device : station.devices) {
+			if (filtering && !visible_devices.contains(device.uuid))
+				continue;
+			auto *device_item = new QTreeWidgetItem(station_item);
+			device_item->setText(0, displayName(device.name, tr("(unnamed device)")));
+			QStringList device_details;
+			if (!device.kind.isEmpty())
+				device_details << device.kind;
+			if (!device.type.isEmpty())
+				device_details << device.type;
+			device_item->setText(1, device_details.join(QStringLiteral(" / ")));
+			device_item->setData(0, NodeTypeRole, DeviceNode);
+			device_item->setData(0, ObjectUuidRole, device.uuid.toString());
+			set_warning(device_item, device_warnings.value(device.uuid));
+			m_items.insert(device.uuid, device_item);
+
+			for (const PlcModule &module : device.modules) {
+				if (filtering && !visible_modules.contains(module.uuid))
+					continue;
+				auto *module_item = new QTreeWidgetItem(device_item);
+				module_item->setText(0, displayName(module.name, tr("(unnamed module)")));
+				QStringList module_details;
+				if (!module.position.isEmpty())
+					module_details << module.position;
+				if (!module.type.isEmpty())
+					module_details << module.type;
+				module_item->setText(1, module_details.join(QStringLiteral(" / ")));
+				module_item->setData(0, NodeTypeRole, ModuleNode);
+				module_item->setData(0, ObjectUuidRole, module.uuid.toString());
+				set_warning(module_item, module_warnings.value(module.uuid));
+				m_items.insert(module.uuid, module_item);
+			}
+		}
+	}
+	m_tree->expandToDepth(1);
+}
+
+void PlcNavigatorDockWidget::populateTable()
+{
+	if (!m_project || !m_table) return;
+	const QUuid scope = selectedTreeUuid();
+	const QList<PlcNavigatorChannelInfo> rows =
+			m_query.channels(m_filter_value, m_search->text(), scope);
+	const bool previous = m_syncing_selection;
+	m_syncing_selection = true;
+	m_table->setRowCount(0);
+	m_table->setRowCount(rows.size());
+	for (int row = 0 ; row < rows.size() ; ++row) {
+		const PlcNavigatorChannelInfo &info = rows.at(row);
+		const PlcChannel &channel = info.channel;
+		const QStringList texts{
+			channel.tag,
+			channel.address,
+			channel.io_type,
+			channel.signal_kind,
+			channel.data_type,
+			channel.function_text,
+			channel.comment,
+			info.module_name,
+			info.device_name,
+			info.station_name,
+			issueListText(info.issue_kinds)};
+		for (int column = 0 ; column < texts.size() ; ++column) {
+			auto *item = new QTableWidgetItem(texts.at(column));
+			if (column == 0)
+				item->setData(Qt::UserRole, info.channel_uuid.toString());
+			m_table->setItem(row, column, item);
+		}
+	}
+	m_table->clearSelection();
+	m_syncing_selection = previous;
+	m_visible_channels = rows.size();
+	updateStatus();
+}
+
+void PlcNavigatorDockWidget::updateStatus()
+{
+	if (!m_status) return;
+	if (!m_project) {
+		m_status->setText(tr("No project"));
+		m_status->setToolTip(QString());
+		return;
+	}
+	const PlcManager &manager = m_project->plcManager();
+	if (manager.isEmpty()) {
+		m_status->setText(tr("No PLC data in this project"));
+		m_status->setToolTip(QString());
+		return;
+	}
+	int devices = 0;
+	int modules = 0;
+	for (const PlcStation &station : manager.stations) {
+		devices += station.devices.size();
+		for (const PlcDevice &device : station.devices)
+			modules += device.modules.size();
+	}
+	const int all_channels = m_query.allChannels().size();
+	QString text = tr("Stations: %1, devices: %2, modules: %3, channels: %4")
+			.arg(manager.stations.size()).arg(devices).arg(modules).arg(all_channels);
+	if (m_visible_channels != all_channels
+			|| m_filter_value != PlcNavigatorFilter::All
+			|| (m_search && !m_search->text().trimmed().isEmpty())) {
+		text += QStringLiteral(" - ")
+				+ tr("shown: %1").arg(m_visible_channels);
+	}
+	if (m_query.warningCount() > 0) {
+		text += QStringLiteral(" - ")
+				+ (m_query.warningCount() == 1
+				   ? tr("1 warning") : tr("%1 warnings").arg(m_query.warningCount()));
+	}
+	m_status->setText(text);
+	fillStatusTooltip();
+}
+
+void PlcNavigatorDockWidget::fillStatusTooltip()
+{
+	if (!m_status) return;
+	QStringList lines;
+	for (const PlcNavigatorIssue &issue : m_query.issues())
+		lines << issueTooltipText(issue);
+	m_status->setToolTip(lines.join(QLatin1Char('\n')));
+}
+
+QString PlcNavigatorDockWidget::issueShortText(PlcNavigatorIssueKind kind) const
+{
+	switch (kind) {
+		case PlcNavigatorIssueKind::MissingAddress:
+			return tr("No address");
+		case PlcNavigatorIssueKind::MissingTag:
+			return tr("No tag");
+		case PlcNavigatorIssueKind::DuplicateAddress:
+			return tr("Duplicate address");
+		case PlcNavigatorIssueKind::DuplicateTag:
+			return tr("Duplicate tag");
+		case PlcNavigatorIssueKind::OrphanPlacement:
+			return tr("Orphaned placement");
+	}
+	return QString();
+}
+
+QString PlcNavigatorDockWidget::issueTooltipText(const PlcNavigatorIssue &issue) const
+{
+	const QString kind = issueShortText(issue.kind);
+	if (issue.kind == PlcNavigatorIssueKind::OrphanPlacement)
+		return issue.detail.isEmpty()
+				? kind : QStringLiteral("%1 (%2)").arg(kind, issue.detail);
+	if (!issue.detail.isEmpty())
+		return QStringLiteral("%1: %2").arg(kind, issue.detail);
+	return QStringLiteral("%1: %2").arg(
+				tr("Channel %1").arg(issue.channel_number), kind);
+}
+
+QString PlcNavigatorDockWidget::issueListText(
+		const QSet<PlcNavigatorIssueKind> &kinds) const
+{
+	if (kinds.isEmpty()) return QString();
+	QStringList texts;
+	for (const PlcNavigatorIssueKind kind : {
+			 PlcNavigatorIssueKind::MissingAddress,
+			 PlcNavigatorIssueKind::MissingTag,
+			 PlcNavigatorIssueKind::DuplicateAddress,
+			 PlcNavigatorIssueKind::DuplicateTag,
+			 PlcNavigatorIssueKind::OrphanPlacement}) {
+		if (kinds.contains(kind))
+			texts << issueShortText(kind);
+	}
+	return texts.join(QStringLiteral(", "));
+}
+
+QTreeWidgetItem *PlcNavigatorDockWidget::treeItemFor(const QUuid &uuid) const
+{
+	return m_items.value(uuid, nullptr);
+}
+
+QUuid PlcNavigatorDockWidget::selectedTreeUuid() const
+{
+	if (!m_tree) return QUuid();
+	QTreeWidgetItem *item = m_tree->currentItem();
+	if (!item) {
+		const QList<QTreeWidgetItem *> selected = m_tree->selectedItems();
+		if (!selected.isEmpty())
+			item = selected.first();
+	}
+	return item ? QUuid(item->data(0, ObjectUuidRole).toString()) : QUuid();
+}
+
+QUuid PlcNavigatorDockWidget::selectedModelUuid() const
+{
+	if (m_table) {
+		const QList<QTableWidgetItem *> selected = m_table->selectedItems();
+		if (!selected.isEmpty()) {
+			const QTableWidgetItem *first = m_table->item(selected.first()->row(), 0);
+			if (first) {
+				const QUuid uuid(first->data(Qt::UserRole).toString());
+				if (!uuid.isNull())
+					return uuid;
+			}
+		}
+	}
+	return selectedTreeUuid();
+}
+
+void PlcNavigatorDockWidget::setSearchText(const QString &text)
+{
+	if (!m_search) return;
+	if (m_search->text() == text)
+		applyFilter();
+	else
+		m_search->setText(text);
+}
+
+void PlcNavigatorDockWidget::setFilter(PlcNavigatorFilter filter)
+{
+	if (!m_filter) return;
+	const int index = m_filter->findData(int(filter));
+	if (index < 0) return;
+	if (m_filter->currentIndex() == index) {
+		m_filter_value = filter;
+		applyFilter();
+	} else {
+		m_filter->setCurrentIndex(index);
+	}
+}
+
+void PlcNavigatorDockWidget::onSearchTextChanged(const QString &text)
+{
+	Q_UNUSED(text);
+	applyFilter();
+}
+
+void PlcNavigatorDockWidget::onFilterChanged(int index)
+{
+	if (index < 0 || !m_filter) return;
+	m_filter_value = static_cast<PlcNavigatorFilter>(m_filter->itemData(index).toInt());
+	applyFilter();
+}
+
+void PlcNavigatorDockWidget::applyFilter()
+{
+	if (!m_project) return;
+	const QUuid previous = selectedModelUuid();
+	if (m_tree) {
+		m_items.clear();
+		m_tree->clear();
+	}
+	const QList<PlcNavigatorChannelInfo> visible_all =
+			m_query.channels(m_filter_value, m_search->text(), QUuid());
+	rebuildTree(visible_all);
+	if (m_query.containsModelObject(previous)) {
+		if (!selectModelObject(previous, false)) {
+			const bool previous_guard = m_syncing_selection;
+			m_syncing_selection = true;
+			m_tree->clearSelection();
+			m_tree->setCurrentItem(nullptr);
+			m_syncing_selection = previous_guard;
+			populateTable();
+		}
+	} else {
+		const bool previous_guard = m_syncing_selection;
+		m_syncing_selection = true;
+		m_tree->clearSelection();
+		m_tree->setCurrentItem(nullptr);
+		m_syncing_selection = previous_guard;
+		populateTable();
+	}
+}
+
+void PlcNavigatorDockWidget::selectTreeItem(QTreeWidgetItem *item)
+{
+	if (!m_tree || !item) return;
+	for (QTreeWidgetItem *parent = item->parent() ; parent ; parent = parent->parent())
+		parent->setExpanded(true);
+	m_tree->clearSelection();
+	m_tree->setCurrentItem(item);
+	item->setSelected(true);
+	m_tree->scrollToItem(item);
+}
+
+bool PlcNavigatorDockWidget::selectModelObject(const QUuid &uuid, bool sync_to_drawing)
+{
+	if (!m_project || uuid.isNull() || !m_query.containsModelObject(uuid))
+		return false;
+	const PlcNavigatorChannelInfo *channel_info = nullptr;
+	for (const PlcNavigatorChannelInfo &info : m_query.allChannels()) {
+		if (info.channel_uuid == uuid) {
+			channel_info = &info;
+			break;
+		}
+	}
+	const QUuid tree_uuid = channel_info ? channel_info->module_uuid : uuid;
+	QTreeWidgetItem *item = treeItemFor(tree_uuid);
+	if (!item) return false;
+
+	const bool previous_guard = m_syncing_selection;
+	m_syncing_selection = true;
+	selectTreeItem(item);
+	populateTable();
+	if (channel_info) {
+		for (int row = 0 ; row < m_table->rowCount() ; ++row) {
+			QTableWidgetItem *first = m_table->item(row, 0);
+			if (first && QUuid(first->data(Qt::UserRole).toString()) == uuid) {
+				m_table->clearSelection();
+				m_table->setCurrentCell(row, 0);
+				m_table->selectRow(row);
+				m_table->scrollToItem(first);
+				break;
+			}
+		}
+	}
+	m_syncing_selection = previous_guard;
+	if (sync_to_drawing)
+		syncSelectionToDrawing(uuid);
+	emit modelObjectSelected(uuid);
+	return true;
+}
+
+bool PlcNavigatorDockWidget::jumpToModelObject(const QUuid &uuid)
+{
+	if (!m_project || uuid.isNull()) return false;
+	if (!syncSelectionToDrawing(uuid))
+		return false;
+	return true;
+}
+
+bool PlcNavigatorDockWidget::syncSelectionToDrawing(const QUuid &model_uuid)
+{
+	if (!m_project || model_uuid.isNull() || m_syncing_selection)
+		return false;
+	const PlcManager &manager = m_project->plcManager();
+	QList<PlcPlacement> matching;
+	for (const PlcPlacement &placement : manager.placements)
+		if (placement.model_uuid == model_uuid)
+			matching << placement;
+	if (matching.isEmpty())
+		return false;
+
+	Diagram *chosen = nullptr;
+	for (const PlcPlacement &placement : matching) {
+		if (placement.folio_uuid.isNull()) continue;
+		Diagram *diagram = m_project->diagramByUuid(placement.folio_uuid);
+		if (!diagram) continue;
+		if (!placement.element_uuid.isNull()) {
+			m_project->buildFolioToShow(diagram);
+			if (findElementInDiagram(diagram, placement.element_uuid)) {
+				chosen = diagram;
+				break;
+			}
+		}
+	}
+	if (!chosen) {
+		for (const PlcPlacement &placement : matching) {
+			if (placement.folio_uuid.isNull()) continue;
+			Diagram *diagram = m_project->diagramByUuid(placement.folio_uuid);
+			if (diagram) {
+				chosen = diagram;
+				break;
+			}
+		}
+	}
+	if (!chosen) return false;
+	m_project->buildFolioToShow(chosen);
+	QList<Element *> targets;
+	for (const PlcPlacement &placement : matching) {
+		if (placement.folio_uuid != chosen->uuid()
+				|| placement.element_uuid.isNull())
+			continue;
+		Element *element = findElementInDiagram(chosen, placement.element_uuid);
+		if (element && !targets.contains(element))
+			targets << element;
+	}
+
+	const bool previous_guard = m_syncing_selection;
+	m_syncing_selection = true;
+	chosen->showMe();
+	chosen->clearSelection();
+	for (Element *element : std::as_const(targets))
+		element->setSelected(true);
+	m_syncing_selection = previous_guard;
+
+	if (!targets.isEmpty() && !chosen->views().isEmpty()) {
+		if (auto *view = qobject_cast<DiagramView *>(chosen->views().first())) {
+			const QPointF center = targets.first()->sceneBoundingRect().center();
+			QMetaObject::invokeMethod(view, [view, center]() {
+				view->centerOn(center);
+			}, Qt::QueuedConnection);
+		}
+	}
+	return true;
+}
+
+QUuid PlcNavigatorDockWidget::modelUuidForElement(Element *element) const
+{
+	if (!element || !m_project) return QUuid();
+	if (auto *bound = dynamic_cast<PlcBoundElement *>(element)) {
+		const QUuid binding = bound->bindingUuid();
+		if (m_query.containsModelObject(binding))
+			return binding;
+		for (const PlcPlacement &placement : m_project->plcManager().placements)
+			if (placement.uuid == binding
+					&& m_query.containsModelObject(placement.model_uuid))
+				return placement.model_uuid;
+	}
+	for (const PlcPlacement &placement : m_project->plcManager().placements) {
+		if (placement.element_uuid == element->uuid()
+				&& m_query.containsModelObject(placement.model_uuid))
+			return placement.model_uuid;
+	}
+	return QUuid();
+}
+
+Element *PlcNavigatorDockWidget::findElementInDiagram(Diagram *diagram,
+													  const QUuid &uuid) const
+{
+	if (!diagram) return nullptr;
+	for (Element *element : diagram->elements())
+		if (element && element->uuid() == uuid)
+			return element;
+	return nullptr;
+}
+
+void PlcNavigatorDockWidget::onTreeSelectionChanged()
+{
+	if (m_syncing_selection) return;
+	const QUuid uuid = selectedTreeUuid();
+	populateTable();
+	if (!uuid.isNull()) {
+		syncSelectionToDrawing(uuid);
+		emit modelObjectSelected(uuid);
+	}
+}
+
+void PlcNavigatorDockWidget::onTableSelectionChanged()
+{
+	if (m_syncing_selection) return;
+	const QUuid uuid = selectedModelUuid();
+	if (!uuid.isNull()) {
+		syncSelectionToDrawing(uuid);
+		emit modelObjectSelected(uuid);
+	}
+}
+
+void PlcNavigatorDockWidget::onTreeItemDoubleClicked(QTreeWidgetItem *item, int)
+{
+	if (!item) return;
+	const QUuid uuid(item->data(0, ObjectUuidRole).toString());
+	if (!uuid.isNull())
+		jumpToModelObject(uuid);
+}
+
+void PlcNavigatorDockWidget::onTableCellDoubleClicked(int row, int)
+{
+	QTableWidgetItem *first = m_table ? m_table->item(row, 0) : nullptr;
+	if (!first) return;
+	const QUuid uuid(first->data(Qt::UserRole).toString());
+	if (!uuid.isNull())
+		jumpToModelObject(uuid);
+}
+
+void PlcNavigatorDockWidget::onDiagramSelectionChanged()
+{
+	if (m_syncing_selection || !m_project) return;
+	auto *diagram = qobject_cast<Diagram *>(sender());
+	if (!diagram) return;
+	for (QGraphicsItem *item : diagram->selectedItems()) {
+		Element *element = qgraphicsitem_cast<Element *>(item);
+		if (!element) continue;
+		const QUuid model_uuid = modelUuidForElement(element);
+		if (!model_uuid.isNull() && m_query.containsModelObject(model_uuid)) {
+			selectModelObject(model_uuid, false);
+			return;
+		}
+	}
+}

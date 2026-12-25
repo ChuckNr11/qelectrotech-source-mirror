@@ -1,0 +1,133 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/*
+	Copyright 2006-2026 The QElectroTech Team
+	This file is part of QElectroTech.
+
+	QElectroTech is free software: you can redistribute it and/or modify
+	it under the terms of the GNU General Public License as published by
+	the Free Software Foundation, either version 2 of the License, or
+	(at your option) any later version.
+
+	QElectroTech is distributed in the hope that it will be useful,
+	but WITHOUT ANY WARRANTY; without even the implied warranty of
+	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+	GNU General Public License for more details.
+
+	You should have received a copy of the GNU General Public License
+	along with QElectroTech.  If not, see <http://www.gnu.org/licenses/>.
+*/
+#ifndef PLCNAVIGATORDOCKWIDGET_H
+#define PLCNAVIGATORDOCKWIDGET_H
+
+#include "../PlcNavigatorModel.h"
+
+#include <QDockWidget>
+#include <QHash>
+#include <QList>
+#include <QMetaObject>
+#include <QPointer>
+#include <QUuid>
+
+class Diagram;
+class Element;
+class QComboBox;
+class QLabel;
+class QLineEdit;
+class QTableWidget;
+class QTimer;
+class QTreeWidget;
+class QTreeWidgetItem;
+class QETProject;
+
+/**
+	The PLC Navigator dock: shows the new PLC model as a station/device/
+	module tree with the selected node's channels in a detail table,
+	filters and searches them, reports model warnings and follows
+	placements to the folio and back. It only displays the new model;
+	legacy PLC cards are left alone.
+*/
+class PlcNavigatorDockWidget : public QDockWidget
+{
+	Q_OBJECT
+
+	public:
+		enum NodeType {
+			StationNode = 2000,
+			DeviceNode = 2001,
+			ModuleNode = 2002
+		};
+		enum Roles {
+			NodeTypeRole = Qt::UserRole + 100,
+			ObjectUuidRole = Qt::UserRole + 101,
+			WarningCountRole = Qt::UserRole + 102
+		};
+
+		explicit PlcNavigatorDockWidget(QWidget *parent = nullptr);
+		~PlcNavigatorDockWidget() override;
+
+		void setProject(QETProject *project);
+		QETProject *project() const;
+		PlcNavigatorFilter filter() const;
+		QUuid selectedModelUuid() const;
+		QString statusText() const;
+
+	public slots:
+		void reload();
+		void scheduleReload();
+		void setSearchText(const QString &text);
+		void setFilter(PlcNavigatorFilter filter);
+		bool selectModelObject(const QUuid &uuid, bool sync_to_drawing = true);
+		bool jumpToModelObject(const QUuid &uuid);
+
+	signals:
+		void modelObjectSelected(const QUuid &uuid);
+
+	protected:
+		void showEvent(QShowEvent *event) override;
+
+	private slots:
+		void onSearchTextChanged(const QString &text);
+		void onFilterChanged(int index);
+		void onTreeSelectionChanged();
+		void onTableSelectionChanged();
+		void onTreeItemDoubleClicked(QTreeWidgetItem *item, int column);
+		void onTableCellDoubleClicked(int row, int column);
+		void onDiagramSelectionChanged();
+
+	private:
+		void connectProject(QETProject *project);
+		void disconnectProject();
+		void connectDiagram(Diagram *diagram);
+		void applyFilter();
+		void rebuildView(const QUuid &previous_uuid);
+		void rebuildTree(const QList<PlcNavigatorChannelInfo> &visible_rows);
+		void populateTable();
+		void updateStatus();
+		void fillStatusTooltip();
+		QString issueShortText(PlcNavigatorIssueKind kind) const;
+		QString issueTooltipText(const PlcNavigatorIssue &issue) const;
+		QString issueListText(const QSet<PlcNavigatorIssueKind> &kinds) const;
+		QTreeWidgetItem *treeItemFor(const QUuid &uuid) const;
+		QUuid selectedTreeUuid() const;
+		bool syncSelectionToDrawing(const QUuid &model_uuid);
+		QUuid modelUuidForElement(Element *element) const;
+		Element *findElementInDiagram(Diagram *diagram, const QUuid &uuid) const;
+		void selectTreeItem(QTreeWidgetItem *item);
+
+		QTreeWidget *m_tree = nullptr;
+		QTableWidget *m_table = nullptr;
+		QLineEdit *m_search = nullptr;
+		QComboBox *m_filter = nullptr;
+		QLabel *m_status = nullptr;
+		QTimer *m_debounce_timer = nullptr;
+		QPointer<QETProject> m_project;
+		PlcNavigatorQuery m_query;
+		PlcNavigatorFilter m_filter_value = PlcNavigatorFilter::All;
+		QHash<QUuid, QTreeWidgetItem *> m_items;
+		QList<QMetaObject::Connection> m_connections;
+		int m_visible_channels = 0;
+		bool m_dirty = false;
+		bool m_syncing_selection = false;
+};
+
+#endif // PLCNAVIGATORDOCKWIDGET_H
