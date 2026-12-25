@@ -30,6 +30,7 @@
 #include <QSignalSpy>
 #include <QTableWidget>
 #include <QTemporaryDir>
+#include <QToolButton>
 #include <QTreeWidget>
 #include <QtTest>
 
@@ -497,6 +498,47 @@ private slots:
 		QVERIFY(dock.selectModelObject(start_channel->uuid, true));
 		QVERIFY(bound->isSelected());
 		QCOMPARE(dock.selectedModelUuid(), start_channel->uuid);
+	}
+
+	void tableVisibilityToggle()
+	{
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		PlcNavigatorDockWidget dock;
+		dock.show();
+		dock.setProject(&project);
+		dock.reload();
+		auto *toggle = dock.findChild<QToolButton *>(
+					QStringLiteral("plc_navigator_table_toggle"));
+		QTableWidget *table = dock.findChild<QTableWidget *>(
+					QStringLiteral("plc_navigator_channels"));
+		QTreeWidget *tree = dock.findChild<QTreeWidget *>(
+					QStringLiteral("plc_navigator_tree"));
+		QVERIFY(toggle && table && tree);
+		QVERIFY(toggle->isCheckable());
+		QVERIFY(toggle->isChecked());
+		QVERIFY(!table->isHidden());
+		QVERIFY(!tree->isHidden());
+
+		toggle->click();
+		QVERIFY(!toggle->isChecked());
+		QVERIFY(table->isHidden());
+		QVERIFY(!tree->isHidden());
+
+		const PlcModule &cpu_di = project.plcManager().stations.first()
+				.devices.first().modules.first();
+		const QUuid channel_uuid = cpu_di.channels.first().uuid;
+		QVERIFY(dock.selectModelObject(channel_uuid, false));
+		QCOMPARE(dock.selectedModelUuid(), channel_uuid);
+		QCOMPARE(table->rowCount(), 6);
+
+		toggle->click();
+		QVERIFY(toggle->isChecked());
+		QVERIFY(!table->isHidden());
+		QCOMPARE(table->rowCount(), 6);
+		QVERIFY(!table->selectedItems().isEmpty());
+		QCOMPARE(table->selectedItems().first()->row(), 0);
+		QTRY_VERIFY(table->height() > 0);
 	}
 
 	void editorHasDockInDisplayMenuOnly()

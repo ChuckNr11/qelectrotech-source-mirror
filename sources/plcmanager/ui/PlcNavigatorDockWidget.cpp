@@ -107,13 +107,20 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 	m_delete_button->setObjectName(QStringLiteral("plc_navigator_delete"));
 	m_delete_button->setText(tr("Delete"));
 	edit_layout->addWidget(m_delete_button);
+	m_table_toggle = new QToolButton(contents);
+	m_table_toggle->setObjectName(QStringLiteral("plc_navigator_table_toggle"));
+	m_table_toggle->setText(tr("Table"));
+	m_table_toggle->setToolTip(tr("Show or hide the channel table"));
+	m_table_toggle->setCheckable(true);
+	m_table_toggle->setChecked(true);
+	edit_layout->addWidget(m_table_toggle);
 	edit_layout->addStretch(1);
 	layout->addLayout(edit_layout);
 
-	auto *splitter = new QSplitter(Qt::Vertical, contents);
-	splitter->setChildrenCollapsible(false);
+	m_splitter = new QSplitter(Qt::Vertical, contents);
+	m_splitter->setChildrenCollapsible(false);
 
-	m_tree = new QTreeWidget(splitter);
+	m_tree = new QTreeWidget(m_splitter);
 	m_tree->setObjectName(QStringLiteral("plc_navigator_tree"));
 	m_tree->setColumnCount(3);
 	m_tree->setHeaderLabels({tr("PLC structure"), tr("Details"), tr("Status")});
@@ -126,7 +133,7 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 	m_tree->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
 	m_tree->header()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
 
-	m_table = new QTableWidget(splitter);
+	m_table = new QTableWidget(m_splitter);
 	m_table->setObjectName(QStringLiteral("plc_navigator_channels"));
 	m_table->setColumnCount(11);
 	m_table->setHorizontalHeaderLabels({
@@ -140,11 +147,11 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 	m_table->verticalHeader()->setVisible(false);
 	m_table->horizontalHeader()->setStretchLastSection(true);
 
-	splitter->addWidget(m_tree);
-	splitter->addWidget(m_table);
-	splitter->setStretchFactor(0, 1);
-	splitter->setStretchFactor(1, 2);
-	layout->addWidget(splitter, 1);
+	m_splitter->addWidget(m_tree);
+	m_splitter->addWidget(m_table);
+	m_splitter->setStretchFactor(0, 1);
+	m_splitter->setStretchFactor(1, 2);
+	layout->addWidget(m_splitter, 1);
 
 	m_status = new QLabel(contents);
 	m_status->setObjectName(QStringLiteral("plc_navigator_status"));
@@ -181,6 +188,8 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 			this, &PlcNavigatorDockWidget::duplicateSelected);
 	connect(m_delete_button, &QToolButton::clicked,
 			this, &PlcNavigatorDockWidget::deleteSelected);
+	connect(m_table_toggle, &QToolButton::toggled,
+			this, &PlcNavigatorDockWidget::onTableVisibilityToggled);
 
 	updateStatus();
 	updateActionState();
@@ -1658,6 +1667,20 @@ void PlcNavigatorDockWidget::onTreeContextMenu(const QPoint &pos)
 					   &PlcNavigatorDockWidget::setSelectedChannelsStatus);
 	}
 	menu.exec(m_tree->viewport()->mapToGlobal(pos));
+}
+
+void PlcNavigatorDockWidget::onTableVisibilityToggled(bool visible)
+{
+	if (!m_table || !m_splitter) return;
+	if (!visible) {
+		m_splitter_sizes = m_splitter->sizes();
+		m_table->hide();
+		return;
+	}
+	m_table->show();
+	if (!m_splitter_sizes.isEmpty()
+			&& m_splitter_sizes.size() == m_splitter->count())
+		m_splitter->setSizes(m_splitter_sizes);
 }
 
 void PlcNavigatorDockWidget::onTableContextMenu(const QPoint &pos)

@@ -36,6 +36,7 @@ class QComboBox;
 class QLabel;
 class QLineEdit;
 class QMenu;
+class QSplitter;
 class QTableWidget;
 class QTimer;
 class QToolButton;
@@ -100,6 +101,7 @@ class PlcNavigatorDockWidget : public QDockWidget
 		void onDiagramSelectionChanged();
 		void onTreeContextMenu(const QPoint &pos);
 		void onTableContextMenu(const QPoint &pos);
+		void onTableVisibilityToggled(bool visible);
 		void onAddMenuAboutToShow();
 		void addStation();
 		void addDevice();
@@ -161,7 +163,10 @@ class PlcNavigatorDockWidget : public QDockWidget
 		QToolButton *m_edit_button = nullptr;
 		QToolButton *m_duplicate_button = nullptr;
 		QToolButton *m_delete_button = nullptr;
+		QToolButton *m_table_toggle = nullptr;
 		QMenu *m_add_menu = nullptr;
+		QSplitter *m_splitter = nullptr;
+		QList<int> m_splitter_sizes;
 		QTimer *m_debounce_timer = nullptr;
 		QPointer<QETProject> m_project;
 		PlcNavigatorQuery m_query;
