@@ -47,6 +47,7 @@
 #include "projectlock.h"
 #include "projectorigin.h"
 #include "circuits/circuittype.h"
+#include "plcmanager/PlcModel.h"
 #include "qetunits.h"
 
 #ifdef BUILD_WITHOUT_KF
@@ -663,6 +664,9 @@ class QETProject : public QObject
 			/// discussion #2207): what <circuits> holds
 		const CircuitSet &circuits() const {return m_circuits;}
 		void setCircuits(const CircuitSet &circuits);
+			/// The project's new PLC model, held by <plc_manager>
+		const PlcManager &plcManager() const {return m_plc_manager;}
+		void setPlcManager(const PlcManager &manager);
 			/// Every item an instance draws, by uuid, with its instance's
 			/// uuid (CircuitSet::itemInstances()), kept until the circuits
 			/// change: the menus ask at each change of selection
@@ -730,6 +734,7 @@ class QETProject : public QObject
 			/// signal at a time, long after the folios were read.
 		void cableAdded(Cable *cable);
 		void circuitsChanged();
+		void plcManagerChanged();
 		void cableRemoved(Cable *cable);
 			/// A bridge joined or left this project. Views over the
 			/// bridges listen to both to work their rows out again.
@@ -1072,6 +1077,7 @@ class QETProject : public QObject
 		CircuitSet m_circuits;
 		QHash<QUuid, QUuid> m_circuit_items;	///< m_circuits.itemInstances()
 		QSet<QString> m_circuit_symbols;	///< m_circuits.symbolsUsed()
+		PlcManager m_plc_manager;
 
 		ProjectPropertiesHandler m_project_properties_handler;
 };

@@ -767,6 +767,20 @@ QDomDocument projectDataBase::toDocument(const QSqlDatabase &db, bool deferred_f
 	keyedRowsToXml(document, circuit_list, circuits, QStringLiteral("circuit"));
 	if (circuit_list.hasChildNodes()) project.appendChild(circuit_list);
 
+	QSqlQuery plc(db);
+	plc.setForwardOnly(true);
+	plc.prepare(QStringLiteral("SELECT section, ord, name, value FROM plc_manager_value "
+							   "WHERE owner = :owner ORDER BY rowid"));
+	plc.bindValue(QStringLiteral(":owner"), QString::fromLatin1(project_owner));
+	if (plc.exec()) {
+		const Rows plc_rows = selectRows(plc);
+		if (!plc_rows.isEmpty()) {
+			QDomElement plc_element = document.createElement(QStringLiteral("plc_manager"));
+			rowsToXml(document, plc_element, QStringLiteral("plc_manager"), plc_rows);
+			project.appendChild(plc_element);
+		}
+	}
+
 	project.appendChild(collectionOf(document, db));
 	appendForeignBlocks(project, foreignBlocksOf(db, QString::fromLatin1(project_owner)));
 	return document;
@@ -966,6 +980,7 @@ bool projectDataBase::copyTo(const QString &file, QString *error)
 	flushCables();
 	flushBridges();
 	flushCircuits();
+	flushPlcManager();
 	flushConductorProperties();
 	const qint64 update_ms = timer.elapsed();
 

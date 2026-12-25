@@ -3426,3 +3426,8 @@ qet_add_app_test(tst_cabinetlayout tst_cabinetlayout.cpp)
 qet_add_app_test(tst_plcdisplay tst_plcdisplay.cpp)
 target_compile_definitions(tst_plcdisplay PRIVATE
   QET_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+# PLC Navigator P1: the model, XML round-trip, uuid identity, undo basis and
+# database synchronization and public views.
+qet_add_app_test(tst_plcmanager tst_plcmanager.cpp)
+target_compile_definitions(tst_plcmanager PRIVATE
+  QET_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")

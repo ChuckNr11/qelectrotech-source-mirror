@@ -1496,6 +1496,10 @@ set(QET_SRC_FILES
   ${QET_DIR}/sources/plcmanager/PlcBoundElement.h
   ${QET_DIR}/sources/plcmanager/PlcDisplayRenderer.cpp
   ${QET_DIR}/sources/plcmanager/PlcDisplayRenderer.h
+  ${QET_DIR}/sources/plcmanager/PlcManagerCommand.cpp
+  ${QET_DIR}/sources/plcmanager/PlcManagerCommand.h
+  ${QET_DIR}/sources/plcmanager/PlcModel.cpp
+  ${QET_DIR}/sources/plcmanager/PlcModel.h
   )
 
 if(NOT BUILD_WITH_KF)
