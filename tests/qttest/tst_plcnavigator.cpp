@@ -46,6 +46,12 @@ const PlcChannel *findChannelByTag(const PlcManager &manager, const QString &tag
 	return nullptr;
 }
 
+bool hasTooltipRow(const QString &tip, const QString &label, const QString &value)
+{
+	return tip.contains(label + QStringLiteral(":</td><td>") + value
+						+ QStringLiteral("</td>"));
+}
+
 PlcDisplayModule displayModule()
 {
 	PlcDisplayModule module;
@@ -206,7 +212,11 @@ private slots:
 		QVERIFY(table->item(0, 10)->text().contains(QStringLiteral("No tag")));
 		QVERIFY(table->item(0, 10)->toolTip().contains(QStringLiteral("No address")));
 		QVERIFY(table->item(0, 10)->toolTip().contains(QStringLiteral("No tag")));
-		QVERIFY(tree->topLevelItem(0)->toolTip(0).contains(QStringLiteral("Warnings: 2")));
+		QVERIFY(hasTooltipRow(table->item(0, 10)->toolTip(),
+							  QStringLiteral("Warnings"),
+							  QStringLiteral("No address, No tag")));
+		QVERIFY(hasTooltipRow(tree->topLevelItem(0)->toolTip(0),
+							  QStringLiteral("Warnings"), QStringLiteral("2")));
 		QCOMPARE(table->item(1, 10)->text(), QString());
 		QVERIFY(tree->topLevelItem(0));
 		QVERIFY(tree->topLevelItem(0)->data(0, PlcNavigatorDockWidget::WarningCountRole).toInt() >= 2);
@@ -218,6 +228,19 @@ private slots:
 		QTRY_VERIFY_WITH_TIMEOUT(tree->topLevelItem(0)
 								 && tree->topLevelItem(0)->text(0)
 									== QStringLiteral("Station_Renamed"), 2000);
+
+		PlcManager escaped = renamed;
+		escaped.stations.first().devices.first().modules.first().channels.first().tag
+				= QStringLiteral("<b>x&y");
+		project.setPlcManager(escaped);
+		QTRY_VERIFY_WITH_TIMEOUT(table->item(0, 0)
+								 && table->item(0, 0)->text()
+									== QStringLiteral("<b>x&y"), 2000);
+		const QString escaped_tip = table->item(0, 0)->toolTip();
+		QVERIFY(hasTooltipRow(escaped_tip, QStringLiteral("Tag"),
+							  QStringLiteral("&lt;b&gt;x&amp;y")));
+		QVERIFY(!escaped_tip.contains(
+					QStringLiteral("Tag:</td><td><b>")));
 	}
 
 	void dockShowsTreeTableSearchStatus()
@@ -256,25 +279,40 @@ private slots:
 		QVERIFY(!station_item->toolTip(0).isEmpty());
 		QCOMPARE(station_item->toolTip(0), station_item->toolTip(1));
 		QCOMPARE(station_item->toolTip(0), station_item->toolTip(2));
-		QVERIFY(station_item->toolTip(0).contains(QStringLiteral("Station_1")));
-		QVERIFY(station_item->toolTip(0).contains(QStringLiteral("Abfüllanlage Linie 1")));
-		QVERIFY(station_item->toolTip(0).contains(
+		QVERIFY(station_item->toolTip(0).contains(QStringLiteral("<table")));
+		QVERIFY(station_item->toolTip(0).contains(QStringLiteral("</table>")));
+		QVERIFY(hasTooltipRow(station_item->toolTip(0), QStringLiteral("Name"),
+							  QStringLiteral("Station_1")));
+		QVERIFY(hasTooltipRow(station_item->toolTip(0), QStringLiteral("Comment"),
+							  QStringLiteral("Abfüllanlage Linie 1")));
+		QVERIFY(hasTooltipRow(
+					station_item->toolTip(0), QStringLiteral("UUID"),
 					QStringLiteral("{2a000001-0001-4000-8000-000000000001}")));
-		QVERIFY(device_item->toolTip(0).contains(QStringLiteral("-K1")));
-		QVERIFY(device_item->toolTip(0).contains(QStringLiteral("cpu")));
-		QVERIFY(device_item->toolTip(0).contains(QStringLiteral("Siemens")));
-		QVERIFY(device_item->toolTip(0).contains(
-					QStringLiteral("SIMATIC S7-1500 CPU 1516-3 PN/DP")));
-		QVERIFY(device_item->toolTip(0).contains(
-					QStringLiteral("6ES7 516-3AN00-0AB0")));
-		QVERIFY(device_item->toolTip(0).contains(
+		QVERIFY(hasTooltipRow(device_item->toolTip(0), QStringLiteral("Name"),
+							  QStringLiteral("-K1")));
+		QVERIFY(hasTooltipRow(device_item->toolTip(0), QStringLiteral("Kind"),
+							  QStringLiteral("cpu")));
+		QVERIFY(hasTooltipRow(device_item->toolTip(0),
+							  QStringLiteral("Manufacturer"), QStringLiteral("Siemens")));
+		QVERIFY(hasTooltipRow(device_item->toolTip(0), QStringLiteral("Type"),
+							  QStringLiteral("SIMATIC S7-1500 CPU 1516-3 PN/DP")));
+		QVERIFY(hasTooltipRow(device_item->toolTip(0),
+							  QStringLiteral("Order number"),
+							  QStringLiteral("6ES7 516-3AN00-0AB0")));
+		QVERIFY(hasTooltipRow(
+					device_item->toolTip(0), QStringLiteral("UUID"),
 					QStringLiteral("{2a000002-0001-4000-8000-000000000001}")));
-		QVERIFY(module_item->toolTip(0).contains(QStringLiteral("DI 16x24VDC")));
-		QVERIFY(module_item->toolTip(0).contains(QStringLiteral("Position: 1")));
-		QVERIFY(module_item->toolTip(0).contains(QStringLiteral("SM 521")));
-		QVERIFY(module_item->toolTip(0).contains(
-					QStringLiteral("6ES7 521-1BH00-0AB0")));
-		QVERIFY(module_item->toolTip(0).contains(
+		QVERIFY(hasTooltipRow(module_item->toolTip(0), QStringLiteral("Name"),
+							  QStringLiteral("DI 16x24VDC")));
+		QVERIFY(hasTooltipRow(module_item->toolTip(0), QStringLiteral("Position"),
+							  QStringLiteral("1")));
+		QVERIFY(hasTooltipRow(module_item->toolTip(0), QStringLiteral("Type"),
+							  QStringLiteral("SM 521")));
+		QVERIFY(hasTooltipRow(module_item->toolTip(0),
+							  QStringLiteral("Order number"),
+							  QStringLiteral("6ES7 521-1BH00-0AB0")));
+		QVERIFY(hasTooltipRow(
+					module_item->toolTip(0), QStringLiteral("UUID"),
 					QStringLiteral("{2a000003-0001-4000-8000-000000000001}")));
 
 		QCOMPARE(table->rowCount(), 24);
@@ -282,16 +320,27 @@ private slots:
 		QVERIFY(first_channel);
 		const QString channel_tip = first_channel->toolTip();
 		QVERIFY(!channel_tip.isEmpty());
-		QVERIFY(channel_tip.contains(QStringLiteral("Start_PB")));
-		QVERIFY(channel_tip.contains(QStringLiteral("%I0.0")));
-		QVERIFY(channel_tip.contains(QStringLiteral("Direction: input")));
-		QVERIFY(channel_tip.contains(QStringLiteral("Signal: digital")));
-		QVERIFY(channel_tip.contains(QStringLiteral("Data type: bool")));
-		QVERIFY(channel_tip.contains(QStringLiteral("Start-Taster")));
-		QVERIFY(channel_tip.contains(QStringLiteral("Module: DI 16x24VDC")));
-		QVERIFY(channel_tip.contains(QStringLiteral("Device: -K1")));
-		QVERIFY(channel_tip.contains(QStringLiteral("Station: Station_1")));
-		QVERIFY(channel_tip.contains(
+		QVERIFY(channel_tip.contains(QStringLiteral("<table")));
+		QVERIFY(hasTooltipRow(channel_tip, QStringLiteral("Tag"),
+							  QStringLiteral("Start_PB")));
+		QVERIFY(hasTooltipRow(channel_tip, QStringLiteral("Address"),
+							  QStringLiteral("%I0.0")));
+		QVERIFY(hasTooltipRow(channel_tip, QStringLiteral("Direction"),
+							  QStringLiteral("input")));
+		QVERIFY(hasTooltipRow(channel_tip, QStringLiteral("Signal"),
+							  QStringLiteral("digital")));
+		QVERIFY(hasTooltipRow(channel_tip, QStringLiteral("Data type"),
+							  QStringLiteral("bool")));
+		QVERIFY(hasTooltipRow(channel_tip, QStringLiteral("Function"),
+							  QStringLiteral("Start-Taster")));
+		QVERIFY(hasTooltipRow(channel_tip, QStringLiteral("Module"),
+							  QStringLiteral("DI 16x24VDC")));
+		QVERIFY(hasTooltipRow(channel_tip, QStringLiteral("Device"),
+							  QStringLiteral("-K1")));
+		QVERIFY(hasTooltipRow(channel_tip, QStringLiteral("Station"),
+							  QStringLiteral("Station_1")));
+		QVERIFY(hasTooltipRow(
+					channel_tip, QStringLiteral("UUID"),
 					QStringLiteral("{2a000004-0001-4000-8000-000000000001}")));
 		QVERIFY(table->item(0, 10));
 		QCOMPARE(table->item(0, 10)->toolTip(), channel_tip);

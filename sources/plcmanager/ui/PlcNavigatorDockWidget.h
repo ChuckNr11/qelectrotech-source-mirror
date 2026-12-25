@@ -137,10 +137,11 @@ class PlcNavigatorDockWidget : public QDockWidget
 		QString issueShortText(PlcNavigatorIssueKind kind) const;
 		QString issueTooltipText(const PlcNavigatorIssue &issue) const;
 		QString issueListText(const QSet<PlcNavigatorIssueKind> &kinds) const;
-		QString stationTooltip(const PlcStation &station) const;
-		QString deviceTooltip(const PlcDevice &device) const;
-		QString moduleTooltip(const PlcModule &module) const;
+		QString stationTooltip(const PlcStation &station, int warning_count = 0) const;
+		QString deviceTooltip(const PlcDevice &device, int warning_count = 0) const;
+		QString moduleTooltip(const PlcModule &module, int warning_count = 0) const;
 		QString channelTooltip(const PlcNavigatorChannelInfo &info) const;
+		QString tooltipTable(const QList<QPair<QString, QString>> &rows) const;
 		QTreeWidgetItem *treeItemFor(const QUuid &uuid) const;
 		QUuid selectedTreeUuid() const;
 		bool syncSelectionToDrawing(const QUuid &model_uuid);
