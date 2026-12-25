@@ -321,10 +321,12 @@ void PlcNavigatorDockWidget::rebuildTree(
 	QSet<QUuid> visible_stations;
 	QSet<QUuid> visible_devices;
 	QSet<QUuid> visible_modules;
+	QHash<QUuid, QList<PlcNavigatorChannelInfo>> module_rows;
 	for (const PlcNavigatorChannelInfo &row : visible_rows) {
 		visible_stations.insert(row.station_uuid);
 		visible_devices.insert(row.device_uuid);
 		visible_modules.insert(row.module_uuid);
+		module_rows[row.module_uuid].append(row);
 	}
 
 	QHash<QUuid, int> station_warnings;
@@ -407,16 +409,45 @@ void PlcNavigatorDockWidget::rebuildTree(
 				for (int column = 0 ; column < 3 ; ++column)
 					module_item->setToolTip(column, module_tip);
 				m_items.insert(module.uuid, module_item);
+
+				const QList<PlcNavigatorChannelInfo> rows = module_rows.value(module.uuid);
+				for (const PlcNavigatorChannelInfo &row : rows) {
+					const PlcChannel &channel = row.channel;
+					auto *channel_item = new QTreeWidgetItem(module_item);
+					QString label = channel.tag.trimmed();
+					if (label.isEmpty())
+						label = channel.address.trimmed();
+					if (label.isEmpty())
+						label = tr("Channel %1").arg(channel.number);
+					channel_item->setText(0, label);
+					QStringList details;
+					if (!channel.address.isEmpty())
+						details << channel.address;
+					if (!channel.io_type.isEmpty())
+						details << channel.io_type;
+					if (!channel.signal_kind.isEmpty())
+						details << channel.signal_kind;
+					if (!channel.data_type.isEmpty())
+						details << channel.data_type;
+					channel_item->setText(1, details.join(QStringLiteral(" / ")));
+					channel_item->setData(0, NodeTypeRole, ChannelNode);
+					channel_item->setData(0, ObjectUuidRole, row.channel_uuid.toString());
+					set_warning(channel_item, row.issue_kinds.size());
+					const QString channel_tip = channelTooltip(row);
+					for (int column = 0 ; column < 3 ; ++column)
+						channel_item->setToolTip(column, channel_tip);
+					m_items.insert(row.channel_uuid, channel_item);
+				}
 			}
 		}
 	}
-	m_tree->expandToDepth(1);
+	m_tree->expandToDepth(filtering ? 2 : 1);
 }
 
 void PlcNavigatorDockWidget::populateTable()
 {
 	if (!m_project || !m_table) return;
-	const QUuid scope = selectedTreeUuid();
+	const QUuid scope = tableScopeUuid();
 	const QList<PlcNavigatorChannelInfo> rows =
 			m_query.channels(m_filter_value, m_search->text(), scope);
 	const bool previous = m_syncing_selection;
@@ -723,6 +754,41 @@ QUuid PlcNavigatorDockWidget::selectedTreeUuid() const
 	return item ? QUuid(item->data(0, ObjectUuidRole).toString()) : QUuid();
 }
 
+QUuid PlcNavigatorDockWidget::tableScopeUuid() const
+{
+	if (!m_tree) return QUuid();
+	QTreeWidgetItem *item = m_tree->currentItem();
+	if (!item) {
+		const QList<QTreeWidgetItem *> selected = m_tree->selectedItems();
+		if (!selected.isEmpty())
+			item = selected.first();
+	}
+	if (!item) return QUuid();
+	if (item->data(0, NodeTypeRole).toInt() == ChannelNode) {
+		if (QTreeWidgetItem *module_item = item->parent())
+			return QUuid(module_item->data(0, ObjectUuidRole).toString());
+	}
+	return QUuid(item->data(0, ObjectUuidRole).toString());
+}
+
+void PlcNavigatorDockWidget::selectTableRowForChannel(const QUuid &channel_uuid)
+{
+	if (!m_table || channel_uuid.isNull()) return;
+	const bool previous = m_syncing_selection;
+	m_syncing_selection = true;
+	for (int row = 0 ; row < m_table->rowCount() ; ++row) {
+		QTableWidgetItem *first = m_table->item(row, 0);
+		if (first && QUuid(first->data(Qt::UserRole).toString()) == channel_uuid) {
+			m_table->clearSelection();
+			m_table->setCurrentCell(row, 0);
+			m_table->selectRow(row);
+			m_table->scrollToItem(first);
+			break;
+		}
+	}
+	m_syncing_selection = previous;
+}
+
 QUuid PlcNavigatorDockWidget::selectedModelUuid() const
 {
 	if (m_table) {
@@ -828,25 +894,17 @@ bool PlcNavigatorDockWidget::selectModelObject(const QUuid &uuid, bool sync_to_d
 		}
 	}
 	const QUuid tree_uuid = channel_info ? channel_info->module_uuid : uuid;
-	QTreeWidgetItem *item = treeItemFor(tree_uuid);
+	QTreeWidgetItem *item = treeItemFor(uuid);
+	if (!item)
+		item = treeItemFor(tree_uuid);
 	if (!item) return false;
 
 	const bool previous_guard = m_syncing_selection;
 	m_syncing_selection = true;
 	selectTreeItem(item);
 	populateTable();
-	if (channel_info) {
-		for (int row = 0 ; row < m_table->rowCount() ; ++row) {
-			QTableWidgetItem *first = m_table->item(row, 0);
-			if (first && QUuid(first->data(Qt::UserRole).toString()) == uuid) {
-				m_table->clearSelection();
-				m_table->setCurrentCell(row, 0);
-				m_table->selectRow(row);
-				m_table->scrollToItem(first);
-				break;
-			}
-		}
-	}
+	if (channel_info)
+		selectTableRowForChannel(uuid);
 	m_syncing_selection = previous_guard;
 	updateActionState();
 	if (sync_to_drawing)
@@ -963,7 +1021,12 @@ void PlcNavigatorDockWidget::onTreeSelectionChanged()
 {
 	if (m_syncing_selection) return;
 	const QUuid uuid = selectedTreeUuid();
+	QTreeWidgetItem *item = m_tree ? m_tree->currentItem() : nullptr;
+	const bool channel_node = item
+			&& item->data(0, NodeTypeRole).toInt() == ChannelNode;
 	populateTable();
+	if (channel_node)
+		selectTableRowForChannel(uuid);
 	updateActionState();
 	if (!uuid.isNull()) {
 		syncSelectionToDrawing(uuid);
@@ -1587,6 +1650,13 @@ void PlcNavigatorDockWidget::onTreeContextMenu(const QPoint &pos)
 			|| selectedKind() == SelectedKind::Module)
 		menu.addAction(tr("Move to..."), this,
 					   &PlcNavigatorDockWidget::moveSelectedToOtherParent);
+	else if (selectedKind() == SelectedKind::Channel) {
+		menu.addAction(tr("Move to module..."), this,
+					   &PlcNavigatorDockWidget::moveSelectedToOtherParent);
+		menu.addSeparator();
+		menu.addAction(tr("Set status..."), this,
+					   &PlcNavigatorDockWidget::setSelectedChannelsStatus);
+	}
 	menu.exec(m_tree->viewport()->mapToGlobal(pos));
 }
 

@@ -217,6 +217,14 @@ private slots:
 							  QStringLiteral("No address, No tag")));
 		QVERIFY(hasTooltipRow(tree->topLevelItem(0)->toolTip(0),
 							  QStringLiteral("Warnings"), QStringLiteral("2")));
+		QTreeWidgetItem *changed_channel_item =
+				tree->topLevelItem(0)->child(0)->child(0)->child(0);
+		QCOMPARE(changed_channel_item->text(0), QStringLiteral("Channel 0"));
+		QCOMPARE(changed_channel_item->data(0, PlcNavigatorDockWidget::WarningCountRole).toInt(),
+				 2);
+		QVERIFY(changed_channel_item->text(2).contains(QStringLiteral("warning")));
+		QVERIFY(changed_channel_item->toolTip(0).contains(QStringLiteral("No address")));
+		QVERIFY(changed_channel_item->toolTip(0).contains(QStringLiteral("No tag")));
 		QCOMPARE(table->item(1, 10)->text(), QString());
 		QVERIFY(tree->topLevelItem(0));
 		QVERIFY(tree->topLevelItem(0)->data(0, PlcNavigatorDockWidget::WarningCountRole).toInt() >= 2);
@@ -241,6 +249,11 @@ private slots:
 							  QStringLiteral("&lt;b&gt;x&amp;y")));
 		QVERIFY(!escaped_tip.contains(
 					QStringLiteral("Tag:</td><td><b>")));
+		QTreeWidgetItem *escaped_channel_item =
+				tree->topLevelItem(0)->child(0)->child(0)->child(0);
+		QCOMPARE(escaped_channel_item->text(0), QStringLiteral("<b>x&y"));
+		QVERIFY(hasTooltipRow(escaped_channel_item->toolTip(0), QStringLiteral("Tag"),
+							  QStringLiteral("&lt;b&gt;x&amp;y")));
 	}
 
 	void dockShowsTreeTableSearchStatus()
@@ -314,12 +327,22 @@ private slots:
 		QVERIFY(hasTooltipRow(
 					module_item->toolTip(0), QStringLiteral("UUID"),
 					QStringLiteral("{2a000003-0001-4000-8000-000000000001}")));
+		QCOMPARE(module_item->childCount(), 6);
+		QTreeWidgetItem *first_channel_item = module_item->child(0);
+		QCOMPARE(first_channel_item->data(0, PlcNavigatorDockWidget::NodeTypeRole).toInt(),
+				 int(PlcNavigatorDockWidget::ChannelNode));
+		QCOMPARE(first_channel_item->text(0), QStringLiteral("Start_PB"));
+		QVERIFY(first_channel_item->text(1).contains(QStringLiteral("%I0.0")));
+		QVERIFY(first_channel_item->text(1).contains(QStringLiteral("input")));
+		QVERIFY(first_channel_item->text(1).contains(QStringLiteral("digital")));
+		QVERIFY(first_channel_item->text(1).contains(QStringLiteral("bool")));
 
 		QCOMPARE(table->rowCount(), 24);
 		QTableWidgetItem *first_channel = table->item(0, 0);
 		QVERIFY(first_channel);
 		const QString channel_tip = first_channel->toolTip();
 		QVERIFY(!channel_tip.isEmpty());
+		QCOMPARE(first_channel_item->toolTip(0), channel_tip);
 		QVERIFY(channel_tip.contains(QStringLiteral("<table")));
 		QVERIFY(hasTooltipRow(channel_tip, QStringLiteral("Tag"),
 							  QStringLiteral("Start_PB")));
@@ -354,6 +377,14 @@ private slots:
 		QCOMPARE(tree->topLevelItem(0)->childCount(), 1);
 		QCOMPARE(tree->topLevelItem(0)->child(0)->text(0), QStringLiteral("-K1"));
 		QCOMPARE(tree->topLevelItem(0)->child(0)->childCount(), 2);
+		QCOMPARE(tree->topLevelItem(0)->child(0)->child(0)->childCount(), 1);
+		QCOMPARE(tree->topLevelItem(0)->child(0)->child(0)->child(0)->text(0),
+				 QStringLiteral("Tank_1_High"));
+		QCOMPARE(tree->topLevelItem(0)->child(0)->child(1)->childCount(), 2);
+		QCOMPARE(tree->topLevelItem(0)->child(0)->child(1)->child(0)->text(0),
+				 QStringLiteral("Tank_1_Level"));
+		QCOMPARE(tree->topLevelItem(0)->child(0)->child(1)->child(1)->text(0),
+				 QStringLiteral("Tank_1_Temperature"));
 		QVERIFY(dock.statusText().contains(QStringLiteral("shown: 3")));
 
 		dock.setSearchText(QString());
@@ -362,7 +393,9 @@ private slots:
 		QCOMPARE(table->rowCount(), 14);
 		QCOMPARE(tree->topLevelItem(0)->childCount(), 2);
 		QCOMPARE(tree->topLevelItem(0)->child(0)->childCount(), 2);
+		QCOMPARE(tree->topLevelItem(0)->child(0)->child(0)->childCount(), 6);
 		QCOMPARE(tree->topLevelItem(0)->child(1)->childCount(), 1);
+		QCOMPARE(tree->topLevelItem(0)->child(1)->child(0)->childCount(), 4);
 
 		dock.setFilter(PlcNavigatorFilter::Analog);
 		QCOMPARE(table->rowCount(), 4);
@@ -379,6 +412,9 @@ private slots:
 		const QUuid channel_uuid = cpu_di.channels.first().uuid;
 		QVERIFY(dock.selectModelObject(channel_uuid, false));
 		QCOMPARE(dock.selectedModelUuid(), channel_uuid);
+		QCOMPARE(tree->currentItem()->text(0), QStringLiteral("Start_PB"));
+		QCOMPARE(tree->currentItem()->data(0, PlcNavigatorDockWidget::NodeTypeRole).toInt(),
+				 int(PlcNavigatorDockWidget::ChannelNode));
 		QCOMPARE(table->rowCount(), 6);
 		QVERIFY(!table->selectedItems().isEmpty());
 		QCOMPARE(table->selectedItems().first()->row(), 0);

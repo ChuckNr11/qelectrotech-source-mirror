@@ -58,7 +58,8 @@ class PlcNavigatorDockWidget : public QDockWidget
 		enum NodeType {
 			StationNode = 2000,
 			DeviceNode = 2001,
-			ModuleNode = 2002
+			ModuleNode = 2002,
+			ChannelNode = 2003
 		};
 		enum Roles {
 			NodeTypeRole = Qt::UserRole + 100,
@@ -144,6 +145,8 @@ class PlcNavigatorDockWidget : public QDockWidget
 		QString tooltipTable(const QList<QPair<QString, QString>> &rows) const;
 		QTreeWidgetItem *treeItemFor(const QUuid &uuid) const;
 		QUuid selectedTreeUuid() const;
+		QUuid tableScopeUuid() const;
+		void selectTableRowForChannel(const QUuid &channel_uuid);
 		bool syncSelectionToDrawing(const QUuid &model_uuid);
 		QUuid modelUuidForElement(Element *element) const;
 		Element *findElementInDiagram(Diagram *diagram, const QUuid &uuid) const;
