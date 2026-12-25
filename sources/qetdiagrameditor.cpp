@@ -2873,8 +2873,6 @@ void QETDiagramEditor::setUpMenu()
 		//and sitting right behind the project it belongs to
 	QMenu* menu_numbering = new QMenu(tr("Numbering"), this);
 	QMenu* menu_lists     = new QMenu(tr("Lists"), this);
-	QMenu* menu_plc       = new QMenu(tr("&PLC"), this);
-	menu_plc->setObjectName(QStringLiteral("plc_menu"));
 	QMenu* menu_affichage = new QMenu(tr("Displ&ay"), this);
 	menu_affichage->setObjectName(QStringLiteral("display_menu"));
 	// QMenu *menu_outils    = new QMenu(tr("O&utils"), this);
@@ -2885,7 +2883,6 @@ void QETDiagramEditor::setUpMenu()
 	insertMenu(settings_menu_, menu_project);
 	insertMenu(settings_menu_, menu_numbering);
 	insertMenu(settings_menu_, menu_lists);
-	insertMenu(settings_menu_, menu_plc);
 	insertMenu(settings_menu_, menu_affichage);
 	insertMenu(help_menu_, windows_menu);
 
@@ -3239,7 +3236,6 @@ void QETDiagramEditor::setUpMenu()
 		QAction *toggle = m_plc_navigator_dock->toggleViewAction();
 		toggle->setObjectName(QStringLiteral("plc_navigator_toggle"));
 		toggle->setStatusTip(tr("Show or hide the PLC Navigator"));
-		menu_plc->addAction(toggle);
 	}
 	if (m_check_panel_dock) {
 		m_check_panel_dock->toggleViewAction()->setStatusTip(tr("Show or hide the Check panel"));

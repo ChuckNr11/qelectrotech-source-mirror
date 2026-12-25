@@ -345,7 +345,6 @@ void PlcNavigatorDockWidget::rebuildTree(
 			item->setIcon(0, warning_icon);
 			item->setText(2, count == 1 ? tr("1 warning")
 										: tr("%1 warnings").arg(count));
-			item->setToolTip(2, item->text(2));
 		}
 	};
 
@@ -363,6 +362,12 @@ void PlcNavigatorDockWidget::rebuildTree(
 		station_item->setData(0, NodeTypeRole, StationNode);
 		station_item->setData(0, ObjectUuidRole, station.uuid.toString());
 		set_warning(station_item, station_warnings.value(station.uuid));
+		QString station_tip = stationTooltip(station);
+		if (const int warnings = station_warnings.value(station.uuid) ; warnings > 0)
+			station_tip += QLatin1Char('\n')
+					+ tr("Warnings: %1").arg(warnings);
+		for (int column = 0 ; column < 3 ; ++column)
+			station_item->setToolTip(column, station_tip);
 		m_items.insert(station.uuid, station_item);
 
 		for (const PlcDevice &device : station.devices) {
@@ -379,6 +384,12 @@ void PlcNavigatorDockWidget::rebuildTree(
 			device_item->setData(0, NodeTypeRole, DeviceNode);
 			device_item->setData(0, ObjectUuidRole, device.uuid.toString());
 			set_warning(device_item, device_warnings.value(device.uuid));
+			QString device_tip = deviceTooltip(device);
+			if (const int warnings = device_warnings.value(device.uuid) ; warnings > 0)
+				device_tip += QLatin1Char('\n')
+						+ tr("Warnings: %1").arg(warnings);
+			for (int column = 0 ; column < 3 ; ++column)
+				device_item->setToolTip(column, device_tip);
 			m_items.insert(device.uuid, device_item);
 
 			for (const PlcModule &module : device.modules) {
@@ -395,6 +406,12 @@ void PlcNavigatorDockWidget::rebuildTree(
 				module_item->setData(0, NodeTypeRole, ModuleNode);
 				module_item->setData(0, ObjectUuidRole, module.uuid.toString());
 				set_warning(module_item, module_warnings.value(module.uuid));
+				QString module_tip = moduleTooltip(module);
+				if (const int warnings = module_warnings.value(module.uuid) ; warnings > 0)
+					module_tip += QLatin1Char('\n')
+							+ tr("Warnings: %1").arg(warnings);
+				for (int column = 0 ; column < 3 ; ++column)
+					module_item->setToolTip(column, module_tip);
 				m_items.insert(module.uuid, module_item);
 			}
 		}
@@ -427,10 +444,12 @@ void PlcNavigatorDockWidget::populateTable()
 			info.device_name,
 			info.station_name,
 			issueListText(info.issue_kinds)};
+		const QString tip = channelTooltip(info);
 		for (int column = 0 ; column < texts.size() ; ++column) {
 			auto *item = new QTableWidgetItem(texts.at(column));
 			if (column == 0)
 				item->setData(Qt::UserRole, info.channel_uuid.toString());
+			item->setToolTip(tip);
 			m_table->setItem(row, column, item);
 		}
 	}
@@ -532,6 +551,131 @@ QString PlcNavigatorDockWidget::issueListText(
 			texts << issueShortText(kind);
 	}
 	return texts.join(QStringLiteral(", "));
+}
+
+QString PlcNavigatorDockWidget::stationTooltip(const PlcStation &station) const
+{
+	QStringList lines;
+	lines << tr("Name: %1").arg(displayName(station.name, tr("(unnamed station)")));
+	if (!station.designation.isEmpty())
+		lines << tr("Designation: %1").arg(station.designation);
+	if (!station.location.isEmpty())
+		lines << tr("Location: %1").arg(station.location);
+	if (!station.comment.isEmpty())
+		lines << tr("Comment: %1").arg(station.comment);
+	lines << tr("UUID: %1").arg(station.uuid.toString());
+	return lines.join(QLatin1Char('\n'));
+}
+
+QString PlcNavigatorDockWidget::deviceTooltip(const PlcDevice &device) const
+{
+	QStringList lines;
+	if (!device.kind.isEmpty())
+		lines << tr("Kind: %1").arg(device.kind);
+	lines << tr("Name: %1").arg(displayName(device.name, tr("(unnamed device)")));
+	if (!device.manufacturer.isEmpty())
+		lines << tr("Manufacturer: %1").arg(device.manufacturer);
+	if (!device.type.isEmpty())
+		lines << tr("Type: %1").arg(device.type);
+	if (!device.order_number.isEmpty())
+		lines << tr("Order number: %1").arg(device.order_number);
+	if (!device.address_owner_uuid.isNull()) {
+		QString owner = device.address_owner_uuid.toString();
+		if (m_project) {
+			if (const PlcDevice *device_owner =
+					m_project->plcManager().device(device.address_owner_uuid))
+				owner = QStringLiteral("%1 (%2)")
+						.arg(displayName(device_owner->name, tr("(unnamed device)")), owner);
+		}
+		lines << tr("Address owner: %1").arg(owner);
+	}
+	if (!device.parent_uuid.isNull()) {
+		QString parent = device.parent_uuid.toString();
+		if (m_project) {
+			if (const PlcDevice *parent_device =
+					m_project->plcManager().device(device.parent_uuid))
+				parent = QStringLiteral("%1 (%2)")
+						.arg(displayName(parent_device->name, tr("(unnamed device)")), parent);
+		}
+		lines << tr("Parent device: %1").arg(parent);
+	}
+	if (!device.comment.isEmpty())
+		lines << tr("Comment: %1").arg(device.comment);
+	lines << tr("UUID: %1").arg(device.uuid.toString());
+	return lines.join(QLatin1Char('\n'));
+}
+
+QString PlcNavigatorDockWidget::moduleTooltip(const PlcModule &module) const
+{
+	QStringList lines;
+	lines << tr("Name: %1").arg(displayName(module.name, tr("(unnamed module)")));
+	if (!module.position.isEmpty())
+		lines << tr("Position: %1").arg(module.position);
+	if (!module.manufacturer.isEmpty())
+		lines << tr("Manufacturer: %1").arg(module.manufacturer);
+	if (!module.type.isEmpty())
+		lines << tr("Type: %1").arg(module.type);
+	if (!module.order_number.isEmpty())
+		lines << tr("Order number: %1").arg(module.order_number);
+	if (!module.comment.isEmpty())
+		lines << tr("Comment: %1").arg(module.comment);
+	if (!module.catalog_name.isEmpty())
+		lines << tr("Catalog: %1").arg(module.catalog_name);
+	if (module.catalog_version)
+		lines << tr("Catalog version: %1").arg(*module.catalog_version);
+	if (!module.catalog_uuid.isNull())
+		lines << tr("Catalog UUID: %1").arg(module.catalog_uuid.toString());
+	if (!module.catalog_module_uuid.isNull())
+		lines << tr("Catalog module UUID: %1").arg(module.catalog_module_uuid.toString());
+	lines << tr("UUID: %1").arg(module.uuid.toString());
+	return lines.join(QLatin1Char('\n'));
+}
+
+QString PlcNavigatorDockWidget::channelTooltip(
+		const PlcNavigatorChannelInfo &info) const
+{
+	const PlcChannel &channel = info.channel;
+	QStringList lines;
+	lines << tr("Number: %1").arg(channel.number);
+	if (!channel.tag.isEmpty())
+		lines << tr("Tag: %1").arg(channel.tag);
+	if (!channel.address.isEmpty())
+		lines << tr("Address: %1").arg(channel.address);
+	if (!channel.io_type.isEmpty())
+		lines << tr("Direction: %1").arg(channel.io_type);
+	if (!channel.signal_kind.isEmpty())
+		lines << tr("Signal: %1").arg(channel.signal_kind);
+	if (!channel.data_type.isEmpty())
+		lines << tr("Data type: %1").arg(channel.data_type);
+	if (channel.address_offset)
+		lines << tr("Address offset: %1").arg(*channel.address_offset);
+	if (channel.address_length)
+		lines << tr("Address length: %1").arg(*channel.address_length);
+	if (!channel.function_text.isEmpty())
+		lines << tr("Function: %1").arg(channel.function_text);
+	if (!channel.comment.isEmpty())
+		lines << tr("Comment: %1").arg(channel.comment);
+	if (!channel.scale_min.isEmpty())
+		lines << tr("Scale minimum: %1").arg(channel.scale_min);
+	if (!channel.scale_max.isEmpty())
+		lines << tr("Scale maximum: %1").arg(channel.scale_max);
+	if (!channel.scale_offset.isEmpty())
+		lines << tr("Scale offset: %1").arg(channel.scale_offset);
+	if (!channel.scale_factor.isEmpty())
+		lines << tr("Scale factor: %1").arg(channel.scale_factor);
+	if (!channel.unit.isEmpty())
+		lines << tr("Unit: %1").arg(channel.unit);
+	if (!channel.status.isEmpty())
+		lines << tr("Status: %1").arg(channel.status);
+	lines << tr("Module: %1").arg(displayName(info.module_name, tr("(unnamed module)")));
+	if (!info.module_position.isEmpty())
+		lines << tr("Module position: %1").arg(info.module_position);
+	lines << tr("Device: %1").arg(displayName(info.device_name, tr("(unnamed device)")));
+	lines << tr("Station: %1").arg(displayName(info.station_name, tr("(unnamed station)")));
+	lines << tr("UUID: %1").arg(info.channel_uuid.toString());
+	if (!info.issue_kinds.isEmpty())
+		lines << tr("Warnings: %1").arg(issueListText(info.issue_kinds));
+	return lines.join(QLatin1Char('\n'));
 }
 
 QTreeWidgetItem *PlcNavigatorDockWidget::treeItemFor(const QUuid &uuid) const

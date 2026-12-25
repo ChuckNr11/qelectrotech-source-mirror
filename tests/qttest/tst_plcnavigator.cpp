@@ -204,6 +204,9 @@ private slots:
 		QCOMPARE(table->rowCount(), 24);
 		QVERIFY(table->item(0, 10)->text().contains(QStringLiteral("No address")));
 		QVERIFY(table->item(0, 10)->text().contains(QStringLiteral("No tag")));
+		QVERIFY(table->item(0, 10)->toolTip().contains(QStringLiteral("No address")));
+		QVERIFY(table->item(0, 10)->toolTip().contains(QStringLiteral("No tag")));
+		QVERIFY(tree->topLevelItem(0)->toolTip(0).contains(QStringLiteral("Warnings: 2")));
 		QCOMPARE(table->item(1, 10)->text(), QString());
 		QVERIFY(tree->topLevelItem(0));
 		QVERIFY(tree->topLevelItem(0)->data(0, PlcNavigatorDockWidget::WarningCountRole).toInt() >= 2);
@@ -246,7 +249,52 @@ private slots:
 		QCOMPARE(tree->topLevelItem(0)->child(0)->childCount(), 3);
 		QCOMPARE(tree->topLevelItem(0)->child(1)->text(0), QStringLiteral("-A1"));
 		QCOMPARE(tree->topLevelItem(0)->child(1)->childCount(), 2);
+
+		QTreeWidgetItem *station_item = tree->topLevelItem(0);
+		QTreeWidgetItem *device_item = station_item->child(0);
+		QTreeWidgetItem *module_item = device_item->child(0);
+		QVERIFY(!station_item->toolTip(0).isEmpty());
+		QCOMPARE(station_item->toolTip(0), station_item->toolTip(1));
+		QCOMPARE(station_item->toolTip(0), station_item->toolTip(2));
+		QVERIFY(station_item->toolTip(0).contains(QStringLiteral("Station_1")));
+		QVERIFY(station_item->toolTip(0).contains(QStringLiteral("Abfüllanlage Linie 1")));
+		QVERIFY(station_item->toolTip(0).contains(
+					QStringLiteral("{2a000001-0001-4000-8000-000000000001}")));
+		QVERIFY(device_item->toolTip(0).contains(QStringLiteral("-K1")));
+		QVERIFY(device_item->toolTip(0).contains(QStringLiteral("cpu")));
+		QVERIFY(device_item->toolTip(0).contains(QStringLiteral("Siemens")));
+		QVERIFY(device_item->toolTip(0).contains(
+					QStringLiteral("SIMATIC S7-1500 CPU 1516-3 PN/DP")));
+		QVERIFY(device_item->toolTip(0).contains(
+					QStringLiteral("6ES7 516-3AN00-0AB0")));
+		QVERIFY(device_item->toolTip(0).contains(
+					QStringLiteral("{2a000002-0001-4000-8000-000000000001}")));
+		QVERIFY(module_item->toolTip(0).contains(QStringLiteral("DI 16x24VDC")));
+		QVERIFY(module_item->toolTip(0).contains(QStringLiteral("Position: 1")));
+		QVERIFY(module_item->toolTip(0).contains(QStringLiteral("SM 521")));
+		QVERIFY(module_item->toolTip(0).contains(
+					QStringLiteral("6ES7 521-1BH00-0AB0")));
+		QVERIFY(module_item->toolTip(0).contains(
+					QStringLiteral("{2a000003-0001-4000-8000-000000000001}")));
+
 		QCOMPARE(table->rowCount(), 24);
+		QTableWidgetItem *first_channel = table->item(0, 0);
+		QVERIFY(first_channel);
+		const QString channel_tip = first_channel->toolTip();
+		QVERIFY(!channel_tip.isEmpty());
+		QVERIFY(channel_tip.contains(QStringLiteral("Start_PB")));
+		QVERIFY(channel_tip.contains(QStringLiteral("%I0.0")));
+		QVERIFY(channel_tip.contains(QStringLiteral("Direction: input")));
+		QVERIFY(channel_tip.contains(QStringLiteral("Signal: digital")));
+		QVERIFY(channel_tip.contains(QStringLiteral("Data type: bool")));
+		QVERIFY(channel_tip.contains(QStringLiteral("Start-Taster")));
+		QVERIFY(channel_tip.contains(QStringLiteral("Module: DI 16x24VDC")));
+		QVERIFY(channel_tip.contains(QStringLiteral("Device: -K1")));
+		QVERIFY(channel_tip.contains(QStringLiteral("Station: Station_1")));
+		QVERIFY(channel_tip.contains(
+					QStringLiteral("{2a000004-0001-4000-8000-000000000001}")));
+		QVERIFY(table->item(0, 10));
+		QCOMPARE(table->item(0, 10)->toolTip(), channel_tip);
 		QCOMPARE(dock.statusText(),
 				 QStringLiteral("Stations: 1, devices: 2, modules: 5, channels: 24"));
 		QVERIFY(status->toolTip().isEmpty());
@@ -366,7 +414,7 @@ private slots:
 		QCOMPARE(dock.selectedModelUuid(), start_channel->uuid);
 	}
 
-	void editorHasPlcMenuAndDock()
+	void editorHasDockInDisplayMenuOnly()
 	{
 		QETDiagramEditor *editor = QetAppTest::editor();
 		QVERIFY(editor);
@@ -377,9 +425,7 @@ private slots:
 		QAction *toggle = dock->toggleViewAction();
 		QVERIFY(toggle);
 		QCOMPARE(toggle->objectName(), QStringLiteral("plc_navigator_toggle"));
-		QMenu *plc_menu = editor->findChild<QMenu *>(QStringLiteral("plc_menu"));
-		QVERIFY(plc_menu);
-		QVERIFY(plc_menu->actions().contains(toggle));
+		QVERIFY(!editor->findChild<QMenu *>(QStringLiteral("plc_menu")));
 		QMenu *display_menu = editor->findChild<QMenu *>(QStringLiteral("display_menu"));
 		QVERIFY(display_menu);
 		QVERIFY(display_menu->actions().contains(toggle));
