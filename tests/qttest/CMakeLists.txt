@@ -3431,3 +3431,9 @@ target_compile_definitions(tst_plcdisplay PRIVATE
 qet_add_app_test(tst_plcmanager tst_plcmanager.cpp)
 target_compile_definitions(tst_plcmanager PRIVATE
   QET_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+# PLC Navigator P2 basis: module catalog model, .qetplc library, Siemens
+# example catalog, project snapshot and template recommendations.
+qet_add_app_test(tst_plccatalog tst_plccatalog.cpp)
+target_compile_definitions(tst_plccatalog PRIVATE
+  QET_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
+  QET_EXAMPLES_DIR="${QET_DIR}/examples")

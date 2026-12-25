@@ -1494,6 +1494,8 @@ set(QET_SRC_FILES
 
   ${QET_DIR}/sources/plcmanager/PlcBoundElement.cpp
   ${QET_DIR}/sources/plcmanager/PlcBoundElement.h
+  ${QET_DIR}/sources/plcmanager/PlcCatalog.cpp
+  ${QET_DIR}/sources/plcmanager/PlcCatalog.h
   ${QET_DIR}/sources/plcmanager/PlcDisplayRenderer.cpp
   ${QET_DIR}/sources/plcmanager/PlcDisplayRenderer.h
   ${QET_DIR}/sources/plcmanager/PlcManagerCommand.cpp

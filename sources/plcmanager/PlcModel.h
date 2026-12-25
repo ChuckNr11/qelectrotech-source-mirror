@@ -72,6 +72,7 @@ struct PlcModule
 	QString order_number;
 	QString comment;
 	QUuid catalog_uuid;
+	QUuid catalog_module_uuid;
 	std::optional<int> catalog_version;
 	QString catalog_name;
 	QList<PlcChannel> channels;

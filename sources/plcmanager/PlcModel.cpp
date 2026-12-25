@@ -164,6 +164,7 @@ QDomElement moduleToXml(const PlcModule &module, QDomDocument &document)
 	setString(element, QStringLiteral("order_number"), module.order_number);
 	setString(element, QStringLiteral("comment"), module.comment);
 	setUuid(element, QStringLiteral("catalog_uuid"), module.catalog_uuid);
+	setUuid(element, QStringLiteral("catalog_module_uuid"), module.catalog_module_uuid);
 	setOptionalInt(element, QStringLiteral("catalog_version"), module.catalog_version);
 	setString(element, QStringLiteral("catalog_name"), module.catalog_name);
 	writeUnknownAttributes(element, module.unknown_attributes);
@@ -312,13 +313,15 @@ PlcModule moduleFromXml(const QDomElement &element, QSet<QUuid> &seen)
 	module.order_number = element.attribute(QStringLiteral("order_number"));
 	module.comment = element.attribute(QStringLiteral("comment"));
 	module.catalog_uuid = QUuid(element.attribute(QStringLiteral("catalog_uuid")));
+	module.catalog_module_uuid = QUuid(element.attribute(QStringLiteral("catalog_module_uuid")));
 	module.catalog_version = optionalInt(element, QStringLiteral("catalog_version"));
 	module.catalog_name = element.attribute(QStringLiteral("catalog_name"));
 	static const QSet<QString> known_attributes{
 		QStringLiteral("uuid"), QStringLiteral("name"), QStringLiteral("position"),
 		QStringLiteral("manufacturer"), QStringLiteral("type"), QStringLiteral("order_number"),
 		QStringLiteral("comment"), QStringLiteral("catalog_uuid"),
-		QStringLiteral("catalog_version"), QStringLiteral("catalog_name")};
+		QStringLiteral("catalog_module_uuid"), QStringLiteral("catalog_version"),
+		QStringLiteral("catalog_name")};
 	readUnknownAttributes(element, known_attributes, module.unknown_attributes);
 	static const QSet<QString> known_children{QStringLiteral("plc_channel")};
 	readUnknownChildren(element, known_children, module.unknown_children);
@@ -508,7 +511,9 @@ bool PlcModule::operator==(const PlcModule &other) const
 	return uuid == other.uuid && name == other.name && position == other.position
 			&& manufacturer == other.manufacturer && type == other.type
 			&& order_number == other.order_number && comment == other.comment
-			&& catalog_uuid == other.catalog_uuid && catalog_version == other.catalog_version
+			&& catalog_uuid == other.catalog_uuid
+			&& catalog_module_uuid == other.catalog_module_uuid
+			&& catalog_version == other.catalog_version
 			&& catalog_name == other.catalog_name && channels == other.channels
 			&& unknown_attributes == other.unknown_attributes
 			&& unknown_children == other.unknown_children;
