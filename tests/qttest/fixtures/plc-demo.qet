@@ -1,0 +1,100 @@
+<project title="PLC-Navigator – Demo und Testprojekt" uuid="{6f6c3f2a-1a5c-4c0e-9a3e-2f1d5b7c9e01}" version="0.200.1">
+    <usage enabled="true" time_spent="0"/>
+    <newdiagrams>
+        <border cols="17" colsize="60" displaycols="true" displayrows="true" rows="8" rowsize="80"/>
+        <inset author="" auto_page_num="" date="null" displayAt="bottom" filename="" folio="" indexrev="" locmach="" plant="" title="" version=""/>
+        <conductors bicolor="false" bus="" cable="" color2="#000000" condsize="1" conductor_color="" conductor_section="" dash-size="1" displaytext="1" formula="" function="" horizontal-alignment="AlignBottom" horizrotatetext="0" num="_" numsize="7" onetextperfolio="0" tension_protocol="" text_color="#000000" type="multi" vertical-alignment="AlignRight" vertirotatetext="270"/>
+        <report label="%f-%l%c"/>
+        <xrefs>
+            <xref delayprefix="" displayhas="cross" master_label="%f-%l%c" offset="0" powerprefix="" showallconfiguredslaves="false" showpowerctc="true" showterminalname="true" slave_label="(%f-%l%c)" slave_offset="0" snapto="label" switchprefix="" type="coil" xrefpos="AlignBottom"/>
+            <xref delayprefix="" displayhas="cross" master_label="%f-%l%c" offset="0" powerprefix="" showallconfiguredslaves="false" showpowerctc="true" showterminalname="true" slave_label="(%f-%l%c)" slave_offset="0" snapto="label" switchprefix="" type="commutator" xrefpos="AlignBottom"/>
+            <xref delayprefix="" displayhas="cross" master_label="%f-%l%c" offset="0" powerprefix="" showallconfiguredslaves="false" showpowerctc="true" showterminalname="true" slave_label="(%f-%l%c)" slave_offset="0" snapto="label" switchprefix="" type="plc" xrefpos="AlignBottom"/>
+            <xref delayprefix="" displayhas="cross" master_label="%f-%l%c" offset="0" powerprefix="" showallconfiguredslaves="false" showpowerctc="true" showterminalname="true" slave_label="(%f-%l%c)" slave_offset="0" snapto="label" switchprefix="" type="protection" xrefpos="AlignBottom"/>
+        </xrefs>
+        <conductors_autonums auto_break_conductors="false" current_autonum="" freeze_new_conductors="false"/>
+        <folio_autonums/>
+        <element_autonums current_autonum="" freeze_new_elements="false"/>
+        <guides/>
+    </newdiagrams>
+    <diagram author="" auto_page_num="" cols="17" colsize="60" date="null" displayAt="bottom" displaycols="true" displayrows="true" filename="" folio="" freezeNewConductor="false" freezeNewElement="false" height="660" indexrev="" locmach="" order="1" plant="" rows="8" rowsize="80" title="Übersicht" uuid="{1a1c1e10-0001-4a01-9b01-6f6c3f2a0001}" version="0.200.1-dev">
+        <defaultconductor bicolor="false" bus="" cable="" color2="#000000" condsize="1" conductor_color="" conductor_section="" dash-size="1" displaytext="1" formula="" function="" horizontal-alignment="AlignBottom" horizrotatetext="0" num="_" numsize="7" onetextperfolio="0" tension_protocol="" text_color="#000000" type="multi" vertical-alignment="AlignRight" vertirotatetext="270"/>
+        <elements/>
+        <conductors/>
+        <inputs>
+            <input uuid="{1a1c1e10-0001-4a01-9b01-6f6c3f2a0101}" x="80" y="80" text="&lt;p&gt;PLC-Navigator – Demo- und Testprojekt&lt;/p&gt;" rotation="0" font="Liberation Sans,13,-1,5,75,0,0,0,0,0,Bold"/>
+            <input uuid="{1a1c1e10-0001-4a01-9b01-6f6c3f2a0102}" x="80" y="140" text="&lt;p&gt;Dieses Projekt zeigt die Daten des SPS-Managements von QElectroTech und dient zum Testen.&lt;/p&gt;&lt;p&gt;Folie 2: SPS-Struktur (Station, CPU, ET 200, Karten, Kanäle)&lt;/p&gt;&lt;p&gt;Folie 3: I/O-Liste der Kanäle&lt;/p&gt;&lt;p&gt;Folie 4: Feldseite, für die Verknüpfung der Kanäle&lt;/p&gt;" rotation="0" font="Liberation Sans,10,-1,5,50,0,0,0,0,0,Regular"/>
+            <input uuid="{1a1c1e10-0001-4a01-9b01-6f6c3f2a0103}" x="80" y="320" text="&lt;p&gt;Die SPS-Daten liegen im Block &amp;lt;plc_manager&amp;gt; der Projektdatei.&lt;/p&gt;&lt;p&gt;Dieses Projekt ist zugleich die Test-Fixture tests/qttest/fixtures/plc-demo.qet.&lt;/p&gt;&lt;p&gt;Stand: P0 (Grundlagen und Prototyp).&lt;/p&gt;" rotation="0" font="Liberation Sans,10,-1,5,50,0,0,0,0,0,Regular"/>
+        </inputs>
+    </diagram>
+    <diagram author="" auto_page_num="" cols="17" colsize="60" date="null" displayAt="bottom" displaycols="true" displayrows="true" filename="" folio="" freezeNewConductor="false" freezeNewElement="false" height="660" indexrev="" locmach="" order="2" plant="" rows="8" rowsize="80" title="SPS-Struktur" uuid="{1a1c1e10-0002-4a02-9b02-6f6c3f2a0002}" version="0.200.1-dev">
+        <defaultconductor bicolor="false" bus="" cable="" color2="#000000" condsize="1" conductor_color="" conductor_section="" dash-size="1" displaytext="1" formula="" function="" horizontal-alignment="AlignBottom" horizrotatetext="0" num="_" numsize="7" onetextperfolio="0" tension_protocol="" text_color="#000000" type="multi" vertical-alignment="AlignRight" vertirotatetext="270"/>
+        <elements/>
+        <conductors/>
+        <inputs>
+            <input uuid="{1a1c1e10-0002-4a02-9b02-6f6c3f2a0201}" x="80" y="80" text="&lt;p&gt;SPS-Struktur&lt;/p&gt;" rotation="0" font="Liberation Sans,13,-1,5,75,0,0,0,0,0,Bold"/>
+            <input uuid="{1a1c1e10-0002-4a02-9b02-6f6c3f2a0202}" x="80" y="140" text="&lt;p&gt;Station_1 – Abfüllanlage Linie 1&lt;/p&gt;&lt;p&gt;CPU -K1: SIMATIC S7-1500 CPU 1516-3 PN/DP (6ES7 516-3AN00-0AB0), Hersteller Siemens&lt;/p&gt;&lt;p&gt;Steckplatz 1: DI 16x24VDC (6ES7 521-1BH00-0AB0) – 6 Kanäle belegt&lt;/p&gt;&lt;p&gt;Steckplatz 2: AI 8xU/I/RTD (6ES7 531-7KF00-0AB0) – 4 Kanäle belegt&lt;/p&gt;&lt;p&gt;Steckplatz 3: DQ 16x24VDC (6ES7 522-1BH00-0AB0) – 6 Kanäle belegt&lt;/p&gt;&lt;p&gt;ET 200SP -A1: DI 8x24VDC (6ES7 131-6BF01-0BA0) und DQ 8x24VDC (6ES7 132-6BF01-0BA0)&lt;/p&gt;" rotation="0" font="Liberation Sans,10,-1,5,50,0,0,0,0,0,Regular"/>
+            <input uuid="{1a1c1e10-0002-4a02-9b02-6f6c3f2a0203}" x="80" y="360" text="&lt;p&gt;Ab P6 stehen hier die gebundenen Darstellungen der Karten und Kanäle.&lt;/p&gt;" rotation="0" font="Liberation Sans,10,-1,5,50,0,0,0,0,0,Regular"/>
+        </inputs>
+    </diagram>
+    <diagram author="" auto_page_num="" cols="17" colsize="60" date="null" displayAt="bottom" displaycols="true" displayrows="true" filename="" folio="" freezeNewConductor="false" freezeNewElement="false" height="660" indexrev="" locmach="" order="3" plant="" rows="8" rowsize="80" title="I/O-Liste" uuid="{1a1c1e10-0003-4a03-9b03-6f6c3f2a0003}" version="0.200.1-dev">
+        <defaultconductor bicolor="false" bus="" cable="" color2="#000000" condsize="1" conductor_color="" conductor_section="" dash-size="1" displaytext="1" formula="" function="" horizontal-alignment="AlignBottom" horizrotatetext="0" num="_" numsize="7" onetextperfolio="0" tension_protocol="" text_color="#000000" type="multi" vertical-alignment="AlignRight" vertirotatetext="270"/>
+        <elements/>
+        <conductors/>
+        <inputs>
+            <input uuid="{1a1c1e10-0003-4a03-9b03-6f6c3f2a0301}" x="80" y="80" text="&lt;p&gt;I/O-Liste&lt;/p&gt;" rotation="0" font="Liberation Sans,13,-1,5,75,0,0,0,0,0,Bold"/>
+            <input uuid="{1a1c1e10-0003-4a03-9b03-6f6c3f2a0302}" x="80" y="140" text="&lt;p&gt;Tag | Adresse | Typ | Funktionstext&lt;/p&gt;&lt;p&gt;Start_PB | %I0.0 | DI | Start-Taster&lt;/p&gt;&lt;p&gt;Stop_PB | %I0.1 | DI | Stop-Taster&lt;/p&gt;&lt;p&gt;Guard_1_Closed | %I0.2 | DI | Schutztür 1 geschlossen&lt;/p&gt;&lt;p&gt;Guard_2_Closed | %I0.3 | DI | Schutztür 2 geschlossen&lt;/p&gt;&lt;p&gt;Tank_1_High | %I0.4 | DI | Füllstand Tank 1 hoch&lt;/p&gt;&lt;p&gt;Tank_2_High | %I0.5 | DI | Füllstand Tank 2 hoch&lt;/p&gt;&lt;p&gt;Tank_1_Level | %IW64 | AI | Füllstand Tank 1 (4–20 mA)&lt;/p&gt;&lt;p&gt;Tank_2_Level | %IW66 | AI | Füllstand Tank 2 (4–20 mA)&lt;/p&gt;&lt;p&gt;Tank_1_Temperature | %IW68 | AI | Temperatur Tank 1 (Pt100)&lt;/p&gt;&lt;p&gt;Line_Pressure | %IW70 | AI | Druck Leitung 1 (4–20 mA)&lt;/p&gt;&lt;p&gt;Valve_Fill | %Q0.0 | DQ | Füllventil&lt;/p&gt;&lt;p&gt;Pump_Main | %Q0.1 | DQ | Hauptpumpe&lt;/p&gt;&lt;p&gt;Lamp_Run | %Q0.2 | DQ | Meldeleuchte Betrieb&lt;/p&gt;&lt;p&gt;Lamp_Fault | %Q0.3 | DQ | Meldeleuchte Störung&lt;/p&gt;&lt;p&gt;Valve_Drain | %Q0.4 | DQ | Ablassventil&lt;/p&gt;&lt;p&gt;Heater_1 | %Q0.5 | DQ | Heizung Tank 1&lt;/p&gt;&lt;p&gt;ET200_DI_0 | %I64.0 | DI | Fern-I/O Start&lt;/p&gt;&lt;p&gt;ET200_DI_1 | %I64.1 | DI | Fern-I/O Stopp&lt;/p&gt;&lt;p&gt;ET200_DI_2 | %I64.2 | DI | Fern-I/O Überlauf&lt;/p&gt;&lt;p&gt;ET200_DI_3 | %I64.3 | DI | Fern-I/O Freigabe&lt;/p&gt;&lt;p&gt;ET200_DQ_0 | %Q64.0 | DQ | Fern-I/O Pumpe&lt;/p&gt;&lt;p&gt;ET200_DQ_1 | %Q64.1 | DQ | Fern-I/O Rührwerk&lt;/p&gt;&lt;p&gt;ET200_DQ_2 | %Q64.2 | DQ | Fern-I/O Ventil&lt;/p&gt;&lt;p&gt;ET200_DQ_3 | %Q64.3 | DQ | Fern-I/O Reserve&lt;/p&gt;" rotation="0" font="Liberation Sans,10,-1,5,50,0,0,0,0,0,Regular"/>
+            <input uuid="{1a1c1e10-0003-4a03-9b03-6f6c3f2a0303}" x="80" y="460" text="&lt;p&gt;Ab P10 steht diese Liste als generierte Tabelle auf der Folie.&lt;/p&gt;" rotation="0" font="Liberation Sans,10,-1,5,50,0,0,0,0,0,Regular"/>
+        </inputs>
+    </diagram>
+    <diagram author="" auto_page_num="" cols="17" colsize="60" date="null" displayAt="bottom" displaycols="true" displayrows="true" filename="" folio="" freezeNewConductor="false" freezeNewElement="false" height="660" indexrev="" locmach="" order="4" plant="" rows="8" rowsize="80" title="Feldseite" uuid="{1a1c1e10-0004-4a04-9b04-6f6c3f2a0004}" version="0.200.1-dev">
+        <defaultconductor bicolor="false" bus="" cable="" color2="#000000" condsize="1" conductor_color="" conductor_section="" dash-size="1" displaytext="1" formula="" function="" horizontal-alignment="AlignBottom" horizrotatetext="0" num="_" numsize="7" onetextperfolio="0" tension_protocol="" text_color="#000000" type="multi" vertical-alignment="AlignRight" vertirotatetext="270"/>
+        <elements/>
+        <conductors/>
+        <inputs>
+            <input uuid="{1a1c1e10-0004-4a04-9b04-6f6c3f2a0401}" x="80" y="80" text="&lt;p&gt;Feldseite&lt;/p&gt;" rotation="0" font="Liberation Sans,13,-1,5,75,0,0,0,0,0,Bold"/>
+            <input uuid="{1a1c1e10-0004-4a04-9b04-6f6c3f2a0402}" x="80" y="140" text="&lt;p&gt;Hier kommen ab P6 die Feldgeräte hin (Sensoren und Aktoren), die mit den Kanälen verknüpft werden.&lt;/p&gt;&lt;p&gt;Geplant: Start- und Stopptaster, Schutztürkontakte, Füllstandssensoren, Temperaturfühler, Druckumrichter.&lt;/p&gt;" rotation="0" font="Liberation Sans,10,-1,5,50,0,0,0,0,0,Regular"/>
+        </inputs>
+    </diagram>
+    <plc_manager version="1">
+        <plc_station uuid="{2a000001-0001-4000-8000-000000000001}" name="Station_1" comment="Abfüllanlage Linie 1">
+            <plc_device uuid="{2a000002-0001-4000-8000-000000000001}" kind="cpu" name="-K1" manufacturer="Siemens" type="SIMATIC S7-1500 CPU 1516-3 PN/DP" order_number="6ES7 516-3AN00-0AB0" comment="Haupt-CPU">
+                <plc_module uuid="{2a000003-0001-4000-8000-000000000001}" name="DI 16x24VDC" manufacturer="Siemens" type="SM 521" order_number="6ES7 521-1BH00-0AB0" position="1" comment="Digitaleingänge Rack 0 Steckplatz 1">
+                    <plc_channel uuid="{2a000004-0001-4000-8000-000000000001}" number="0" io_type="input" signal_kind="digital" data_type="bool" tag="Start_PB" address="%I0.0" address_offset="0" address_length="1" function_text="Start-Taster" comment="NO"/>
+                    <plc_channel uuid="{2a000004-0001-4000-8000-000000000002}" number="1" io_type="input" signal_kind="digital" data_type="bool" tag="Stop_PB" address="%I0.1" address_offset="1" address_length="1" function_text="Stop-Taster" comment="NC"/>
+                    <plc_channel uuid="{2a000004-0001-4000-8000-000000000003}" number="2" io_type="input" signal_kind="digital" data_type="bool" tag="Guard_1_Closed" address="%I0.2" address_offset="2" address_length="1" function_text="Schutztür 1 geschlossen" comment="NC"/>
+                    <plc_channel uuid="{2a000004-0001-4000-8000-000000000004}" number="3" io_type="input" signal_kind="digital" data_type="bool" tag="Guard_2_Closed" address="%I0.3" address_offset="3" address_length="1" function_text="Schutztür 2 geschlossen" comment="NC"/>
+                    <plc_channel uuid="{2a000004-0001-4000-8000-000000000005}" number="4" io_type="input" signal_kind="digital" data_type="bool" tag="Tank_1_High" address="%I0.4" address_offset="4" address_length="1" function_text="Füllstand Tank 1 hoch"/>
+                    <plc_channel uuid="{2a000004-0001-4000-8000-000000000006}" number="5" io_type="input" signal_kind="digital" data_type="bool" tag="Tank_2_High" address="%I0.5" address_offset="5" address_length="1" function_text="Füllstand Tank 2 hoch"/>
+                </plc_module>
+                <plc_module uuid="{2a000003-0002-4000-8000-000000000001}" name="AI 8xU/I/RTD" manufacturer="Siemens" type="SM 531" order_number="6ES7 531-7KF00-0AB0" position="2" comment="Analogeingänge Rack 0 Steckplatz 2">
+                    <plc_channel uuid="{2a000004-0002-4000-8000-000000000001}" number="0" io_type="input" signal_kind="analog" data_type="int" tag="Tank_1_Level" address="%IW64" address_offset="512" address_length="16" function_text="Füllstand Tank 1" comment="4–20 mA"/>
+                    <plc_channel uuid="{2a000004-0002-4000-8000-000000000002}" number="1" io_type="input" signal_kind="analog" data_type="int" tag="Tank_2_Level" address="%IW66" address_offset="528" address_length="16" function_text="Füllstand Tank 2" comment="4–20 mA"/>
+                    <plc_channel uuid="{2a000004-0002-4000-8000-000000000003}" number="2" io_type="input" signal_kind="analog" data_type="int" tag="Tank_1_Temperature" address="%IW68" address_offset="544" address_length="16" function_text="Temperatur Tank 1" comment="Pt100"/>
+                    <plc_channel uuid="{2a000004-0002-4000-8000-000000000004}" number="3" io_type="input" signal_kind="analog" data_type="int" tag="Line_Pressure" address="%IW70" address_offset="560" address_length="16" function_text="Druck Leitung 1" comment="4–20 mA"/>
+                </plc_module>
+                <plc_module uuid="{2a000003-0003-4000-8000-000000000001}" name="DQ 16x24VDC" manufacturer="Siemens" type="SM 522" order_number="6ES7 522-1BH00-0AB0" position="3" comment="Digitalausgänge Rack 0 Steckplatz 3">
+                    <plc_channel uuid="{2a000004-0003-4000-8000-000000000001}" number="0" io_type="output" signal_kind="digital" data_type="bool" tag="Valve_Fill" address="%Q0.0" address_offset="0" address_length="1" function_text="Füllventil"/>
+                    <plc_channel uuid="{2a000004-0003-4000-8000-000000000002}" number="1" io_type="output" signal_kind="digital" data_type="bool" tag="Pump_Main" address="%Q0.1" address_offset="1" address_length="1" function_text="Hauptpumpe"/>
+                    <plc_channel uuid="{2a000004-0003-4000-8000-000000000003}" number="2" io_type="output" signal_kind="digital" data_type="bool" tag="Lamp_Run" address="%Q0.2" address_offset="2" address_length="1" function_text="Meldeleuchte Betrieb"/>
+                    <plc_channel uuid="{2a000004-0003-4000-8000-000000000004}" number="3" io_type="output" signal_kind="digital" data_type="bool" tag="Lamp_Fault" address="%Q0.3" address_offset="3" address_length="1" function_text="Meldeleuchte Störung"/>
+                    <plc_channel uuid="{2a000004-0003-4000-8000-000000000005}" number="4" io_type="output" signal_kind="digital" data_type="bool" tag="Valve_Drain" address="%Q0.4" address_offset="4" address_length="1" function_text="Ablassventil"/>
+                    <plc_channel uuid="{2a000004-0003-4000-8000-000000000006}" number="5" io_type="output" signal_kind="digital" data_type="bool" tag="Heater_1" address="%Q0.5" address_offset="5" address_length="1" function_text="Heizung Tank 1"/>
+                </plc_module>
+            </plc_device>
+            <plc_device uuid="{2a000002-0002-4000-8000-000000000001}" kind="remote_io" name="-A1" manufacturer="Siemens" type="SIMATIC ET 200SP" order_number="6ES7 155-6AU01-0BN0" address_owner_uuid="{2a000002-0001-4000-8000-000000000001}" comment="Dezentrale Peripherie Abfülllinie">
+                <plc_module uuid="{2a000003-0004-4000-8000-000000000001}" name="DI 8x24VDC" manufacturer="Siemens" type="SM 131" order_number="6ES7 131-6BF01-0BA0" position="1" comment="Digitaleingänge ET 200SP Steckplatz 1">
+                    <plc_channel uuid="{2a000004-0004-4000-8000-000000000001}" number="0" io_type="input" signal_kind="digital" data_type="bool" tag="ET200_DI_0" address="%I64.0" address_offset="512" address_length="1" function_text="Fern-I/O Start"/>
+                    <plc_channel uuid="{2a000004-0004-4000-8000-000000000002}" number="1" io_type="input" signal_kind="digital" data_type="bool" tag="ET200_DI_1" address="%I64.1" address_offset="513" address_length="1" function_text="Fern-I/O Stopp"/>
+                    <plc_channel uuid="{2a000004-0004-4000-8000-000000000003}" number="2" io_type="input" signal_kind="digital" data_type="bool" tag="ET200_DI_2" address="%I64.2" address_offset="514" address_length="1" function_text="Fern-I/O Überlauf"/>
+                    <plc_channel uuid="{2a000004-0004-4000-8000-000000000004}" number="3" io_type="input" signal_kind="digital" data_type="bool" tag="ET200_DI_3" address="%I64.3" address_offset="515" address_length="1" function_text="Fern-I/O Freigabe"/>
+                </plc_module>
+                <plc_module uuid="{2a000003-0005-4000-8000-000000000001}" name="DQ 8x24VDC" manufacturer="Siemens" type="SM 132" order_number="6ES7 132-6BF01-0BA0" position="2" comment="Digitalausgänge ET 200SP Steckplatz 2">
+                    <plc_channel uuid="{2a000004-0005-4000-8000-000000000001}" number="0" io_type="output" signal_kind="digital" data_type="bool" tag="ET200_DQ_0" address="%Q64.0" address_offset="512" address_length="1" function_text="Fern-I/O Pumpe"/>
+                    <plc_channel uuid="{2a000004-0005-4000-8000-000000000002}" number="1" io_type="output" signal_kind="digital" data_type="bool" tag="ET200_DQ_1" address="%Q64.1" address_offset="513" address_length="1" function_text="Fern-I/O Rührwerk"/>
+                    <plc_channel uuid="{2a000004-0005-4000-8000-000000000003}" number="2" io_type="output" signal_kind="digital" data_type="bool" tag="ET200_DQ_2" address="%Q64.2" address_offset="514" address_length="1" function_text="Fern-I/O Ventil"/>
+                    <plc_channel uuid="{2a000004-0005-4000-8000-000000000004}" number="3" io_type="output" signal_kind="digital" data_type="bool" tag="ET200_DQ_3" address="%Q64.3" address_offset="515" address_length="1" function_text="Fern-I/O Reserve"/>
+                </plc_module>
+            </plc_device>
+        </plc_station>
+    </plc_manager>
+</project>

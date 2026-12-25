@@ -1491,6 +1491,11 @@ set(QET_SRC_FILES
   ${QET_DIR}/sources/xml/terminalstripitemxml.h
   ${QET_DIR}/sources/xml/terminalstriplayoutpatternxml.cpp
   ${QET_DIR}/sources/xml/terminalstriplayoutpatternxml.h
+
+  ${QET_DIR}/sources/plcmanager/PlcBoundElement.cpp
+  ${QET_DIR}/sources/plcmanager/PlcBoundElement.h
+  ${QET_DIR}/sources/plcmanager/PlcDisplayRenderer.cpp
+  ${QET_DIR}/sources/plcmanager/PlcDisplayRenderer.h
   )
 
 if(NOT BUILD_WITH_KF)

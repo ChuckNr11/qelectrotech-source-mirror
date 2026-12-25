@@ -3420,3 +3420,9 @@ qet_add_app_test(tst_separatewires tst_separatewires.cpp)
 # the device is gone, and is saved, pasted, moved and undone like any
 # other drawing.
 qet_add_app_test(tst_cabinetlayout tst_cabinetlayout.cpp)
+
+# PLC Navigator P0: generated module-card definitions, a bound element with
+# real terminals and conductors, .elmt export, and the realistic fixture.
+qet_add_app_test(tst_plcdisplay tst_plcdisplay.cpp)
+target_compile_definitions(tst_plcdisplay PRIVATE
+  QET_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
