@@ -17,7 +17,7 @@
 	along with QElectroTech.  If not, see <http://www.gnu.org/licenses/>.
 */
 #include "PlcNavigatorDockWidget.h"
-#include "PlcDisplayTemplateDialog.h"
+#include "PlcDisplayTemplateLibraryDialog.h"
 #include "PlcEditorDialog.h"
 #include "PlcTreeColumnsDialog.h"
 #include "../PlcBoundElement.h"
@@ -316,23 +316,6 @@ void PlcNavigatorDockWidget::editDisplayTemplates()
 	PlcDisplayTemplateLibrary library;
 	QStringList errors;
 	library.reload(&errors);
-	QList<PlcDisplayTemplate> choices = library.allTemplates();
-	if (choices.isEmpty())
-		choices = PlcDisplayTemplate::builtInTemplates();
-	QStringList labels;
-	for (const PlcDisplayTemplate &item : choices)
-		labels << tr("%1 — %2 [%3]")
-				  .arg(item.name, item.kind,
-					   item.id.startsWith(QStringLiteral("builtin_"))
-					   ? tr("built-in") : tr("user"));
-	bool ok = false;
-	const QString chosen = QInputDialog::getItem(
-				this, tr("PLC display templates"), tr("Template:"),
-				labels, 0, false, &ok);
-	if (!ok) return;
-	const int index = labels.indexOf(chosen);
-	if (index < 0 || index >= choices.size()) return;
-	const PlcDisplayTemplate source = choices.at(index);
 
 	PlcDisplayModule sample_module;
 	PlcDisplayRack sample_rack;
@@ -365,28 +348,9 @@ void PlcNavigatorDockWidget::editDisplayTemplates()
 							*sample_station, *sample_device, *sample_model_module);
 		}
 	}
-	PlcDisplayTemplateDialog dialog(source, sample_module, sample_rack, this);
-	if (dialog.exec() != QDialog::Accepted) return;
-	PlcDisplayTemplate updated = dialog.displayTemplate();
-	bool builtin = false;
-	for (const PlcDisplayTemplate &item : PlcDisplayTemplate::builtInTemplates())
-		if (item.uuid == updated.uuid && item.uuid == source.uuid)
-			builtin = true;
-	if (builtin) {
-		const PlcDisplayTemplate original = PlcDisplayTemplate::builtInTemplate(updated.kind);
-		updated.uuid = QUuid::createUuid();
-		if (updated.id.startsWith(QStringLiteral("builtin_")))
-			updated.id = updated.kind + QStringLiteral("_custom");
-		if (!original.isNull() && updated.name == original.name)
-			updated.name += tr(" (custom)");
-	}
-	QString error;
-	if (!library.saveTemplate(updated, &error)) {
-		QMessageBox::warning(this, tr("PLC display template"), error);
-		return;
-	}
-	QMessageBox::information(this, tr("PLC display template"),
-							 tr("Saved template \"%1\".").arg(updated.name));
+	PlcDisplayTemplateLibraryDialog dialog(
+				&library, sample_module, sample_rack, this);
+	dialog.exec();
 }
 
 void PlcNavigatorDockWidget::restoreTreeColumnWidths()

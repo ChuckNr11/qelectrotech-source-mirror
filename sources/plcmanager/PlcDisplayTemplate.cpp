@@ -602,6 +602,38 @@ bool PlcDisplayTemplateLibrary::saveTemplate(const PlcDisplayTemplate &item,
 	return true;
 }
 
+bool PlcDisplayTemplateLibrary::removeTemplate(const QUuid &template_uuid,
+												QString *error)
+{
+	for (const PlcDisplayTemplate &built_in : PlcDisplayTemplate::builtInTemplates()) {
+		if (built_in.uuid == template_uuid) {
+			if (error)
+				*error = QStringLiteral("built-in display templates are read-only");
+			return false;
+		}
+	}
+	const QString path = m_paths.value(template_uuid);
+	if (path.isEmpty()) {
+		if (error)
+			*error = QStringLiteral("unknown user display template %1")
+							 .arg(template_uuid.toString());
+		return false;
+	}
+	if (QFileInfo::exists(path) && !QFile::remove(path)) {
+		if (error)
+			*error = QStringLiteral("cannot remove %1").arg(path);
+		return false;
+	}
+	m_paths.remove(template_uuid);
+	for (int i = 0 ; i < m_templates.size() ; ++i) {
+		if (m_templates.at(i).uuid == template_uuid) {
+			m_templates.removeAt(i);
+			break;
+		}
+	}
+	return true;
+}
+
 bool PlcDisplayTemplateLibrary::importTemplate(const QString &path, QString *error)
 {
 	QString read_error;

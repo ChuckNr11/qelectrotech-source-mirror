@@ -25,6 +25,7 @@
 #include "plcmanager/PlcDisplayRenderer.h"
 #include "plcmanager/PlcDisplayTemplate.h"
 #include "plcmanager/ui/PlcDisplayTemplateDialog.h"
+#include "plcmanager/ui/PlcDisplayTemplateLibraryDialog.h"
 #include "qetgraphicsitem/conductor.h"
 #include "qetgraphicsitem/element.h"
 #include "qetgraphicsitem/terminal.h"
@@ -41,6 +42,7 @@
 #include <QPushButton>
 #include <QSpinBox>
 #include <QTableWidget>
+#include <QTreeWidget>
 #include <QPicture>
 #include <QTemporaryDir>
 #include <QUuid>
@@ -416,6 +418,16 @@ private slots:
 		QCOMPARE(library.templates().size(), 1);
 		QCOMPARE(errors.size(), 1);
 		QVERIFY(errors.first().contains(QStringLiteral("broken.qetplcdisp")));
+
+		const QString custom_path = library.pathOf(custom.uuid);
+		error.clear();
+		QVERIFY(!library.removeTemplate(built_in_uuid, &error));
+		QVERIFY(!library.removeTemplate(QUuid::createUuid(), &error));
+		error.clear();
+		QVERIFY2(library.removeTemplate(custom.uuid, &error), qPrintable(error));
+		QVERIFY(!QFileInfo::exists(custom_path));
+		QVERIFY(library.templates().isEmpty());
+		QVERIFY(!library.removeTemplate(custom.uuid, &error));
 	}
 
 	void modelDisplayDataUsesPhysicalTerminals()
@@ -651,6 +663,61 @@ private slots:
 		const int card_index = kind_combo->findData(QStringLiteral("module_card"));
 		kind_combo->setCurrentIndex(card_index);
 		QVERIFY(!preview->pixmap().isNull());
+	}
+
+	void displayTemplateManagerListsAndDuplicates()
+	{
+		QTemporaryDir dir;
+		QVERIFY(dir.isValid());
+		PlcDisplayTemplateLibrary library(dir.filePath(QStringLiteral("plcdisplays")));
+		QStringList errors;
+		QVERIFY(library.reload(&errors));
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		const PlcStation &station = project.plcManager().stations.first();
+		const PlcDevice &device = station.devices.first();
+		const PlcDisplayModule display =
+				PlcDisplayRenderer::fromModel(station, device, device.modules.first());
+		const PlcDisplayRack rack = PlcDisplayRenderer::rackFromModel(station, device);
+		PlcDisplayTemplateLibraryDialog dialog(&library, display, rack);
+		auto *tree = dialog.findChild<QTreeWidget *>(
+					QStringLiteral("plc_display_templates"));
+		auto *duplicate = dialog.findChild<QPushButton *>(
+					QStringLiteral("plc_display_library_duplicate"));
+		auto *edit = dialog.findChild<QPushButton *>(
+					QStringLiteral("plc_display_library_edit"));
+		auto *remove = dialog.findChild<QPushButton *>(
+					QStringLiteral("plc_display_library_delete"));
+		auto *import = dialog.findChild<QPushButton *>(
+					QStringLiteral("plc_display_library_import"));
+		auto *export_button = dialog.findChild<QPushButton *>(
+					QStringLiteral("plc_display_library_export"));
+		QVERIFY(tree && duplicate && edit && remove && import && export_button);
+		QCOMPARE(tree->topLevelItemCount(), 5);
+		const QUuid card_uuid =
+				PlcDisplayTemplate::builtInTemplate(QStringLiteral("module_card")).uuid;
+		QTreeWidgetItem *card_item = nullptr;
+		for (int i = 0 ; i < tree->topLevelItemCount() ; ++i)
+			if (tree->topLevelItem(i)->data(0, Qt::UserRole).toString()
+					== card_uuid.toString())
+				card_item = tree->topLevelItem(i);
+		QVERIFY(card_item);
+		tree->setCurrentItem(card_item);
+		QVERIFY(duplicate->isEnabled());
+		QVERIFY(edit->isEnabled());
+		QVERIFY(!remove->isEnabled());
+		QVERIFY(export_button->isEnabled());
+		duplicate->click();
+		QCOMPARE(library.templates().size(), 1);
+		QCOMPARE(tree->topLevelItemCount(), 6);
+		const PlcDisplayTemplate saved = library.templates().first();
+		QVERIFY(saved.uuid != card_uuid);
+		QCOMPARE(saved.kind, QStringLiteral("module_card"));
+		QVERIFY(saved.id.contains(QStringLiteral("module_card_custom")));
+		QVERIFY(saved.name.contains(QStringLiteral("custom")));
+		QCOMPARE(dialog.selectedTemplateUuid(), saved.uuid);
+		QVERIFY(remove->isEnabled());
+		dialog.reject();
 	}
 
 	void fixtureLoadsAndKeepsItsData()

@@ -111,6 +111,7 @@ class PlcDisplayTemplateLibrary
 		QString pathOf(const QUuid &template_uuid) const;
 
 		bool saveTemplate(const PlcDisplayTemplate &item, QString *error = nullptr);
+		bool removeTemplate(const QUuid &template_uuid, QString *error = nullptr);
 		bool importTemplate(const QString &path, QString *error = nullptr);
 		bool exportTemplate(const QUuid &template_uuid, const QString &path,
 							QString *error = nullptr) const;
