@@ -475,6 +475,11 @@ private slots:
 
 		PlcStation station;
 		station.uuid = QUuid::createUuid();
+		station.plant = QStringLiteral("=A1");
+		station.location = QStringLiteral("+L1");
+		station.higher_plant = QStringLiteral("A0");
+		station.higher_location = QStringLiteral("S1");
+		station.comment = QStringLiteral("Station comment");
 		station.unknown_attributes.insert(QStringLiteral("x"), QStringLiteral("y"));
 		PlcEditorDialog station_dialog(PlcEditorDialog::Kind::Station);
 		station_dialog.setStation(station);
@@ -485,11 +490,18 @@ private slots:
 		station_name->setText(QStringLiteral("Station"));
 		QVERIFY(station_dialog.validate(&error));
 		QCOMPARE(station_dialog.station().uuid, station.uuid);
+		QCOMPARE(station_dialog.station().plant, station.plant);
+		QCOMPARE(station_dialog.station().location, station.location);
+		QCOMPARE(station_dialog.station().higher_plant, station.higher_plant);
+		QCOMPARE(station_dialog.station().higher_location, station.higher_location);
+		QCOMPARE(station_dialog.station().comment, station.comment);
 		QCOMPARE(station_dialog.station().unknown_attributes,
 				 station.unknown_attributes);
 
 		PlcEditorDialog device_dialog(PlcEditorDialog::Kind::Device);
 		PlcDevice device;
+		device.label = QStringLiteral("K1");
+		device.comment = QStringLiteral("Device comment");
 		device_dialog.setDevice(device);
 		QVERIFY(!device_dialog.validate(&error));
 		auto *kind = device_dialog.findChild<QLineEdit *>(
@@ -501,15 +513,22 @@ private slots:
 		QVERIFY(!device_dialog.validate(&error));
 		name->setText(QStringLiteral("-K1"));
 		QVERIFY(device_dialog.validate(&error));
+		QCOMPARE(device_dialog.device().label, device.label);
+		QCOMPARE(device_dialog.device().comment, device.comment);
 
 		PlcEditorDialog module_dialog(PlcEditorDialog::Kind::Module);
-		module_dialog.setModule(PlcModule());
+		PlcModule module;
+		module.label = QStringLiteral("M1");
+		module.comment = QStringLiteral("Module comment");
+		module_dialog.setModule(module);
 		QVERIFY(!module_dialog.validate(&error));
 		auto *module_name = module_dialog.findChild<QLineEdit *>(
 					QStringLiteral("plc_field_name"));
 		QVERIFY(module_name);
 		module_name->setText(QStringLiteral("DI"));
 		QVERIFY(module_dialog.validate(&error));
+		QCOMPARE(module_dialog.module().label, module.label);
+		QCOMPARE(module_dialog.module().comment, module.comment);
 	}
 
 	void dockEditActionsUseUndo()

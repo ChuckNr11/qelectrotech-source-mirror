@@ -18,6 +18,8 @@
 */
 #include "PlcModel.h"
 
+#include <autoNum/assignvariables.h>
+
 #include <QDebug>
 #include <QSet>
 
@@ -163,6 +165,7 @@ QDomElement moduleToXml(const PlcModule &module, QDomDocument &document)
 	setString(element, QStringLiteral("type"), module.type);
 	setString(element, QStringLiteral("order_number"), module.order_number);
 	setString(element, QStringLiteral("comment"), module.comment);
+	setString(element, QStringLiteral("label"), module.label);
 	setUuid(element, QStringLiteral("catalog_uuid"), module.catalog_uuid);
 	setUuid(element, QStringLiteral("catalog_module_uuid"), module.catalog_module_uuid);
 	setOptionalInt(element, QStringLiteral("catalog_version"), module.catalog_version);
@@ -186,6 +189,7 @@ QDomElement deviceToXml(const PlcDevice &device, QDomDocument &document)
 	setUuid(element, QStringLiteral("address_owner_uuid"), device.address_owner_uuid);
 	setUuid(element, QStringLiteral("parent_uuid"), device.parent_uuid);
 	setString(element, QStringLiteral("comment"), device.comment);
+	setString(element, QStringLiteral("label"), device.label);
 	writeUnknownAttributes(element, device.unknown_attributes);
 	for (const PlcModule &module : device.modules)
 		element.appendChild(moduleToXml(module, document));
@@ -199,8 +203,10 @@ QDomElement stationToXml(const PlcStation &station, QDomDocument &document)
 	element.setAttribute(QStringLiteral("uuid"), station.uuid.toString());
 	setString(element, QStringLiteral("name"), station.name);
 	setString(element, QStringLiteral("comment"), station.comment);
-	setString(element, QStringLiteral("designation"), station.designation);
+	setString(element, QStringLiteral("plant"), station.plant);
 	setString(element, QStringLiteral("location"), station.location);
+	setString(element, QStringLiteral("higher_plant"), station.higher_plant);
+	setString(element, QStringLiteral("higher_location"), station.higher_location);
 	writeUnknownAttributes(element, station.unknown_attributes);
 	for (const PlcDevice &device : station.devices)
 		element.appendChild(deviceToXml(device, document));
@@ -312,6 +318,7 @@ PlcModule moduleFromXml(const QDomElement &element, QSet<QUuid> &seen)
 	module.type = element.attribute(QStringLiteral("type"));
 	module.order_number = element.attribute(QStringLiteral("order_number"));
 	module.comment = element.attribute(QStringLiteral("comment"));
+	module.label = element.attribute(QStringLiteral("label"));
 	module.catalog_uuid = QUuid(element.attribute(QStringLiteral("catalog_uuid")));
 	module.catalog_module_uuid = QUuid(element.attribute(QStringLiteral("catalog_module_uuid")));
 	module.catalog_version = optionalInt(element, QStringLiteral("catalog_version"));
@@ -319,9 +326,9 @@ PlcModule moduleFromXml(const QDomElement &element, QSet<QUuid> &seen)
 	static const QSet<QString> known_attributes{
 		QStringLiteral("uuid"), QStringLiteral("name"), QStringLiteral("position"),
 		QStringLiteral("manufacturer"), QStringLiteral("type"), QStringLiteral("order_number"),
-		QStringLiteral("comment"), QStringLiteral("catalog_uuid"),
-		QStringLiteral("catalog_module_uuid"), QStringLiteral("catalog_version"),
-		QStringLiteral("catalog_name")};
+		QStringLiteral("comment"), QStringLiteral("label"),
+		QStringLiteral("catalog_uuid"), QStringLiteral("catalog_module_uuid"),
+		QStringLiteral("catalog_version"), QStringLiteral("catalog_name")};
 	readUnknownAttributes(element, known_attributes, module.unknown_attributes);
 	static const QSet<QString> known_children{QStringLiteral("plc_channel")};
 	readUnknownChildren(element, known_children, module.unknown_children);
@@ -343,11 +350,12 @@ PlcDevice deviceFromXml(const QDomElement &element, QSet<QUuid> &seen)
 	device.address_owner_uuid = QUuid(element.attribute(QStringLiteral("address_owner_uuid")));
 	device.parent_uuid = QUuid(element.attribute(QStringLiteral("parent_uuid")));
 	device.comment = element.attribute(QStringLiteral("comment"));
+	device.label = element.attribute(QStringLiteral("label"));
 	static const QSet<QString> known_attributes{
 		QStringLiteral("uuid"), QStringLiteral("kind"), QStringLiteral("name"),
 		QStringLiteral("manufacturer"), QStringLiteral("type"), QStringLiteral("order_number"),
 		QStringLiteral("address_owner_uuid"), QStringLiteral("parent_uuid"),
-		QStringLiteral("comment")};
+		QStringLiteral("comment"), QStringLiteral("label")};
 	readUnknownAttributes(element, known_attributes, device.unknown_attributes);
 	static const QSet<QString> known_children{QStringLiteral("plc_module")};
 	readUnknownChildren(element, known_children, device.unknown_children);
@@ -363,11 +371,16 @@ PlcStation stationFromXml(const QDomElement &element, QSet<QUuid> &seen)
 	station.uuid = uniqueUuid(element, seen, QStringLiteral("plc_station"));
 	station.name = element.attribute(QStringLiteral("name"));
 	station.comment = element.attribute(QStringLiteral("comment"));
-	station.designation = element.attribute(QStringLiteral("designation"));
+	station.plant = element.attribute(QStringLiteral("plant"));
+	if (station.plant.isEmpty())
+		station.plant = element.attribute(QStringLiteral("designation"));
 	station.location = element.attribute(QStringLiteral("location"));
+	station.higher_plant = element.attribute(QStringLiteral("higher_plant"));
+	station.higher_location = element.attribute(QStringLiteral("higher_location"));
 	static const QSet<QString> known_attributes{
 		QStringLiteral("uuid"), QStringLiteral("name"), QStringLiteral("comment"),
-		QStringLiteral("designation"), QStringLiteral("location")};
+		QStringLiteral("plant"), QStringLiteral("location"), QStringLiteral("designation"),
+		QStringLiteral("higher_plant"), QStringLiteral("higher_location")};
 	readUnknownAttributes(element, known_attributes, station.unknown_attributes);
 	static const QSet<QString> known_children{QStringLiteral("plc_device")};
 	readUnknownChildren(element, known_children, station.unknown_children);
@@ -511,6 +524,7 @@ bool PlcModule::operator==(const PlcModule &other) const
 	return uuid == other.uuid && name == other.name && position == other.position
 			&& manufacturer == other.manufacturer && type == other.type
 			&& order_number == other.order_number && comment == other.comment
+			&& label == other.label
 			&& catalog_uuid == other.catalog_uuid
 			&& catalog_module_uuid == other.catalog_module_uuid
 			&& catalog_version == other.catalog_version
@@ -526,6 +540,7 @@ bool PlcDevice::operator==(const PlcDevice &other) const
 			&& order_number == other.order_number
 			&& address_owner_uuid == other.address_owner_uuid
 			&& parent_uuid == other.parent_uuid && comment == other.comment
+			&& label == other.label
 			&& modules == other.modules
 			&& unknown_attributes == other.unknown_attributes
 			&& unknown_children == other.unknown_children;
@@ -534,7 +549,9 @@ bool PlcDevice::operator==(const PlcDevice &other) const
 bool PlcStation::operator==(const PlcStation &other) const
 {
 	return uuid == other.uuid && name == other.name && comment == other.comment
-			&& designation == other.designation && location == other.location
+			&& plant == other.plant && location == other.location
+			&& higher_plant == other.higher_plant
+			&& higher_location == other.higher_location
 			&& devices == other.devices
 			&& unknown_attributes == other.unknown_attributes
 			&& unknown_children == other.unknown_children;
@@ -776,6 +793,41 @@ PlcStation PlcStation::copied() const
 	manager.stations.append(*this);
 	const PlcManager copy = manager.copied();
 	return copy.stations.first();
+}
+
+QString PlcStation::plantPart() const
+{
+	return autonum::AssignVariables::withHigherLevel(QLatin1Char('='),
+													 higher_plant, plant);
+}
+
+QString PlcStation::locationPart() const
+{
+	return autonum::AssignVariables::withHigherLevel(QLatin1Char('+'),
+													 higher_location, location);
+}
+
+QString PlcStation::referenceDesignation(const QString &label) const
+{
+	return autonum::AssignVariables::buildStructureId(
+				plantPart(), locationPart(), label);
+}
+
+QString PlcDevice::effectiveLabel() const
+{
+	return label.trimmed().isEmpty() ? name : label;
+}
+
+QString PlcDevice::referenceDesignation(const PlcStation &station) const
+{
+	return station.referenceDesignation(effectiveLabel());
+}
+
+QString PlcModule::referenceDesignation(const PlcStation &station) const
+{
+	if (label.trimmed().isEmpty())
+		return QString();
+	return station.referenceDesignation(label);
 }
 
 const PlcStation *PlcManager::station(const QUuid &uuid) const

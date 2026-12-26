@@ -1510,6 +1510,8 @@ set(QET_SRC_FILES
   ${QET_DIR}/sources/plcmanager/ui/PlcEditorDialog.h
   ${QET_DIR}/sources/plcmanager/ui/PlcNavigatorDockWidget.cpp
   ${QET_DIR}/sources/plcmanager/ui/PlcNavigatorDockWidget.h
+  ${QET_DIR}/sources/plcmanager/ui/PlcTreeColumnsDialog.cpp
+  ${QET_DIR}/sources/plcmanager/ui/PlcTreeColumnsDialog.h
   )
 
 if(NOT BUILD_WITH_KF)

@@ -68,7 +68,7 @@ PlcManager sampleManager()
 	station.uuid = QUuid::createUuid();
 	station.name = QStringLiteral("Station_A");
 	station.comment = QStringLiteral("Test station");
-	station.designation = QStringLiteral("=A1");
+	station.plant = QStringLiteral("=A1");
 	station.location = QStringLiteral("+L1");
 
 	PlcDevice cpu;
@@ -237,6 +237,72 @@ private slots:
 		QCOMPARE(reread, manager);
 		QCOMPARE(PlcManager::fromXml(out).toXml(document_out).attribute(QStringLiteral("version")),
 				 QStringLiteral("1"));
+	}
+
+	void bmkPlantLocationAndLegacyXml()
+	{
+		PlcStation station;
+		station.uuid = QUuid::createUuid();
+		station.name = QStringLiteral("S");
+		station.plant = QStringLiteral("=A1");
+		station.location = QStringLiteral("+L1");
+		station.higher_plant = QStringLiteral("A0");
+		station.higher_location = QStringLiteral("S1");
+		QCOMPARE(station.plantPart(), QStringLiteral("==A0=A1"));
+		QCOMPARE(station.locationPart(), QStringLiteral("++S1+L1"));
+		QCOMPARE(station.referenceDesignation(QString()),
+				 QStringLiteral("==A0=A1++S1+L1"));
+
+		PlcDevice device;
+		device.uuid = QUuid::createUuid();
+		device.kind = QStringLiteral("cpu");
+		device.name = QStringLiteral("-K1");
+		QCOMPARE(device.effectiveLabel(), QStringLiteral("-K1"));
+		QCOMPARE(device.referenceDesignation(station),
+				 QStringLiteral("==A0=A1++S1+L1-K1"));
+		device.label = QStringLiteral("K1");
+		QCOMPARE(device.effectiveLabel(), QStringLiteral("K1"));
+		QCOMPARE(device.referenceDesignation(station),
+				 QStringLiteral("==A0=A1++S1+L1-K1"));
+
+		PlcModule module;
+		module.uuid = QUuid::createUuid();
+		module.name = QStringLiteral("DI");
+		QVERIFY(module.referenceDesignation(station).isEmpty());
+		module.label = QStringLiteral("M1");
+		QCOMPARE(module.referenceDesignation(station),
+				 QStringLiteral("==A0=A1++S1+L1-M1"));
+		device.modules = {module};
+		station.devices = {device};
+		PlcManager manager;
+		manager.version = 1;
+		manager.stations = {station};
+
+		QDomDocument document;
+		const QDomElement out = manager.toXml(document);
+		QVERIFY(!out.isNull());
+		QVERIFY(!out.firstChildElement(QStringLiteral("plc_station"))
+				.hasAttribute(QStringLiteral("designation")));
+		QCOMPARE(out.firstChildElement(QStringLiteral("plc_station"))
+				 .attribute(QStringLiteral("plant")), QStringLiteral("=A1"));
+		document.appendChild(out);
+		QCOMPARE(PlcManager::fromXml(out), manager);
+
+		QDomDocument legacy;
+		QVERIFY(legacy.setContent(QStringLiteral(
+				"<plc_manager version=\"1\">"
+				"<plc_station uuid=\"{11111111-1111-4111-8111-111111111111}\" "
+				"name=\"Old\" designation=\"=A9\" location=\"+L9\"/>"
+				"</plc_manager>")));
+		const PlcManager old = PlcManager::fromXml(legacy.documentElement());
+		QCOMPARE(old.stations.first().plant, QStringLiteral("=A9"));
+		QCOMPARE(old.stations.first().location, QStringLiteral("+L9"));
+		QDomDocument old_out_document;
+		const QDomElement old_out = old.toXml(old_out_document);
+		QCOMPARE(old_out.firstChildElement(QStringLiteral("plc_station"))
+				 .attribute(QStringLiteral("plant")), QStringLiteral("=A9"));
+		QVERIFY(!old_out.firstChildElement(QStringLiteral("plc_station"))
+				.hasAttribute(QStringLiteral("designation")));
 	}
 
 	void emptyModelWritesNoBlock()

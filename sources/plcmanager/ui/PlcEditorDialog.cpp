@@ -67,14 +67,17 @@ PlcEditorDialog::PlcEditorDialog(Kind kind, QWidget *parent) :
 		case Kind::Station:
 			setWindowTitle(tr("PLC station"));
 			addLine(QStringLiteral("name"), tr("Name"));
-			addLine(QStringLiteral("comment"), tr("Comment"));
-			addLine(QStringLiteral("designation"), tr("Designation"));
+			addLine(QStringLiteral("plant"), tr("Plant"));
 			addLine(QStringLiteral("location"), tr("Location"));
+			addLine(QStringLiteral("higher_plant"), tr("Higher plant"));
+			addLine(QStringLiteral("higher_location"), tr("Higher location"));
+			addLine(QStringLiteral("comment"), tr("Comment"));
 			break;
 		case Kind::Device:
 			setWindowTitle(tr("PLC device"));
 			addLine(QStringLiteral("kind"), tr("Kind"));
 			addLine(QStringLiteral("name"), tr("Name"));
+			addLine(QStringLiteral("label"), tr("Label (BMK)"));
 			addLine(QStringLiteral("manufacturer"), tr("Manufacturer"));
 			addLine(QStringLiteral("type"), tr("Type"));
 			addLine(QStringLiteral("order_number"), tr("Order number"));
@@ -83,6 +86,7 @@ PlcEditorDialog::PlcEditorDialog(Kind kind, QWidget *parent) :
 		case Kind::Module:
 			setWindowTitle(tr("PLC module"));
 			addLine(QStringLiteral("name"), tr("Name"));
+			addLine(QStringLiteral("label"), tr("Label (BMK)"));
 			addLine(QStringLiteral("position"), tr("Position"));
 			addLine(QStringLiteral("manufacturer"), tr("Manufacturer"));
 			addLine(QStringLiteral("type"), tr("Type"));
@@ -168,9 +172,11 @@ void PlcEditorDialog::setStation(const PlcStation &station)
 {
 	m_station = station;
 	setText(QStringLiteral("name"), station.name);
-	setText(QStringLiteral("comment"), station.comment);
-	setText(QStringLiteral("designation"), station.designation);
+	setText(QStringLiteral("plant"), station.plant);
 	setText(QStringLiteral("location"), station.location);
+	setText(QStringLiteral("higher_plant"), station.higher_plant);
+	setText(QStringLiteral("higher_location"), station.higher_location);
+	setText(QStringLiteral("comment"), station.comment);
 }
 
 void PlcEditorDialog::setDevice(const PlcDevice &device)
@@ -178,6 +184,7 @@ void PlcEditorDialog::setDevice(const PlcDevice &device)
 	m_device = device;
 	setText(QStringLiteral("kind"), device.kind);
 	setText(QStringLiteral("name"), device.name);
+	setText(QStringLiteral("label"), device.label);
 	setText(QStringLiteral("manufacturer"), device.manufacturer);
 	setText(QStringLiteral("type"), device.type);
 	setText(QStringLiteral("order_number"), device.order_number);
@@ -188,6 +195,7 @@ void PlcEditorDialog::setModule(const PlcModule &module)
 {
 	m_module = module;
 	setText(QStringLiteral("name"), module.name);
+	setText(QStringLiteral("label"), module.label);
 	setText(QStringLiteral("position"), module.position);
 	setText(QStringLiteral("manufacturer"), module.manufacturer);
 	setText(QStringLiteral("type"), module.type);
@@ -228,9 +236,11 @@ PlcStation PlcEditorDialog::station() const
 {
 	PlcStation station = m_station;
 	station.name = text(QStringLiteral("name"));
-	station.comment = text(QStringLiteral("comment"));
-	station.designation = text(QStringLiteral("designation"));
+	station.plant = text(QStringLiteral("plant"));
 	station.location = text(QStringLiteral("location"));
+	station.higher_plant = text(QStringLiteral("higher_plant"));
+	station.higher_location = text(QStringLiteral("higher_location"));
+	station.comment = text(QStringLiteral("comment"));
 	return station;
 }
 
@@ -239,6 +249,7 @@ PlcDevice PlcEditorDialog::device() const
 	PlcDevice device = m_device;
 	device.kind = text(QStringLiteral("kind"));
 	device.name = text(QStringLiteral("name"));
+	device.label = text(QStringLiteral("label"));
 	device.manufacturer = text(QStringLiteral("manufacturer"));
 	device.type = text(QStringLiteral("type"));
 	device.order_number = text(QStringLiteral("order_number"));
@@ -250,6 +261,7 @@ PlcModule PlcEditorDialog::module() const
 {
 	PlcModule module = m_module;
 	module.name = text(QStringLiteral("name"));
+	module.label = text(QStringLiteral("label"));
 	module.position = text(QStringLiteral("position"));
 	module.manufacturer = text(QStringLiteral("manufacturer"));
 	module.type = text(QStringLiteral("type"));

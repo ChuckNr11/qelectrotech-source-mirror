@@ -18,6 +18,9 @@
 */
 #include "PlcNavigatorModel.h"
 
+#include <QCoreApplication>
+#include <QSettings>
+
 namespace {
 
 bool equalsIgnoreCase(const QString &value, const QString &expected)
@@ -56,6 +59,9 @@ PlcNavigatorQuery::PlcNavigatorQuery(const PlcManager &manager)
 	struct RawChannel {
 		QUuid station_uuid, device_uuid, module_uuid;
 		QString station_name, device_name, module_name, module_position;
+		QString station_plant, station_location;
+		QString station_higher_plant, station_higher_location;
+		QString device_label, module_label;
 		const PlcChannel *channel;
 		QString search_text;
 	};
@@ -71,23 +77,28 @@ PlcNavigatorQuery::PlcNavigatorQuery(const PlcManager &manager)
 					m_model_uuids.insert(channel.uuid);
 					const QString search_text = [&]() {
 						QStringList fields{
-							station.name, station.comment, station.designation,
-							station.location, device.kind, device.name,
-							device.manufacturer, device.type, device.order_number,
-							device.comment, module.name, module.position,
-							module.manufacturer, module.type, module.order_number,
-							module.comment, module.catalog_name,
-							channel.tag, channel.address, channel.io_type,
-							channel.signal_kind, channel.data_type,
-							channel.function_text, channel.comment, channel.unit,
-							channel.status, QString::number(channel.number),
-							channel.scale_min, channel.scale_max,
-							channel.scale_offset, channel.scale_factor};
+							station.name, station.comment, station.plant,
+							station.location, station.higher_plant,
+							station.higher_location, device.kind, device.name,
+							device.label, device.manufacturer, device.type,
+							device.order_number, device.comment, module.name,
+							module.label, module.position, module.manufacturer,
+							module.type, module.order_number, module.comment,
+							module.catalog_name, channel.tag, channel.address,
+							channel.io_type, channel.signal_kind,
+							channel.data_type, channel.function_text,
+							channel.comment, channel.unit, channel.status,
+							QString::number(channel.number), channel.scale_min,
+							channel.scale_max, channel.scale_offset,
+							channel.scale_factor};
 						return fields.join(QLatin1Char('\n'));
 					}();
-					raw_channels.append({station.uuid, device.uuid, module.uuid,
-										 station.name, device.name, module.name,
-										 module.position, &channel, search_text});
+					raw_channels.append({
+						station.uuid, device.uuid, module.uuid, station.name,
+						device.name, module.name, module.position, station.plant,
+						station.location, station.higher_plant,
+						station.higher_location, device.label, module.label,
+						&channel, search_text});
 					const QString address = channel.address.trimmed();
 					if (!address.isEmpty())
 						++address_counts[address];
@@ -109,6 +120,12 @@ PlcNavigatorQuery::PlcNavigatorQuery(const PlcManager &manager)
 		info.device_name = raw.device_name;
 		info.module_name = raw.module_name;
 		info.module_position = raw.module_position;
+		info.station_plant = raw.station_plant;
+		info.station_location = raw.station_location;
+		info.station_higher_plant = raw.station_higher_plant;
+		info.station_higher_location = raw.station_higher_location;
+		info.device_label = raw.device_label;
+		info.module_label = raw.module_label;
 		info.channel = *raw.channel;
 		info.search_text = raw.search_text;
 
@@ -179,4 +196,280 @@ QSet<PlcNavigatorIssueKind> PlcNavigatorQuery::issuesForChannel(
 		const QUuid &channel_uuid) const
 {
 	return m_channel_issues.value(channel_uuid);
+}
+
+namespace {
+
+QString nodeKey(PlcTreeNodeKind kind)
+{
+	switch (kind) {
+		case PlcTreeNodeKind::Station:
+			return QStringLiteral("station");
+		case PlcTreeNodeKind::Device:
+			return QStringLiteral("device");
+		case PlcTreeNodeKind::Module:
+			return QStringLiteral("module");
+		case PlcTreeNodeKind::Channel:
+			return QStringLiteral("channel");
+	}
+	return QString();
+}
+
+bool isValidField(PlcTreeNodeKind kind, PlcTreeField field)
+{
+	return PlcTreeColumnConfig::availableFields(kind).contains(field);
+}
+
+} // namespace
+
+PlcTreeColumnConfig PlcTreeColumnConfig::defaults()
+{
+	PlcTreeColumnConfig config;
+	config.structure[int(PlcTreeNodeKind::Station)] = {PlcTreeField::Name};
+	config.details[int(PlcTreeNodeKind::Station)] = {
+		PlcTreeField::Plant, PlcTreeField::Location};
+	config.structure[int(PlcTreeNodeKind::Device)] = {PlcTreeField::Label};
+	config.details[int(PlcTreeNodeKind::Device)] = {
+		PlcTreeField::Name, PlcTreeField::Type, PlcTreeField::OrderNumber};
+	config.structure[int(PlcTreeNodeKind::Module)] = {PlcTreeField::Name};
+	config.details[int(PlcTreeNodeKind::Module)] = {
+		PlcTreeField::Position, PlcTreeField::Type, PlcTreeField::OrderNumber};
+	config.structure[int(PlcTreeNodeKind::Channel)] = {PlcTreeField::Address};
+	config.details[int(PlcTreeNodeKind::Channel)] = {
+		PlcTreeField::Tag, PlcTreeField::Function};
+	return config;
+}
+
+PlcTreeColumnConfig PlcTreeColumnConfig::load()
+{
+	PlcTreeColumnConfig config = defaults();
+	QSettings settings;
+	for (const PlcTreeNodeKind kind : {
+			 PlcTreeNodeKind::Station, PlcTreeNodeKind::Device,
+			 PlcTreeNodeKind::Module, PlcTreeNodeKind::Channel}) {
+		const QString base = QStringLiteral("plc_navigator/tree_columns/%1/")
+				.arg(nodeKey(kind));
+		for (const bool is_details : {false, true}) {
+			const QString key = base
+					+ (is_details ? QStringLiteral("details")
+								  : QStringLiteral("structure"));
+			if (!settings.contains(key)) continue;
+			QList<PlcTreeField> fields;
+			for (const QVariant &value : settings.value(key).toList()) {
+				const int raw = value.toInt();
+				if (raw < 0) continue;
+				const auto field = static_cast<PlcTreeField>(raw);
+				if (isValidField(kind, field))
+					fields.append(field);
+			}
+			config.fieldsRef(kind, is_details) = fields;
+		}
+	}
+	return config;
+}
+
+void PlcTreeColumnConfig::save() const
+{
+	QSettings settings;
+	for (const PlcTreeNodeKind kind : {
+			 PlcTreeNodeKind::Station, PlcTreeNodeKind::Device,
+			 PlcTreeNodeKind::Module, PlcTreeNodeKind::Channel}) {
+		const QString base = QStringLiteral("plc_navigator/tree_columns/%1/")
+				.arg(nodeKey(kind));
+		for (const bool is_details : {false, true}) {
+			QVariantList values;
+			for (const PlcTreeField field : fields(kind, is_details))
+				values << int(field);
+			settings.setValue(base
+							  + (is_details ? QStringLiteral("details")
+											: QStringLiteral("structure")),
+							  values);
+		}
+	}
+	settings.sync();
+}
+
+const QList<PlcTreeField> &PlcTreeColumnConfig::fields(
+		PlcTreeNodeKind kind, bool is_details) const
+{
+	return is_details ? details[int(kind)] : structure[int(kind)];
+}
+
+QList<PlcTreeField> &PlcTreeColumnConfig::fieldsRef(
+		PlcTreeNodeKind kind, bool is_details)
+{
+	return is_details ? details[int(kind)] : structure[int(kind)];
+}
+
+QList<PlcTreeField> PlcTreeColumnConfig::availableFields(PlcTreeNodeKind kind)
+{
+	switch (kind) {
+		case PlcTreeNodeKind::Station:
+			return {PlcTreeField::Name, PlcTreeField::Plant,
+					PlcTreeField::Location, PlcTreeField::HigherPlant,
+					PlcTreeField::HigherLocation, PlcTreeField::Comment};
+		case PlcTreeNodeKind::Device:
+			return {PlcTreeField::Name, PlcTreeField::Label,
+					PlcTreeField::ReferenceDesignation, PlcTreeField::Plant,
+					PlcTreeField::Location, PlcTreeField::Kind,
+					PlcTreeField::Manufacturer, PlcTreeField::Type,
+					PlcTreeField::OrderNumber, PlcTreeField::Comment};
+		case PlcTreeNodeKind::Module:
+			return {PlcTreeField::Name, PlcTreeField::Label,
+					PlcTreeField::ReferenceDesignation, PlcTreeField::Position,
+					PlcTreeField::Plant, PlcTreeField::Location,
+					PlcTreeField::Manufacturer, PlcTreeField::Type,
+					PlcTreeField::OrderNumber, PlcTreeField::Catalog,
+					PlcTreeField::Comment};
+		case PlcTreeNodeKind::Channel:
+			return {PlcTreeField::Address, PlcTreeField::Tag,
+					PlcTreeField::Function, PlcTreeField::Direction,
+					PlcTreeField::SignalKind, PlcTreeField::DataType,
+					PlcTreeField::Number, PlcTreeField::Module,
+					PlcTreeField::Device, PlcTreeField::Station,
+					PlcTreeField::Comment, PlcTreeField::Status};
+	}
+	return {};
+}
+
+QString PlcTreeColumnConfig::fieldLabel(PlcTreeField field)
+{
+	const auto tr = [](const char *text) {
+		return QCoreApplication::translate("PlcTreeColumns", text);
+	};
+	switch (field) {
+		case PlcTreeField::Name: return tr("Name");
+		case PlcTreeField::Label: return tr("Label (BMK)");
+		case PlcTreeField::Plant: return tr("Plant");
+		case PlcTreeField::Location: return tr("Location");
+		case PlcTreeField::HigherPlant: return tr("Higher plant");
+		case PlcTreeField::HigherLocation: return tr("Higher location");
+		case PlcTreeField::ReferenceDesignation:
+			return tr("Reference designation");
+		case PlcTreeField::Kind: return tr("Kind");
+		case PlcTreeField::Manufacturer: return tr("Manufacturer");
+		case PlcTreeField::Type: return tr("Type");
+		case PlcTreeField::OrderNumber: return tr("Order number");
+		case PlcTreeField::Position: return tr("Position");
+		case PlcTreeField::Catalog: return tr("Catalog");
+		case PlcTreeField::Comment: return tr("Comment");
+		case PlcTreeField::Address: return tr("Address");
+		case PlcTreeField::Tag: return tr("Tag");
+		case PlcTreeField::Function: return tr("Function");
+		case PlcTreeField::Direction: return tr("Direction");
+		case PlcTreeField::SignalKind: return tr("Signal");
+		case PlcTreeField::DataType: return tr("Data type");
+		case PlcTreeField::Number: return tr("Number");
+		case PlcTreeField::Module: return tr("Module");
+		case PlcTreeField::Device: return tr("Device");
+		case PlcTreeField::Station: return tr("Station");
+		case PlcTreeField::Status: return tr("Status");
+	}
+	return QString();
+}
+
+QString PlcTreeColumnConfig::fieldValue(
+		PlcTreeNodeKind kind, PlcTreeField field,
+		const PlcTreeFieldContext &context)
+{
+	const PlcStation *station = context.station;
+	const PlcDevice *device = context.device;
+	const PlcModule *module = context.module;
+	const PlcNavigatorChannelInfo *channel_info = context.channel;
+	switch (kind) {
+		case PlcTreeNodeKind::Station:
+			if (!station) return QString();
+			switch (field) {
+				case PlcTreeField::Name: return station->name;
+				case PlcTreeField::Plant: return station->plant;
+				case PlcTreeField::Location: return station->location;
+				case PlcTreeField::HigherPlant: return station->higher_plant;
+				case PlcTreeField::HigherLocation: return station->higher_location;
+				case PlcTreeField::Comment: return station->comment;
+				default: return QString();
+			}
+		case PlcTreeNodeKind::Device:
+			if (!device) return QString();
+			switch (field) {
+				case PlcTreeField::Name: return device->name;
+				case PlcTreeField::Label: return device->effectiveLabel();
+				case PlcTreeField::ReferenceDesignation:
+					return station ? device->referenceDesignation(*station)
+								   : device->effectiveLabel();
+				case PlcTreeField::Plant: return station ? station->plant : QString();
+				case PlcTreeField::Location:
+					return station ? station->location : QString();
+				case PlcTreeField::Kind: return device->kind;
+				case PlcTreeField::Manufacturer: return device->manufacturer;
+				case PlcTreeField::Type: return device->type;
+				case PlcTreeField::OrderNumber: return device->order_number;
+				case PlcTreeField::Comment: return device->comment;
+				default: return QString();
+			}
+		case PlcTreeNodeKind::Module:
+			if (!module) return QString();
+			switch (field) {
+				case PlcTreeField::Name: return module->name;
+				case PlcTreeField::Label: return module->label;
+				case PlcTreeField::ReferenceDesignation:
+					return station ? module->referenceDesignation(*station)
+								   : module->label;
+				case PlcTreeField::Position: return module->position;
+				case PlcTreeField::Plant: return station ? station->plant : QString();
+				case PlcTreeField::Location:
+					return station ? station->location : QString();
+				case PlcTreeField::Manufacturer: return module->manufacturer;
+				case PlcTreeField::Type: return module->type;
+				case PlcTreeField::OrderNumber: return module->order_number;
+				case PlcTreeField::Catalog: return module->catalog_name;
+				case PlcTreeField::Comment: return module->comment;
+				default: return QString();
+			}
+		case PlcTreeNodeKind::Channel:
+			if (!channel_info) return QString();
+			switch (field) {
+				case PlcTreeField::Address: return channel_info->channel.address;
+				case PlcTreeField::Tag: return channel_info->channel.tag;
+				case PlcTreeField::Function:
+					return channel_info->channel.function_text;
+				case PlcTreeField::Direction: return channel_info->channel.io_type;
+				case PlcTreeField::SignalKind:
+					return channel_info->channel.signal_kind;
+				case PlcTreeField::DataType: return channel_info->channel.data_type;
+				case PlcTreeField::Number:
+					return QString::number(channel_info->channel.number);
+				case PlcTreeField::Module: return channel_info->module_name;
+				case PlcTreeField::Device: return channel_info->device_name;
+				case PlcTreeField::Station: return channel_info->station_name;
+				case PlcTreeField::Comment: return channel_info->channel.comment;
+				case PlcTreeField::Status: return channel_info->channel.status;
+				default: return QString();
+			}
+	}
+	return QString();
+}
+
+QList<int> PlcTreeColumnConfig::fitWidths(const QList<int> &preferred,
+										   int available)
+{
+	if (preferred.size() != 3)
+		return preferred;
+	const int minima[3] = {120, 120, 60};
+	QList<int> widths;
+	widths.reserve(3);
+	for (int i = 0 ; i < 3 ; ++i)
+		widths.append(qMax(preferred.at(i), minima[i]));
+	int total = widths.at(0) + widths.at(1) + widths.at(2);
+	if (available <= 0 || available >= total)
+		return widths;
+	int deficit = total - available;
+	for (const int index : {2, 1, 0}) {
+		const int capacity = widths.at(index) - minima[index];
+		if (capacity <= 0) continue;
+		const int take = qMin(deficit, capacity);
+		widths[index] -= take;
+		deficit -= take;
+		if (deficit <= 0) break;
+	}
+	return widths;
 }

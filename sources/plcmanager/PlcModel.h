@@ -28,6 +28,8 @@
 
 #include <optional>
 
+struct PlcStation;
+
 /**
 	One channel of a PLC module. Its address is kept as the raw text and,
 	optionally, as the parsed bit offset and length; fields the schema
@@ -71,6 +73,7 @@ struct PlcModule
 	QString type;
 	QString order_number;
 	QString comment;
+	QString label;
 	QUuid catalog_uuid;
 	QUuid catalog_module_uuid;
 	std::optional<int> catalog_version;
@@ -81,6 +84,7 @@ struct PlcModule
 
 	bool isNull() const {return uuid.isNull();}
 	PlcModule copied() const;
+	QString referenceDesignation(const PlcStation &station) const;
 	bool operator==(const PlcModule &other) const;
 	bool operator!=(const PlcModule &other) const {return !(*this == other);}
 };
@@ -97,12 +101,15 @@ struct PlcDevice
 	QUuid address_owner_uuid;
 	QUuid parent_uuid;
 	QString comment;
+	QString label;
 	QList<PlcModule> modules;
 	QMap<QString, QString> unknown_attributes;
 	QStringList unknown_children;
 
 	bool isNull() const {return uuid.isNull();}
 	PlcDevice copied() const;
+	QString effectiveLabel() const;
+	QString referenceDesignation(const PlcStation &station) const;
 	bool operator==(const PlcDevice &other) const;
 	bool operator!=(const PlcDevice &other) const {return !(*this == other);}
 };
@@ -113,14 +120,19 @@ struct PlcStation
 	QUuid uuid;
 	QString name;
 	QString comment;
-	QString designation;
+	QString plant;
 	QString location;
+	QString higher_plant;
+	QString higher_location;
 	QList<PlcDevice> devices;
 	QMap<QString, QString> unknown_attributes;
 	QStringList unknown_children;
 
 	bool isNull() const {return uuid.isNull();}
 	PlcStation copied() const;
+	QString plantPart() const;
+	QString locationPart() const;
+	QString referenceDesignation(const QString &label) const;
 	bool operator==(const PlcStation &other) const;
 	bool operator!=(const PlcStation &other) const {return !(*this == other);}
 };

@@ -25,8 +25,10 @@
 #include "qetproject.h"
 
 #include <QCoreApplication>
+#include <QHeaderView>
 #include <QLabel>
 #include <QMenu>
+#include <QSettings>
 #include <QSignalSpy>
 #include <QTableWidget>
 #include <QTemporaryDir>
@@ -89,6 +91,9 @@ private slots:
 	void initTestCase()
 	{
 		QETProject::setBackupEnabled(false);
+		QSettings settings;
+		settings.remove(QStringLiteral("plc_navigator"));
+		settings.sync();
 	}
 
 	void queryFiltersSearchAndIssues()
@@ -252,7 +257,9 @@ private slots:
 					QStringLiteral("Tag:</td><td><b>")));
 		QTreeWidgetItem *escaped_channel_item =
 				tree->topLevelItem(0)->child(0)->child(0)->child(0);
-		QCOMPARE(escaped_channel_item->text(0), QStringLiteral("<b>x&y"));
+		QCOMPARE(escaped_channel_item->text(0), QStringLiteral("Channel 0"));
+		QCOMPARE(escaped_channel_item->text(1),
+				 QStringLiteral("<b>x&y / Start-Taster"));
 		QVERIFY(hasTooltipRow(escaped_channel_item->toolTip(0), QStringLiteral("Tag"),
 							  QStringLiteral("&lt;b&gt;x&amp;y")));
 	}
@@ -332,11 +339,9 @@ private slots:
 		QTreeWidgetItem *first_channel_item = module_item->child(0);
 		QCOMPARE(first_channel_item->data(0, PlcNavigatorDockWidget::NodeTypeRole).toInt(),
 				 int(PlcNavigatorDockWidget::ChannelNode));
-		QCOMPARE(first_channel_item->text(0), QStringLiteral("Start_PB"));
-		QVERIFY(first_channel_item->text(1).contains(QStringLiteral("%I0.0")));
-		QVERIFY(first_channel_item->text(1).contains(QStringLiteral("input")));
-		QVERIFY(first_channel_item->text(1).contains(QStringLiteral("digital")));
-		QVERIFY(first_channel_item->text(1).contains(QStringLiteral("bool")));
+		QCOMPARE(first_channel_item->text(0), QStringLiteral("%I0.0"));
+		QCOMPARE(first_channel_item->text(1),
+				 QStringLiteral("Start_PB / Start-Taster"));
 
 		QCOMPARE(table->rowCount(), 24);
 		QTableWidgetItem *first_channel = table->item(0, 0);
@@ -380,12 +385,12 @@ private slots:
 		QCOMPARE(tree->topLevelItem(0)->child(0)->childCount(), 2);
 		QCOMPARE(tree->topLevelItem(0)->child(0)->child(0)->childCount(), 1);
 		QCOMPARE(tree->topLevelItem(0)->child(0)->child(0)->child(0)->text(0),
-				 QStringLiteral("Tank_1_High"));
+				 QStringLiteral("%I0.4"));
 		QCOMPARE(tree->topLevelItem(0)->child(0)->child(1)->childCount(), 2);
 		QCOMPARE(tree->topLevelItem(0)->child(0)->child(1)->child(0)->text(0),
-				 QStringLiteral("Tank_1_Level"));
+				 QStringLiteral("%IW64"));
 		QCOMPARE(tree->topLevelItem(0)->child(0)->child(1)->child(1)->text(0),
-				 QStringLiteral("Tank_1_Temperature"));
+				 QStringLiteral("%IW68"));
 		QVERIFY(dock.statusText().contains(QStringLiteral("shown: 3")));
 
 		dock.setSearchText(QString());
@@ -413,7 +418,7 @@ private slots:
 		const QUuid channel_uuid = cpu_di.channels.first().uuid;
 		QVERIFY(dock.selectModelObject(channel_uuid, false));
 		QCOMPARE(dock.selectedModelUuid(), channel_uuid);
-		QCOMPARE(tree->currentItem()->text(0), QStringLiteral("Start_PB"));
+		QCOMPARE(tree->currentItem()->text(0), QStringLiteral("%I0.0"));
 		QCOMPARE(tree->currentItem()->data(0, PlcNavigatorDockWidget::NodeTypeRole).toInt(),
 				 int(PlcNavigatorDockWidget::ChannelNode));
 		QCOMPARE(table->rowCount(), 6);
@@ -539,6 +544,254 @@ private slots:
 		QVERIFY(!table->selectedItems().isEmpty());
 		QCOMPARE(table->selectedItems().first()->row(), 0);
 		QTRY_VERIFY(table->height() > 0);
+	}
+
+	void treeColumnConfigurableAndPersisted()
+	{
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		PlcManager manager = project.plcManager();
+		PlcStation &station = manager.stations.first();
+		station.plant = QStringLiteral("=A1");
+		station.location = QStringLiteral("+L1");
+		station.devices.first().label = QStringLiteral("K1");
+		station.devices.first().modules.first().label = QStringLiteral("M1");
+		project.setPlcManager(manager);
+
+		PlcTreeColumnConfig config = PlcTreeColumnConfig::defaults();
+		QVERIFY((config.fields(PlcTreeNodeKind::Station, false)
+				 == QList<PlcTreeField>{PlcTreeField::Name}));
+		QVERIFY((config.fields(PlcTreeNodeKind::Station, true)
+				 == QList<PlcTreeField>{PlcTreeField::Plant, PlcTreeField::Location}));
+		QVERIFY((config.fields(PlcTreeNodeKind::Device, false)
+				 == QList<PlcTreeField>{PlcTreeField::Label}));
+		QVERIFY((config.fields(PlcTreeNodeKind::Device, true)
+				 == QList<PlcTreeField>{PlcTreeField::Name, PlcTreeField::Type,
+										PlcTreeField::OrderNumber}));
+		QVERIFY((config.fields(PlcTreeNodeKind::Module, false)
+				 == QList<PlcTreeField>{PlcTreeField::Name}));
+		QVERIFY((config.fields(PlcTreeNodeKind::Module, true)
+				 == QList<PlcTreeField>{PlcTreeField::Position, PlcTreeField::Type,
+										PlcTreeField::OrderNumber}));
+		QVERIFY((config.fields(PlcTreeNodeKind::Channel, false)
+				 == QList<PlcTreeField>{PlcTreeField::Address}));
+		QVERIFY((config.fields(PlcTreeNodeKind::Channel, true)
+				 == QList<PlcTreeField>{PlcTreeField::Tag, PlcTreeField::Function}));
+		config.fieldsRef(PlcTreeNodeKind::Station, true) =
+				{PlcTreeField::Plant, PlcTreeField::Location};
+		config.fieldsRef(PlcTreeNodeKind::Device, false) = {PlcTreeField::Label};
+		config.fieldsRef(PlcTreeNodeKind::Device, true) =
+				{PlcTreeField::Name, PlcTreeField::Type};
+		config.fieldsRef(PlcTreeNodeKind::Module, false) = {PlcTreeField::Name};
+		config.fieldsRef(PlcTreeNodeKind::Module, true) =
+				{PlcTreeField::Position, PlcTreeField::Type, PlcTreeField::Catalog};
+		config.fieldsRef(PlcTreeNodeKind::Channel, false) =
+				{PlcTreeField::Tag, PlcTreeField::Address};
+		config.fieldsRef(PlcTreeNodeKind::Channel, true) =
+				{PlcTreeField::Function, PlcTreeField::Number};
+
+		PlcNavigatorDockWidget dock;
+		dock.show();
+		dock.setProject(&project);
+		dock.reload();
+		dock.setTreeColumnConfig(config);
+		QTreeWidget *tree = dock.findChild<QTreeWidget *>(
+					QStringLiteral("plc_navigator_tree"));
+		QVERIFY(tree);
+		QTreeWidgetItem *station_item = tree->topLevelItem(0);
+		QVERIFY(station_item && station_item->childCount() == 2);
+		QCOMPARE(station_item->text(0), QStringLiteral("Station_1"));
+		QCOMPARE(station_item->text(1), QStringLiteral("=A1 / +L1"));
+		QTreeWidgetItem *device_item = station_item->child(0);
+		QCOMPARE(device_item->text(0), QStringLiteral("K1"));
+		QCOMPARE(device_item->text(1),
+				 QStringLiteral("-K1 / SIMATIC S7-1500 CPU 1516-3 PN/DP"));
+		QTreeWidgetItem *module_item = device_item->child(0);
+		QCOMPARE(module_item->text(0), QStringLiteral("DI 16x24VDC"));
+		QCOMPARE(module_item->text(1), QStringLiteral("1 / SM 521"));
+		QTreeWidgetItem *channel_item = module_item->child(0);
+		QCOMPARE(channel_item->text(0), QStringLiteral("Start_PB / %I0.0"));
+		QCOMPARE(channel_item->text(1), QStringLiteral("Start-Taster / 0"));
+
+		const PlcTreeColumnConfig loaded = PlcTreeColumnConfig::load();
+		QVERIFY(loaded.fields(PlcTreeNodeKind::Station, true)
+				== config.fields(PlcTreeNodeKind::Station, true));
+		QVERIFY(loaded.fields(PlcTreeNodeKind::Device, false)
+				== config.fields(PlcTreeNodeKind::Device, false));
+		QVERIFY(loaded.fields(PlcTreeNodeKind::Module, true)
+				== config.fields(PlcTreeNodeKind::Module, true));
+		QVERIFY(loaded.fields(PlcTreeNodeKind::Channel, false)
+				== config.fields(PlcTreeNodeKind::Channel, false));
+		QVERIFY(loaded.fields(PlcTreeNodeKind::Channel, true)
+				== config.fields(PlcTreeNodeKind::Channel, true));
+		PlcNavigatorDockWidget restored;
+		QVERIFY(restored.treeColumnConfig().fields(PlcTreeNodeKind::Channel, false)
+				== config.fields(PlcTreeNodeKind::Channel, false));
+		dock.setTreeColumnConfig(PlcTreeColumnConfig::defaults());
+		QSettings settings;
+		settings.remove(QStringLiteral("plc_navigator"));
+		settings.sync();
+	}
+
+	void treeColumnWidthsShrinkStatusThenDetailsAndPersist()
+	{
+		const QList<int> preferred{220, 300, 100};
+		QCOMPARE(PlcTreeColumnConfig::fitWidths(preferred, 800), preferred);
+		QCOMPARE(PlcTreeColumnConfig::fitWidths(preferred, 620), preferred);
+		QCOMPARE(PlcTreeColumnConfig::fitWidths(preferred, 500),
+				 QList<int>({220, 220, 60}));
+		QCOMPARE(PlcTreeColumnConfig::fitWidths(preferred, 400),
+				 QList<int>({220, 120, 60}));
+		QCOMPARE(PlcTreeColumnConfig::fitWidths(preferred, 300),
+				 QList<int>({120, 120, 60}));
+		QCOMPARE(PlcTreeColumnConfig::fitWidths(preferred, 200),
+				 QList<int>({120, 120, 60}));
+
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		QSettings settings;
+		settings.remove(QStringLiteral("plc_navigator/tree/column_widths"));
+		settings.sync();
+		PlcNavigatorDockWidget dock;
+		dock.show();
+		dock.setProject(&project);
+		dock.reload();
+		QTreeWidget *tree = dock.findChild<QTreeWidget *>(
+					QStringLiteral("plc_navigator_tree"));
+		QVERIFY(tree);
+		QHeaderView *header = tree->header();
+		QCOMPARE(header->stretchLastSection(), false);
+		for (int column = 0 ; column < 3 ; ++column)
+			QCOMPARE(header->sectionResizeMode(column), QHeaderView::Interactive);
+		header->resizeSection(0, 250);
+		header->resizeSection(1, 280);
+		header->resizeSection(2, 110);
+		QCOMPARE(dock.treeColumnWidths(), QList<int>({250, 280, 110}));
+		PlcNavigatorDockWidget restored;
+		QCOMPARE(restored.treeColumnWidths(), QList<int>({250, 280, 110}));
+		settings.remove(QStringLiteral("plc_navigator"));
+		settings.sync();
+	}
+
+	void bmkPlantLocationInTreeAndTooltips()
+	{
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		PlcManager manager = project.plcManager();
+		PlcStation &station = manager.stations.first();
+		station.plant = QStringLiteral("=A1");
+		station.location = QStringLiteral("+L1");
+		station.higher_plant = QStringLiteral("A0");
+		station.higher_location = QStringLiteral("S1");
+		station.devices.first().label = QStringLiteral("K1");
+		station.devices.first().modules.first().label = QStringLiteral("M1");
+		project.setPlcManager(manager);
+
+		PlcNavigatorDockWidget dock;
+		dock.show();
+		dock.setProject(&project);
+		dock.reload();
+		QTreeWidget *tree = dock.findChild<QTreeWidget *>(
+					QStringLiteral("plc_navigator_tree"));
+		QTableWidget *table = dock.findChild<QTableWidget *>(
+					QStringLiteral("plc_navigator_channels"));
+		QVERIFY(tree && table);
+		QTreeWidgetItem *station_item = tree->topLevelItem(0);
+		QTreeWidgetItem *device_item = station_item->child(0);
+		QTreeWidgetItem *module_item = device_item->child(0);
+		QTreeWidgetItem *channel_item = module_item->child(0);
+		QCOMPARE(station_item->text(0), QStringLiteral("Station_1"));
+		QCOMPARE(station_item->text(1), QStringLiteral("=A1 / +L1"));
+		QCOMPARE(device_item->text(0), QStringLiteral("K1"));
+		QCOMPARE(module_item->text(0), QStringLiteral("DI 16x24VDC"));
+		QCOMPARE(channel_item->text(0), QStringLiteral("%I0.0"));
+
+		const QString station_tip = station_item->toolTip(0);
+		QVERIFY(hasTooltipRow(station_tip, QStringLiteral("Plant"),
+							  QStringLiteral("=A1")));
+		QVERIFY(hasTooltipRow(station_tip, QStringLiteral("Location"),
+							  QStringLiteral("+L1")));
+		QVERIFY(hasTooltipRow(station_tip, QStringLiteral("Higher plant"),
+							  QStringLiteral("A0")));
+		QVERIFY(hasTooltipRow(station_tip, QStringLiteral("Higher location"),
+							  QStringLiteral("S1")));
+		const QString device_tip = device_item->toolTip(0);
+		QVERIFY(hasTooltipRow(device_tip, QStringLiteral("BMK"),
+							  QStringLiteral("K1")));
+		QVERIFY(hasTooltipRow(device_tip, QStringLiteral("Reference designation"),
+							  QStringLiteral("==A0=A1++S1+L1-K1")));
+		const QString module_tip = module_item->toolTip(0);
+		QVERIFY(hasTooltipRow(module_tip, QStringLiteral("BMK"),
+							  QStringLiteral("M1")));
+		QVERIFY(hasTooltipRow(module_tip, QStringLiteral("Reference designation"),
+							  QStringLiteral("==A0=A1++S1+L1-M1")));
+		const QString channel_tip = channel_item->toolTip(0);
+		QVERIFY(hasTooltipRow(channel_tip, QStringLiteral("BMK"),
+							  QStringLiteral("K1")));
+		QVERIFY(hasTooltipRow(channel_tip, QStringLiteral("Plant"),
+							  QStringLiteral("=A1")));
+		QVERIFY(hasTooltipRow(channel_tip, QStringLiteral("Location"),
+							  QStringLiteral("+L1")));
+		QVERIFY(hasTooltipRow(channel_tip, QStringLiteral("Reference designation"),
+							  QStringLiteral("==A0=A1++S1+L1-K1")));
+		QCOMPARE(table->item(0, 0)->toolTip(), channel_tip);
+		dock.setProject(nullptr);
+	}
+
+	void tableColumnsMovableAndPersisted()
+	{
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		QSettings settings;
+		settings.remove(QStringLiteral("plc_navigator/channel_table"));
+		settings.sync();
+		PlcNavigatorDockWidget dock;
+		dock.show();
+		dock.setProject(&project);
+		dock.reload();
+		QTableWidget *table = dock.findChild<QTableWidget *>(
+					QStringLiteral("plc_navigator_channels"));
+		QVERIFY(table);
+		QHeaderView *header = table->horizontalHeader();
+		QVERIFY(header->sectionsMovable());
+		QCOMPARE(header->stretchLastSection(), false);
+		for (int column = 0 ; column < 11 ; ++column)
+			QCOMPARE(header->sectionResizeMode(column), QHeaderView::Interactive);
+		header->moveSection(header->visualIndex(2), 0);
+		header->resizeSection(1, 222);
+		QCOMPARE(header->logicalIndex(0), 2);
+		QCOMPARE(header->logicalIndex(1), 0);
+
+		PlcNavigatorDockWidget restored;
+		restored.setProject(&project);
+		restored.reload();
+		QTableWidget *table2 = restored.findChild<QTableWidget *>(
+					QStringLiteral("plc_navigator_channels"));
+		QVERIFY(table2);
+		QHeaderView *header2 = table2->horizontalHeader();
+		QCOMPARE(header2->logicalIndex(0), 2);
+		QCOMPARE(header2->logicalIndex(1), 0);
+		QCOMPARE(header2->logicalIndex(2), 1);
+		QCOMPARE(header2->sectionSize(1), 222);
+		QCOMPARE(table2->item(0, 0)->text(), QStringLiteral("Start_PB"));
+
+		QVariantList bad_order;
+		bad_order << 0 << 1;
+		settings.setValue(QStringLiteral("plc_navigator/channel_table/column_order"),
+						  bad_order);
+		settings.setValue(QStringLiteral("plc_navigator/channel_table/column_widths"),
+						  QVariantList{-1, 0});
+		settings.sync();
+		PlcNavigatorDockWidget fallback;
+		QTableWidget *table3 = fallback.findChild<QTableWidget *>(
+					QStringLiteral("plc_navigator_channels"));
+		QVERIFY(table3);
+		for (int column = 0 ; column < 11 ; ++column) {
+			QCOMPARE(table3->horizontalHeader()->logicalIndex(column), column);
+			QVERIFY(table3->horizontalHeader()->sectionSize(column) > 0);
+		}
+		settings.remove(QStringLiteral("plc_navigator"));
+		settings.sync();
 	}
 
 	void editorHasDockInDisplayMenuOnly()

@@ -18,6 +18,7 @@
 */
 #include "PlcNavigatorDockWidget.h"
 #include "PlcEditorDialog.h"
+#include "PlcTreeColumnsDialog.h"
 #include "../PlcBoundElement.h"
 #include "../PlcCatalog.h"
 #include "../PlcEditService.h"
@@ -28,6 +29,7 @@
 
 #include <QAction>
 #include <QComboBox>
+#include <QEvent>
 #include <QGraphicsItem>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -36,6 +38,7 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
+#include <QSettings>
 #include <QStyle>
 #include <QTableWidget>
 #include <QTimer>
@@ -61,6 +64,7 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 	setObjectName(QStringLiteral("plc_navigator_dock"));
 	setWindowTitle(tr("PLC Navigator"));
 	setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
+	m_tree_columns = PlcTreeColumnConfig::load();
 
 	auto *contents = new QWidget(this);
 	auto *layout = new QVBoxLayout(contents);
@@ -114,6 +118,11 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 	m_table_toggle->setCheckable(true);
 	m_table_toggle->setChecked(true);
 	edit_layout->addWidget(m_table_toggle);
+	m_columns_button = new QToolButton(contents);
+	m_columns_button->setObjectName(QStringLiteral("plc_navigator_columns"));
+	m_columns_button->setText(tr("Columns..."));
+	m_columns_button->setToolTip(tr("Configure the tree columns"));
+	edit_layout->addWidget(m_columns_button);
 	edit_layout->addStretch(1);
 	layout->addLayout(edit_layout);
 
@@ -129,9 +138,18 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 	m_tree->setUniformRowHeights(true);
 	m_tree->setContextMenuPolicy(Qt::CustomContextMenu);
 	m_tree->header()->setStretchLastSection(false);
-	m_tree->header()->setSectionResizeMode(0, QHeaderView::Stretch);
-	m_tree->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
-	m_tree->header()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
+	m_tree->header()->setMinimumSectionSize(40);
+	for (int column = 0 ; column < m_tree->columnCount() ; ++column)
+		m_tree->header()->setSectionResizeMode(column, QHeaderView::Interactive);
+	m_tree->installEventFilter(this);
+	connect(m_tree->header(), &QHeaderView::sectionResized,
+			this, [this](int logical, int, int new_size) {
+		if (m_adjusting_tree_columns) return;
+		if (logical >= 0 && logical < m_tree_column_widths.size()) {
+			m_tree_column_widths[logical] = new_size;
+			saveTreeColumnWidths();
+		}
+	});
 
 	m_table = new QTableWidget(m_splitter);
 	m_table->setObjectName(QStringLiteral("plc_navigator_channels"));
@@ -145,7 +163,19 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 	m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
 	m_table->setContextMenuPolicy(Qt::CustomContextMenu);
 	m_table->verticalHeader()->setVisible(false);
-	m_table->horizontalHeader()->setStretchLastSection(true);
+	m_table->horizontalHeader()->setStretchLastSection(false);
+	m_table->horizontalHeader()->setSectionsMovable(true);
+	for (int column = 0 ; column < m_table->columnCount() ; ++column)
+		m_table->horizontalHeader()->setSectionResizeMode(column, QHeaderView::Interactive);
+	restoreTableColumnState();
+	connect(m_table->horizontalHeader(), &QHeaderView::sectionMoved,
+			this, [this](int, int, int) {
+		if (!m_restoring_table_columns) saveTableColumnState();
+	});
+	connect(m_table->horizontalHeader(), &QHeaderView::sectionResized,
+			this, [this](int, int, int) {
+		if (!m_restoring_table_columns) saveTableColumnState();
+	});
 
 	m_splitter->addWidget(m_tree);
 	m_splitter->addWidget(m_table);
@@ -190,7 +220,10 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 			this, &PlcNavigatorDockWidget::deleteSelected);
 	connect(m_table_toggle, &QToolButton::toggled,
 			this, &PlcNavigatorDockWidget::onTableVisibilityToggled);
+	connect(m_columns_button, &QToolButton::clicked,
+			this, &PlcNavigatorDockWidget::configureTreeColumns);
 
+	restoreTreeColumnWidths();
 	updateStatus();
 	updateActionState();
 }
@@ -235,6 +268,149 @@ void PlcNavigatorDockWidget::showEvent(QShowEvent *event)
 		m_dirty = false;
 		reload();
 	}
+	resizeTreeColumns();
+}
+
+bool PlcNavigatorDockWidget::eventFilter(QObject *watched, QEvent *event)
+{
+	if (watched == m_tree && event->type() == QEvent::Resize)
+		resizeTreeColumns();
+	return QDockWidget::eventFilter(watched, event);
+}
+
+void PlcNavigatorDockWidget::setTreeColumnConfig(const PlcTreeColumnConfig &config)
+{
+	m_tree_columns = config;
+	m_tree_columns.save();
+	applyFilter();
+	updateActionState();
+}
+
+void PlcNavigatorDockWidget::configureTreeColumns()
+{
+	PlcTreeColumnsDialog dialog(m_tree_columns, this);
+	if (dialog.exec() == QDialog::Accepted)
+		setTreeColumnConfig(dialog.config());
+}
+
+void PlcNavigatorDockWidget::restoreTreeColumnWidths()
+{
+	QSettings settings;
+	const QVariantList values = settings.value(
+				QStringLiteral("plc_navigator/tree/column_widths")).toList();
+	QList<int> widths;
+	if (values.size() == 3) {
+		for (const QVariant &value : values)
+			widths << value.toInt();
+	}
+	if (widths.size() != 3 || widths.at(0) <= 0 || widths.at(1) <= 0
+			|| widths.at(2) <= 0)
+		widths = {220, 300, 100};
+	m_tree_column_widths = widths;
+}
+
+void PlcNavigatorDockWidget::saveTreeColumnWidths()
+{
+	if (m_tree_column_widths.size() != 3) return;
+	QVariantList values;
+	for (const int width : std::as_const(m_tree_column_widths))
+		values << width;
+	QSettings settings;
+	settings.setValue(QStringLiteral("plc_navigator/tree/column_widths"), values);
+	settings.sync();
+}
+
+void PlcNavigatorDockWidget::resizeTreeColumns()
+{
+	if (!m_tree || !m_tree->isVisible()) return;
+	const int available = m_tree->viewport()->width();
+	if (available <= 0) return;
+	const QList<int> widths =
+			PlcTreeColumnConfig::fitWidths(m_tree_column_widths, available);
+	if (widths.size() != 3) return;
+	const bool previous = m_adjusting_tree_columns;
+	m_adjusting_tree_columns = true;
+	QHeaderView *header = m_tree->header();
+	for (int column = 0 ; column < 3 ; ++column)
+		header->resizeSection(column, widths.at(column));
+	m_adjusting_tree_columns = previous;
+}
+
+void PlcNavigatorDockWidget::restoreTableColumnState()
+{
+	if (!m_table || !m_table->horizontalHeader()) return;
+	const int count = m_table->columnCount();
+	QHeaderView *header = m_table->horizontalHeader();
+	QSettings settings;
+	const QVariantList saved_order = settings.value(
+				QStringLiteral("plc_navigator/channel_table/column_order")).toList();
+	const QList<int> defaults{80, 85, 75, 70, 75, 130, 110, 110, 85, 95, 110};
+	QList<int> order;
+	QSet<int> seen;
+	if (saved_order.size() == count) {
+		for (const QVariant &value : saved_order) {
+			const int index = value.toInt();
+			if (index < 0 || index >= count || seen.contains(index)) {
+				order.clear();
+				break;
+			}
+			seen.insert(index);
+			order << index;
+		}
+	}
+	if (order.size() != count) {
+		order.clear();
+		for (int i = 0 ; i < count ; ++i)
+			order << i;
+	}
+	const QVariantList saved_widths = settings.value(
+				QStringLiteral("plc_navigator/channel_table/column_widths")).toList();
+	QList<int> widths;
+	if (saved_widths.size() == count) {
+		for (const QVariant &value : saved_widths) {
+			const int width = value.toInt();
+			if (width <= 0) {
+				widths.clear();
+				break;
+			}
+			widths << width;
+		}
+	}
+	if (widths.size() != count) {
+		widths.clear();
+		for (int i = 0 ; i < count ; ++i)
+			widths << defaults.value(i, 100);
+	}
+
+	const bool previous = m_restoring_table_columns;
+	m_restoring_table_columns = true;
+	for (int visual = 0 ; visual < count ; ++visual) {
+		const int wanted = order.at(visual);
+		const int current = header->visualIndex(wanted);
+		if (current != visual)
+			header->moveSection(current, visual);
+	}
+	for (int logical = 0 ; logical < count ; ++logical)
+		header->resizeSection(logical, widths.at(logical));
+	m_restoring_table_columns = previous;
+}
+
+void PlcNavigatorDockWidget::saveTableColumnState()
+{
+	if (!m_table || !m_table->horizontalHeader()) return;
+	if (m_restoring_table_columns) return;
+	const int count = m_table->columnCount();
+	QHeaderView *header = m_table->horizontalHeader();
+	QVariantList order;
+	QVariantList widths;
+	for (int visual = 0 ; visual < count ; ++visual)
+		order << header->logicalIndex(visual);
+	for (int logical = 0 ; logical < count ; ++logical)
+		widths << header->sectionSize(logical);
+	QSettings settings;
+	settings.setValue(QStringLiteral("plc_navigator/channel_table/column_order"), order);
+	settings.setValue(QStringLiteral("plc_navigator/channel_table/column_widths"), widths);
+	settings.sync();
 }
 
 void PlcNavigatorDockWidget::connectProject(QETProject *project)
@@ -363,13 +539,13 @@ void PlcNavigatorDockWidget::rebuildTree(
 		if (filtering && !visible_stations.contains(station.uuid))
 			continue;
 		auto *station_item = new QTreeWidgetItem(m_tree);
-		station_item->setText(0, displayName(station.name, tr("(unnamed station)")));
-		QStringList station_details;
-		if (!station.designation.isEmpty())
-			station_details << station.designation;
-		if (!station.location.isEmpty())
-			station_details << station.location;
-		station_item->setText(1, station_details.join(QStringLiteral(" / ")));
+		PlcTreeFieldContext station_context;
+		station_context.station = &station;
+		station_item->setText(0, formatTreeColumn(
+								  PlcTreeNodeKind::Station, false, station_context,
+								  tr("(unnamed station)")));
+		station_item->setText(1, formatTreeColumn(
+								  PlcTreeNodeKind::Station, true, station_context));
 		station_item->setData(0, NodeTypeRole, StationNode);
 		station_item->setData(0, ObjectUuidRole, station.uuid.toString());
 		set_warning(station_item, station_warnings.value(station.uuid));
@@ -383,18 +559,19 @@ void PlcNavigatorDockWidget::rebuildTree(
 			if (filtering && !visible_devices.contains(device.uuid))
 				continue;
 			auto *device_item = new QTreeWidgetItem(station_item);
-			device_item->setText(0, displayName(device.name, tr("(unnamed device)")));
-			QStringList device_details;
-			if (!device.kind.isEmpty())
-				device_details << device.kind;
-			if (!device.type.isEmpty())
-				device_details << device.type;
-			device_item->setText(1, device_details.join(QStringLiteral(" / ")));
+			PlcTreeFieldContext device_context;
+			device_context.station = &station;
+			device_context.device = &device;
+			device_item->setText(0, formatTreeColumn(
+									 PlcTreeNodeKind::Device, false, device_context,
+									 tr("(unnamed device)")));
+			device_item->setText(1, formatTreeColumn(
+									 PlcTreeNodeKind::Device, true, device_context));
 			device_item->setData(0, NodeTypeRole, DeviceNode);
 			device_item->setData(0, ObjectUuidRole, device.uuid.toString());
 			set_warning(device_item, device_warnings.value(device.uuid));
 			const QString device_tip = deviceTooltip(
-						device, device_warnings.value(device.uuid));
+						station, device, device_warnings.value(device.uuid));
 			for (int column = 0 ; column < 3 ; ++column)
 				device_item->setToolTip(column, device_tip);
 			m_items.insert(device.uuid, device_item);
@@ -403,42 +580,39 @@ void PlcNavigatorDockWidget::rebuildTree(
 				if (filtering && !visible_modules.contains(module.uuid))
 					continue;
 				auto *module_item = new QTreeWidgetItem(device_item);
-				module_item->setText(0, displayName(module.name, tr("(unnamed module)")));
-				QStringList module_details;
-				if (!module.position.isEmpty())
-					module_details << module.position;
-				if (!module.type.isEmpty())
-					module_details << module.type;
-				module_item->setText(1, module_details.join(QStringLiteral(" / ")));
+				PlcTreeFieldContext module_context;
+				module_context.station = &station;
+				module_context.device = &device;
+				module_context.module = &module;
+				module_item->setText(0, formatTreeColumn(
+										 PlcTreeNodeKind::Module, false, module_context,
+										 tr("(unnamed module)")));
+				module_item->setText(1, formatTreeColumn(
+										 PlcTreeNodeKind::Module, true, module_context));
 				module_item->setData(0, NodeTypeRole, ModuleNode);
 				module_item->setData(0, ObjectUuidRole, module.uuid.toString());
 				set_warning(module_item, module_warnings.value(module.uuid));
 				const QString module_tip = moduleTooltip(
-							module, module_warnings.value(module.uuid));
+							station, module, module_warnings.value(module.uuid));
 				for (int column = 0 ; column < 3 ; ++column)
 					module_item->setToolTip(column, module_tip);
 				m_items.insert(module.uuid, module_item);
 
 				const QList<PlcNavigatorChannelInfo> rows = module_rows.value(module.uuid);
 				for (const PlcNavigatorChannelInfo &row : rows) {
-					const PlcChannel &channel = row.channel;
 					auto *channel_item = new QTreeWidgetItem(module_item);
-					QString label = channel.tag.trimmed();
-					if (label.isEmpty())
-						label = channel.address.trimmed();
-					if (label.isEmpty())
-						label = tr("Channel %1").arg(channel.number);
-					channel_item->setText(0, label);
-					QStringList details;
-					if (!channel.address.isEmpty())
-						details << channel.address;
-					if (!channel.io_type.isEmpty())
-						details << channel.io_type;
-					if (!channel.signal_kind.isEmpty())
-						details << channel.signal_kind;
-					if (!channel.data_type.isEmpty())
-						details << channel.data_type;
-					channel_item->setText(1, details.join(QStringLiteral(" / ")));
+					PlcTreeFieldContext channel_context;
+					channel_context.station = &station;
+					channel_context.device = &device;
+					channel_context.module = &module;
+					channel_context.channel = &row;
+					channel_item->setText(0, formatTreeColumn(
+											  PlcTreeNodeKind::Channel, false,
+											  channel_context,
+											  tr("Channel %1").arg(row.channel.number)));
+					channel_item->setText(1, formatTreeColumn(
+											  PlcTreeNodeKind::Channel, true,
+											  channel_context));
 					channel_item->setData(0, NodeTypeRole, ChannelNode);
 					channel_item->setData(0, ObjectUuidRole, row.channel_uuid.toString());
 					set_warning(channel_item, row.issue_kinds.size());
@@ -603,15 +777,35 @@ QString PlcNavigatorDockWidget::tooltipTable(
 	return html;
 }
 
+QString PlcNavigatorDockWidget::formatTreeColumn(
+		PlcTreeNodeKind kind, bool details,
+		const PlcTreeFieldContext &context,
+		const QString &fallback) const
+{
+	QStringList values;
+	for (const PlcTreeField field : m_tree_columns.fields(kind, details)) {
+		const QString value = PlcTreeColumnConfig::fieldValue(kind, field, context);
+		if (value.trimmed().isEmpty())
+			continue;
+		values << value;
+	}
+	const QString text = values.join(QStringLiteral(" / "));
+	return text.isEmpty() ? fallback : text;
+}
+
 QString PlcNavigatorDockWidget::stationTooltip(const PlcStation &station,
 											   int warning_count) const
 {
 	QList<QPair<QString, QString>> rows;
 	rows << qMakePair(tr("Name"), displayName(station.name, tr("(unnamed station)")));
-	if (!station.designation.isEmpty())
-		rows << qMakePair(tr("Designation"), station.designation);
+	if (!station.plant.isEmpty())
+		rows << qMakePair(tr("Plant"), station.plant);
 	if (!station.location.isEmpty())
 		rows << qMakePair(tr("Location"), station.location);
+	if (!station.higher_plant.isEmpty())
+		rows << qMakePair(tr("Higher plant"), station.higher_plant);
+	if (!station.higher_location.isEmpty())
+		rows << qMakePair(tr("Higher location"), station.higher_location);
 	if (!station.comment.isEmpty())
 		rows << qMakePair(tr("Comment"), station.comment);
 	rows << qMakePair(tr("UUID"), station.uuid.toString());
@@ -620,13 +814,19 @@ QString PlcNavigatorDockWidget::stationTooltip(const PlcStation &station,
 	return tooltipTable(rows);
 }
 
-QString PlcNavigatorDockWidget::deviceTooltip(const PlcDevice &device,
+QString PlcNavigatorDockWidget::deviceTooltip(const PlcStation &station,
+											  const PlcDevice &device,
 											  int warning_count) const
 {
 	QList<QPair<QString, QString>> rows;
 	if (!device.kind.isEmpty())
 		rows << qMakePair(tr("Kind"), device.kind);
 	rows << qMakePair(tr("Name"), displayName(device.name, tr("(unnamed device)")));
+	rows << qMakePair(tr("BMK"),
+					  displayName(device.effectiveLabel(), tr("(unnamed device)")));
+	const QString reference = device.referenceDesignation(station);
+	if (!reference.isEmpty())
+		rows << qMakePair(tr("Reference designation"), reference);
 	if (!device.manufacturer.isEmpty())
 		rows << qMakePair(tr("Manufacturer"), device.manufacturer);
 	if (!device.type.isEmpty())
@@ -663,11 +863,18 @@ QString PlcNavigatorDockWidget::deviceTooltip(const PlcDevice &device,
 	return tooltipTable(rows);
 }
 
-QString PlcNavigatorDockWidget::moduleTooltip(const PlcModule &module,
+QString PlcNavigatorDockWidget::moduleTooltip(const PlcStation &station,
+											  const PlcModule &module,
 											  int warning_count) const
 {
 	QList<QPair<QString, QString>> rows;
 	rows << qMakePair(tr("Name"), displayName(module.name, tr("(unnamed module)")));
+	if (!module.label.trimmed().isEmpty()) {
+		rows << qMakePair(tr("BMK"), module.label);
+		const QString reference = module.referenceDesignation(station);
+		if (!reference.isEmpty())
+			rows << qMakePair(tr("Reference designation"), reference);
+	}
 	if (!module.position.isEmpty())
 		rows << qMakePair(tr("Position"), module.position);
 	if (!module.manufacturer.isEmpty())
@@ -740,6 +947,23 @@ QString PlcNavigatorDockWidget::channelTooltip(
 												tr("(unnamed device)")));
 	rows << qMakePair(tr("Station"), displayName(info.station_name,
 												 tr("(unnamed station)")));
+	const QString device_bmk = info.device_label.trimmed().isEmpty()
+			? info.device_name : info.device_label;
+	if (!device_bmk.trimmed().isEmpty()) {
+		rows << qMakePair(tr("BMK"), device_bmk);
+		PlcStation station;
+		station.plant = info.station_plant;
+		station.location = info.station_location;
+		station.higher_plant = info.station_higher_plant;
+		station.higher_location = info.station_higher_location;
+		const QString reference = station.referenceDesignation(device_bmk);
+		if (!reference.isEmpty())
+			rows << qMakePair(tr("Reference designation"), reference);
+	}
+	if (!info.station_plant.isEmpty())
+		rows << qMakePair(tr("Plant"), info.station_plant);
+	if (!info.station_location.isEmpty())
+		rows << qMakePair(tr("Location"), info.station_location);
 	rows << qMakePair(tr("UUID"), info.channel_uuid.toString());
 	if (!info.issue_kinds.isEmpty())
 		rows << qMakePair(tr("Warnings"), issueListText(info.issue_kinds));

@@ -33,6 +33,7 @@
 class Diagram;
 class Element;
 class QComboBox;
+class QEvent;
 class QLabel;
 class QLineEdit;
 class QMenu;
@@ -76,6 +77,9 @@ class PlcNavigatorDockWidget : public QDockWidget
 		PlcNavigatorFilter filter() const;
 		QUuid selectedModelUuid() const;
 		QString statusText() const;
+		PlcTreeColumnConfig treeColumnConfig() const {return m_tree_columns;}
+		void setTreeColumnConfig(const PlcTreeColumnConfig &config);
+		QList<int> treeColumnWidths() const {return m_tree_column_widths;}
 
 	public slots:
 		void reload();
@@ -90,6 +94,7 @@ class PlcNavigatorDockWidget : public QDockWidget
 
 	protected:
 		void showEvent(QShowEvent *event) override;
+		bool eventFilter(QObject *watched, QEvent *event) override;
 
 	private slots:
 		void onSearchTextChanged(const QString &text);
@@ -103,6 +108,7 @@ class PlcNavigatorDockWidget : public QDockWidget
 		void onTableContextMenu(const QPoint &pos);
 		void onTableVisibilityToggled(bool visible);
 		void onAddMenuAboutToShow();
+		void configureTreeColumns();
 		void addStation();
 		void addDevice();
 		void addModule();
@@ -141,10 +147,20 @@ class PlcNavigatorDockWidget : public QDockWidget
 		QString issueTooltipText(const PlcNavigatorIssue &issue) const;
 		QString issueListText(const QSet<PlcNavigatorIssueKind> &kinds) const;
 		QString stationTooltip(const PlcStation &station, int warning_count = 0) const;
-		QString deviceTooltip(const PlcDevice &device, int warning_count = 0) const;
-		QString moduleTooltip(const PlcModule &module, int warning_count = 0) const;
+		QString deviceTooltip(const PlcStation &station, const PlcDevice &device,
+							  int warning_count = 0) const;
+		QString moduleTooltip(const PlcStation &station, const PlcModule &module,
+							  int warning_count = 0) const;
 		QString channelTooltip(const PlcNavigatorChannelInfo &info) const;
 		QString tooltipTable(const QList<QPair<QString, QString>> &rows) const;
+		QString formatTreeColumn(PlcTreeNodeKind kind, bool details,
+								 const PlcTreeFieldContext &context,
+								 const QString &fallback = QString()) const;
+		void restoreTableColumnState();
+		void saveTableColumnState();
+		void restoreTreeColumnWidths();
+		void saveTreeColumnWidths();
+		void resizeTreeColumns();
 		QTreeWidgetItem *treeItemFor(const QUuid &uuid) const;
 		QUuid selectedTreeUuid() const;
 		QUuid tableScopeUuid() const;
@@ -164,9 +180,14 @@ class PlcNavigatorDockWidget : public QDockWidget
 		QToolButton *m_duplicate_button = nullptr;
 		QToolButton *m_delete_button = nullptr;
 		QToolButton *m_table_toggle = nullptr;
+		QToolButton *m_columns_button = nullptr;
 		QMenu *m_add_menu = nullptr;
 		QSplitter *m_splitter = nullptr;
 		QList<int> m_splitter_sizes;
+		PlcTreeColumnConfig m_tree_columns;
+		QList<int> m_tree_column_widths;
+		bool m_adjusting_tree_columns = false;
+		bool m_restoring_table_columns = false;
 		QTimer *m_debounce_timer = nullptr;
 		QPointer<QETProject> m_project;
 		PlcNavigatorQuery m_query;

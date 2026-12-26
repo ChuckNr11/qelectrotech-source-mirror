@@ -70,11 +70,83 @@ struct PlcNavigatorChannelInfo
 	QString device_name;
 	QString module_name;
 	QString module_position;
+	QString station_plant;
+	QString station_location;
+	QString station_higher_plant;
+	QString station_higher_location;
+	QString device_label;
+	QString module_label;
 	PlcChannel channel;
 	QSet<PlcNavigatorIssueKind> issue_kinds;
 	QString search_text;
 
 	bool hasIssues() const {return !issue_kinds.isEmpty();}
+};
+
+enum class PlcTreeNodeKind {
+	Station = 0,
+	Device = 1,
+	Module = 2,
+	Channel = 3
+};
+
+enum class PlcTreeField {
+	Name,
+	Label,
+	Plant,
+	Location,
+	HigherPlant,
+	HigherLocation,
+	ReferenceDesignation,
+	Kind,
+	Manufacturer,
+	Type,
+	OrderNumber,
+	Position,
+	Catalog,
+	Comment,
+	Address,
+	Tag,
+	Function,
+	Direction,
+	SignalKind,
+	DataType,
+	Number,
+	Module,
+	Device,
+	Station,
+	Status
+};
+
+struct PlcTreeFieldContext
+{
+	const PlcStation *station = nullptr;
+	const PlcDevice *device = nullptr;
+	const PlcModule *module = nullptr;
+	const PlcNavigatorChannelInfo *channel = nullptr;
+};
+
+/**
+	Per-node configuration of the Navigator tree's two property columns,
+	persisted in QSettings, and the shrink order for the tree columns:
+	Status first, then Details, PLC structure last.
+*/
+struct PlcTreeColumnConfig
+{
+	QList<PlcTreeField> structure[4];
+	QList<PlcTreeField> details[4];
+
+	static PlcTreeColumnConfig defaults();
+	static PlcTreeColumnConfig load();
+	void save() const;
+	const QList<PlcTreeField> &fields(PlcTreeNodeKind kind, bool details) const;
+	QList<PlcTreeField> &fieldsRef(PlcTreeNodeKind kind, bool details);
+
+	static QList<PlcTreeField> availableFields(PlcTreeNodeKind kind);
+	static QString fieldLabel(PlcTreeField field);
+	static QString fieldValue(PlcTreeNodeKind kind, PlcTreeField field,
+							  const PlcTreeFieldContext &context);
+	static QList<int> fitWidths(const QList<int> &preferred, int available);
 };
 
 /**
