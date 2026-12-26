@@ -26,6 +26,7 @@
 #include <QUuid>
 
 class Element;
+class Diagram;
 class PhysicalTerminal;
 class QETProject;
 class QTreeWidgetItem;
@@ -118,6 +119,8 @@ class TerminalNavigatorDockWidget : public QDockWidget
 
 		void addToolbar();
 		void addWatchers();
+		void setSubtreeExpanded(QTreeWidgetItem *item, bool expanded);
+		Diagram *activeDiagram() const;
 
 	private:
 		Ui::TerminalNavigatorDockWidget *ui = nullptr;

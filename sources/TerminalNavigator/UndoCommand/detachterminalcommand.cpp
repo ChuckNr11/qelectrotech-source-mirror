@@ -84,3 +84,36 @@ void DetachTerminalCommand::undo()
 		}
 	}
 }
+
+DetachDrawingCommand::DetachDrawingCommand(
+		TerminalStrip *strip,
+		const QSharedPointer<RealTerminal> &drawn,
+		QUndoCommand *parent) :
+	QUndoCommand(parent),
+	m_strip(strip),
+	m_drawn(drawn)
+{
+	QList<Element *> elements_;
+	if (strip && drawn && !drawn->isSpare() && drawn->element()) {
+		m_spare = RealTerminal::createSpare(drawn->terminalData());
+		elements_ << drawn->element();
+		TerminalNavigator::deleteElementCommands(elements_, this);
+	}
+	setText(QObject::tr("Delete the terminal from the drawing"));
+}
+
+void DetachDrawingCommand::redo()
+{
+	if (m_strip && m_drawn && m_spare) {
+		m_strip->replaceRealTerminal(m_drawn, m_spare);
+	}
+	QUndoCommand::redo();
+}
+
+void DetachDrawingCommand::undo()
+{
+	QUndoCommand::undo();
+	if (m_strip && m_drawn && m_spare) {
+		m_strip->replaceRealTerminal(m_spare, m_drawn);
+	}
+}

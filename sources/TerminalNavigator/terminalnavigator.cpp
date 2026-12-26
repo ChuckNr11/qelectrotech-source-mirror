@@ -33,11 +33,17 @@
 #include <qetproject.h>
 #include <undocommand/deleteqgraphicsitemcommand.h>
 
+#include <QApplication>
+#include <QCoreApplication>
 #include <QDomDocument>
 #include <QHash>
+#include <QMessageBox>
 #include <QMimeData>
 #include <QPointer>
 #include <QGraphicsView>
+#include <QPixmap>
+#include <QPushButton>
+#include <bordertitleblock.h>
 
 namespace TerminalNavigator
 {
@@ -214,6 +220,43 @@ namespace TerminalNavigator
 		element->setElementData(new_data_);
 	}
 
+	bool sheetDiffersFromStrip(Diagram *diagram, TerminalStrip *strip,
+							   QString *message)
+	{
+		if (!diagram || !strip) {
+			return false;
+		}
+		const QString sheet_plant_ = diagram->border_and_titleblock.plant().trimmed();
+		const QString sheet_location_ = diagram->border_and_titleblock.locmach().trimmed();
+		const auto differs_ = [](const QString &sheet_value, const QString &group_value) {
+			return !sheet_value.isEmpty()
+					&& sheet_value.compare(group_value.trimmed(), Qt::CaseInsensitive) != 0;
+		};
+		const bool plant_differs_ = differs_(sheet_plant_, strip->installation());
+		const bool location_differs_ = differs_(sheet_location_, strip->location());
+		if (!plant_differs_ && !location_differs_) {
+			return false;
+		}
+		if (message)
+		{
+			const auto text_ = [](const QString &value) {
+				return value.trimmed().isEmpty()
+						? QCoreApplication::translate("TerminalNavigator", "(none)")
+						: value.trimmed();
+			};
+			*message = QCoreApplication::translate(
+						"TerminalNavigator",
+						"The sheet belongs to a different installation or location "
+						"than the terminal group.\n\n"
+						"Sheet:\n  Installation: %1\n  Location: %2\n\n"
+						"Terminal group:\n  Installation: %3\n  Location: %4\n\n"
+						"Place the terminal anyway?")
+					.arg(text_(sheet_plant_), text_(sheet_location_),
+						 text_(strip->installation()), text_(strip->location()));
+		}
+		return true;
+	}
+
 	bool startTerminalPlacement(Diagram *diagram, const QUuid &uuid,
 								const QPointF &pos)
 	{
@@ -228,6 +271,29 @@ namespace TerminalNavigator
 		TerminalStrip *strip_ = real_->parentStrip();
 		if (!strip_) {
 			return false;
+		}
+
+		QString mismatch_;
+		if (sheetDiffersFromStrip(diagram, strip_, &mismatch_))
+		{
+			QWidget *parent_ = QApplication::activeWindow();
+			if (!parent_ && !diagram->views().isEmpty()) {
+				parent_ = diagram->views().first();
+			}
+			QMessageBox box_(QMessageBox::Question,
+							 QCoreApplication::translate("TerminalNavigator",
+														 "Different installation or location"),
+							 mismatch_, QMessageBox::NoButton, parent_);
+			auto *place_button_ = box_.addButton(
+				QCoreApplication::translate("TerminalNavigator", "Place anyway"),
+				QMessageBox::AcceptRole);
+			auto *cancel_button_ = box_.addButton(QMessageBox::Cancel);
+			box_.setDefaultButton(cancel_button_);
+			box_.setEscapeButton(cancel_button_);
+			box_.exec();
+			if (box_.clickedButton() != place_button_) {
+				return false;
+			}
 		}
 
 		ElementsLocation symbol_ = ensureTerminalSymbol(project_);

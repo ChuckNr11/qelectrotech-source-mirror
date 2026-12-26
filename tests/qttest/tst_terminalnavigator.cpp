@@ -17,6 +17,7 @@
 */
 #include "qetapptest.h"
 
+#include <TerminalNavigator/terminalicons.h>
 #include <TerminalNavigator/terminalnavigator.h>
 #include <TerminalNavigator/terminalnumbering.h>
 #include <TerminalNavigator/UndoCommand/createterminalcommand.h>
@@ -25,12 +26,15 @@
 #include <TerminalNavigator/UndoCommand/removeterminalcommand.h>
 #include <TerminalNavigator/ui/terminalnavigatordockwidget.h>
 #include <TerminalNavigator/ui/terminalnavigatorpropertieswidget.h>
+#include <TerminalNavigator/ui/newterminaldialog.h>
 #include <TerminalStrip/UndoCommand/addterminaltostripcommand.h>
 #include <TerminalStrip/physicalterminal.h>
 #include <TerminalStrip/realterminal.h>
 #include <TerminalStrip/terminalstrip.h>
 #include <ElementsCollection/elementslocation.h>
 #include <ElementsCollection/xmlelementcollection.h>
+#include <bordertitleblock.h>
+#include <titleblockproperties.h>
 #include <diagram.h>
 #include <diagramevent/diagrameventaddmacro.h>
 #include <diagramevent/diagrameventinterface.h>
@@ -44,9 +48,11 @@
 #include <QComboBox>
 #include <QDomDocument>
 #include <QGraphicsSceneMouseEvent>
+#include <QImage>
 #include <QLineEdit>
 #include <QMimeData>
 #include <QScopedPointer>
+#include <QToolButton>
 #include <QTreeWidget>
 #include <QUndoStack>
 
@@ -562,6 +568,167 @@ class tst_terminalnavigator : public QObject
 		QCOMPARE(block_->joinedDrawings().size(), 1);
 		QVERIFY(diagram_->elements().contains(drawing_element_));
 		QCOMPARE(diagram_->elements().size(), 2);
+	}
+
+	void iconsCarryPropertyColourAndTooltipIsATable()
+	{
+		Diagram *diagram_ = freshDiagram();
+		QVERIFY(diagram_);
+		QETProject *project_ = diagram_->project();
+		auto reserve_ = spare(QStringLiteral("X1:1"));
+		auto data_ = reserve_->spareData();
+		data_.m_informations.addValue(RealTerminal::colorInfoKey(), QStringLiteral("#d32f2f"));
+		reserve_->setSpareData(data_);
+
+		auto *command_ = new CreateTerminalCommand(
+			project_, QStringLiteral("Plant"), QStringLiteral("Loc"),
+			QStringLiteral("X1"), {reserve_});
+		project_->undoStack()->push(command_);
+		QVERIFY(command_->terminalStrip());
+
+		TerminalNavigatorDockWidget dock_;
+		dock_.setProject(project_);
+		auto *tree_ = dock_.findChild<QTreeWidget *>();
+		QVERIFY(tree_);
+		QTreeWidgetItem *item_ = nullptr;
+		QTRY_VERIFY((item_ = findItem(tree_, QStringLiteral("X1:1"))) != nullptr);
+		QCOMPARE(item_->text(0), QStringLiteral("X1:1"));
+		QVERIFY(!item_->text(0).contains(QStringLiteral("(spare)")));
+		QVERIFY(item_->toolTip(0).contains(QStringLiteral("<table")));
+		QVERIFY(item_->toolTip(0).contains(QStringLiteral("X1:1")));
+		QVERIFY(item_->toolTip(0).contains(QStringLiteral("Reserve terminal")));
+
+			//The reserve symbol carries the colour of the terminal
+		const QIcon icon_ = item_->icon(0);
+		QVERIFY(!icon_.isNull());
+		const QImage image_ = icon_.pixmap(16, 16).toImage();
+		QVERIFY(!image_.isNull());
+		bool found_red_ = false;
+		for (int y_ = 0 ; y_ < image_.height() && !found_red_ ; ++y_) {
+			for (int x_ = 0 ; x_ < image_.width() ; ++x_) {
+				const QColor color_ = image_.pixelColor(x_, y_);
+				if (color_.alpha() > 0 && color_.red() > 150
+					&& color_.red() > color_.green() * 2) {
+					found_red_ = true;
+					break;
+				}
+			}
+		}
+		QVERIFY(found_red_);
+
+			//Drawn and reserve symbols differ
+		const QImage drawn_ = TerminalIcons::terminal(QColor(QStringLiteral("#d32f2f")),
+													  QColor(), false)
+				.pixmap(16, 16).toImage();
+		QVERIFY(drawn_ != image_);
+
+			//The toolbar buttons have visible text and icons
+		auto *unfold_button_ = dock_.findChild<QToolButton *>(QStringLiteral("m_unfold_button"));
+		QVERIFY(unfold_button_);
+		QCOMPARE(unfold_button_->text(), QStringLiteral("Unfold"));
+		QVERIFY(!unfold_button_->icon().isNull());
+		auto *fold_button_ = dock_.findChild<QToolButton *>(QStringLiteral("m_fold_button"));
+		QVERIFY(fold_button_);
+		QCOMPARE(fold_button_->text(), QStringLiteral("Fold"));
+		QVERIFY(!fold_button_->icon().isNull());
+		auto *new_button_ = dock_.findChild<QToolButton *>(QStringLiteral("m_new_terminal_button"));
+		QVERIFY(new_button_);
+		QVERIFY(!new_button_->text().isEmpty());
+		QVERIFY(!new_button_->icon().isNull());
+		dock_.setProject(nullptr);
+	}
+
+	void detachDrawingKeepsOtherLevels()
+	{
+		Diagram *diagram_ = freshDiagram();
+		QVERIFY(diagram_);
+		QETProject *project_ = diagram_->project();
+		TerminalStrip *strip_ = makeStrip(project_, {QStringLiteral("X1:1"), QStringLiteral("X1:2")});
+		QVERIFY(strip_);
+		const auto block0_ = strip_->physicalTerminal(0);
+		const auto block1_ = strip_->physicalTerminal(1);
+		const auto reserve0_ = block0_->realTerminal(0);
+		const auto reserve1_ = block1_->realTerminal(0);
+
+		Element *element0_ = drawnTerminal(diagram_, QStringLiteral("X1:1"), QPointF(100, 100));
+		Element *element1_ = drawnTerminal(diagram_, QStringLiteral("X1:2"), QPointF(200, 100));
+		QVERIFY(element0_ && element1_);
+		const auto drawn0_ = bindDrawn(strip_, block0_, reserve0_, element0_);
+		const auto drawn1_ = bindDrawn(strip_, block1_, reserve1_, element1_);
+		QVERIFY(drawn0_ && drawn1_);
+
+			//Put both levels into one physical terminal
+		QVERIFY(strip_->groupTerminals(block0_, {drawn1_}));
+		QCOMPARE(strip_->physicalTerminalCount(), 1);
+		QCOMPARE(block0_->realTerminalCount(), 2);
+
+		auto *command_ = new DetachDrawingCommand(strip_, drawn0_);
+		project_->undoStack()->push(command_);
+		QCOMPARE(block0_->realTerminalCount(), 2);
+		QVERIFY(block0_->realTerminals().contains(drawn1_));
+		QVERIFY(!block0_->realTerminals().contains(drawn0_));
+		QVERIFY(!diagram_->elements().contains(element0_));
+		QVERIFY(diagram_->elements().contains(element1_));
+
+		project_->undoStack()->undo();
+		QVERIFY(block0_->realTerminals().contains(drawn0_));
+		QVERIFY(block0_->realTerminals().contains(drawn1_));
+		QVERIFY(diagram_->elements().contains(element0_));
+
+		project_->undoStack()->redo();
+		QVERIFY(!block0_->realTerminals().contains(drawn0_));
+		QVERIFY(!diagram_->elements().contains(element0_));
+		QVERIFY(diagram_->elements().contains(element1_));
+	}
+
+	void sheetPlaceAndDialogCombos()
+	{
+		Diagram *diagram_ = freshDiagram();
+		QVERIFY(diagram_);
+		QETProject *project_ = diagram_->project();
+		TerminalStrip *strip_ = makeStrip(project_, {QStringLiteral("X1:1")},
+										  QStringLiteral("Group1"));
+		QVERIFY(strip_);
+
+			//The sheet names its own installation and location
+		TitleBlockProperties properties_ = diagram_->border_and_titleblock.exportTitleBlock();
+		properties_.plant = QStringLiteral("SheetPlant");
+		properties_.locmach = QStringLiteral("SheetLoc");
+		diagram_->border_and_titleblock.importTitleBlock(properties_);
+
+		QString message_;
+		QVERIFY(TerminalNavigator::sheetDiffersFromStrip(diagram_, strip_, &message_));
+		QVERIFY(message_.contains(QStringLiteral("SheetPlant")));
+		QVERIFY(message_.contains(QStringLiteral("SheetLoc")));
+
+		strip_->setInstallation(QStringLiteral("SheetPlant"));
+		strip_->setLocation(QStringLiteral("SheetLoc"));
+		QVERIFY(!TerminalNavigator::sheetDiffersFromStrip(diagram_, strip_, &message_));
+
+			//The new terminal dialog offers every installation and location
+			//of the project, and takes the sheet values as its preselection
+		strip_->setInstallation(QStringLiteral("OtherPlant"));
+		strip_->setLocation(QStringLiteral("OtherLoc"));
+		NewTerminalDialog dialog_(project_, nullptr,
+								  QStringLiteral("SheetPlant"),
+								  QStringLiteral("SheetLoc"));
+		auto *installation_cb_ = dialog_.findChild<QComboBox *>(QStringLiteral("installation_combo"));
+		auto *location_cb_ = dialog_.findChild<QComboBox *>(QStringLiteral("location_combo"));
+		QVERIFY(installation_cb_ && location_cb_);
+		QVERIFY(installation_cb_->findText(QStringLiteral("SheetPlant")) >= 0);
+		QVERIFY(installation_cb_->findText(QStringLiteral("OtherPlant")) >= 0);
+		QVERIFY(location_cb_->findText(QStringLiteral("SheetLoc")) >= 0);
+		QVERIFY(location_cb_->findText(QStringLiteral("OtherLoc")) >= 0);
+		QCOMPARE(installation_cb_->currentText(), QStringLiteral("SheetPlant"));
+		QCOMPARE(location_cb_->currentText(), QStringLiteral("SheetLoc"));
+
+			//A strip's values are the fallback when no explicit place is given
+		NewTerminalDialog strip_dialog_(project_, nullptr, QString(), QString(), strip_);
+		auto *strip_inst_cb_ = strip_dialog_.findChild<QComboBox *>(QStringLiteral("installation_combo"));
+		auto *strip_loc_cb_ = strip_dialog_.findChild<QComboBox *>(QStringLiteral("location_combo"));
+		QVERIFY(strip_inst_cb_ && strip_loc_cb_);
+		QCOMPARE(strip_inst_cb_->currentText(), QStringLiteral("OtherPlant"));
+		QCOMPARE(strip_loc_cb_->currentText(), QStringLiteral("OtherLoc"));
 	}
 
 	void mimeRoundTrip()

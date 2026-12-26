@@ -172,6 +172,10 @@
 #include "diagram.h"
 #include "TerminalStrip/ui/terminalstripeditorwindow.h"
 #include "TerminalNavigator/ui/terminalnavigatordockwidget.h"
+#include "TerminalNavigator/ui/terminaldeletedialog.h"
+#include "TerminalNavigator/terminalnavigator.h"
+#include "TerminalNavigator/UndoCommand/detachterminalcommand.h"
+#include "TerminalNavigator/UndoCommand/removeterminalcommand.h"
 #include "TerminalStrip/physicalterminal.h"
 #include "TerminalStrip/realterminal.h"
 #include "formatpainter.h"
@@ -4636,6 +4640,121 @@ void QETDiagramEditor::selectionGroupTriggered(QAction *action)
 
         if (value == "delete_selection")
         {
+				//A selected terminal on a sheet: ask whether only its drawing
+				//goes or the terminal itself, before anything is changed
+			if (!dc.m_terminal_elements.isEmpty())
+			{
+				QList<TerminalElement *> selected_terminals_;
+				bool can_drawing_only_ = false;
+				for (const auto &terminal_ : std::as_const(dc.m_terminal_elements)) {
+					if (!terminal_) {
+						continue;
+					}
+					selected_terminals_ << terminal_;
+					const auto real_ = terminal_->realTerminal();
+					if (real_ && real_->parentStrip()) {
+						can_drawing_only_ = true;
+					}
+				}
+				const auto choice_ = DeleteTerminalDialog::ask(
+					this, selected_terminals_.size(), can_drawing_only_);
+				if (choice_ == DeleteTerminalDialog::Choice::Cancel) {
+					return;
+				}
+
+				QList<QUndoCommand *> steps_;
+				QSet<Element *> handled_elements_;
+				if (choice_ == DeleteTerminalDialog::Choice::DrawingOnly)
+				{
+					for (TerminalElement *terminal_ : std::as_const(selected_terminals_))
+					{
+						const auto real_ = terminal_->realTerminal();
+						const auto strip_ = real_ ? real_->parentStrip() : nullptr;
+						const auto block_ = real_ ? real_->physicalTerminal()
+												  : QSharedPointer<PhysicalTerminal>();
+						if (!strip_ || !block_ || real_->isSpare()) {
+							continue;
+						}
+							//A further drawing, or a level which another drawing
+							//still draws, is removed by the ordinary delete
+							//command, which keeps the level in its block
+						if (block_->isJoinedDrawing(real_)
+							|| !block_->joinedDrawingsOf(real_).isEmpty()) {
+							continue;
+						}
+						handled_elements_.insert(terminal_);
+						steps_ << new DetachDrawingCommand(strip_, real_);
+					}
+				}
+				else
+				{
+						//Delete terminal: every physical terminal of the selection
+						//leaves its group with all its drawings, on every folio
+					QVector<QSharedPointer<PhysicalTerminal>> blocks_;
+					for (TerminalElement *terminal_ : std::as_const(selected_terminals_))
+					{
+						const auto real_ = terminal_->realTerminal();
+						const auto strip_ = real_ ? real_->parentStrip() : nullptr;
+						const auto block_ = real_ ? real_->physicalTerminal()
+												  : QSharedPointer<PhysicalTerminal>();
+						if (!strip_ || !block_ || blocks_.contains(block_)) {
+							continue;
+						}
+						blocks_ << block_;
+						steps_ << new RemoveTerminalCommand(strip_, block_);
+					}
+					for (const auto &block_ : std::as_const(blocks_)) {
+						for (Element *drawing_ : TerminalNavigator::drawingsOf(block_)) {
+							if (drawing_) {
+								handled_elements_.insert(drawing_);
+							}
+						}
+					}
+				}
+
+					//What stays selected is deleted the ordinary way: the
+					//other drawings, free terminals, non-terminal symbols,
+					//cable lines and bridge lines
+				for (Element *element_ : std::as_const(handled_elements_)) {
+					if (element_ && element_->diagram() == diagram) {
+						element_->setSelected(false);
+					}
+				}
+
+				DiagramContent rest_(diagram, true);
+				QList<CablePart *> cable_parts_;
+				QList<BridgePart *> bridge_parts_;
+				for (QGraphicsItem *item_ : diagram->selectedItems()) {
+					if (auto *part_ = qgraphicsitem_cast<CablePart *>(item_)) {
+						cable_parts_ << part_;
+					}
+					if (auto *part_ = qgraphicsitem_cast<BridgePart *>(item_)) {
+						bridge_parts_ << part_;
+					}
+				}
+				diagram->clearSelection();
+
+				if (rest_.hasDeletableItems()) {
+					steps_ << new DeleteQGraphicsItemCommand(diagram, rest_);
+				}
+				if (!cable_parts_.isEmpty()) {
+					steps_ << new RemoveCableCommand(diagram, cable_parts_);
+				}
+				if (!bridge_parts_.isEmpty()) {
+					steps_ << new RemoveBridgeCommand(bridge_parts_);
+				}
+
+				if (!steps_.isEmpty()) {
+					if (steps_.size() == 1) {
+						diagram->undoStack().push(steps_.first());
+					} else {
+						diagram->undoStack().push(new BatchCommand(steps_, tr("Delete")));
+					}
+				}
+				dv->adjustSceneRect();
+				return;
+			}
+
 				//A terminal held back by a bridge goes when the reader
 				//says so: the message is the one it always was, with
 				//the question added, and the bridges lose the terminal

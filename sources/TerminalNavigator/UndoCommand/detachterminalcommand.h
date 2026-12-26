@@ -58,4 +58,28 @@ class DetachTerminalCommand : public QUndoCommand
 		QVector<PhysicalTerminal::JoinedDrawing> m_joined;
 };
 
+/**
+	@brief The DetachDrawingCommand class
+	Delete the symbol of one drawn level (one with no further drawing
+	joined to it) from its folio; that level alone becomes a reserve
+	terminal in the same physical terminal, keeping its place, stage and
+	bridges. Other levels and further drawings stay as they are. A used
+	for "Delete from drawing only" on a selection of symbols.
+*/
+class DetachDrawingCommand : public QUndoCommand
+{
+	public:
+		DetachDrawingCommand(TerminalStrip *strip,
+							 const QSharedPointer<RealTerminal> &drawn,
+							 QUndoCommand *parent = nullptr);
+
+		void undo() override;
+		void redo() override;
+
+	private:
+		QPointer<TerminalStrip> m_strip;
+		QSharedPointer<RealTerminal> m_drawn;
+		QSharedPointer<RealTerminal> m_spare;
+};
+
 #endif // DETACHTERMINALCOMMAND_H

@@ -75,6 +75,12 @@ namespace TerminalNavigator
 		///Activate the folio of \a element, select it and center the view
 	void showElementOnFolio(Element *element);
 
+		///True when \a diagram has a non-empty installation or location
+		///that differs from the one of \a strip. When \a message is given
+		///it receives the text for the question dialog.
+	bool sheetDiffersFromStrip(Diagram *diagram, TerminalStrip *strip,
+							   QString *message = nullptr);
+
 		///Copy the terminal data of \a data onto the element \a element
 		///without touching what the symbol itself draws
 	void applyDataToElement(Element *element, const ElementData &data);

@@ -20,6 +20,7 @@
 
 #include <TerminalStrip/realterminal.h>
 #include <TerminalStrip/terminalstrip.h>
+#include <placesuggestions.h>
 #include <qetproject.h>
 
 #include <QCheckBox>
@@ -45,17 +46,27 @@ NewTerminalDialog::NewTerminalDialog(QETProject *project,
 	setWindowTitle(tr("New terminal"));
 	setMinimumWidth(460);
 
-	QSet<QString> installations_, locations_, groups_;
+	QSet<QString> groups_;
+	QStringList installations_, locations_;
 	if (project) {
+		const auto places_ = PlaceSuggestions::places(project);
+		installations_ = PlaceSuggestions::plants(places_);
+		locations_ = PlaceSuggestions::locations(places_, QString());
 		for (TerminalStrip *strip_ : project->terminalStrip()) {
 			if (!strip_) {
 				continue;
 			}
-			installations_.insert(strip_->installation());
-			locations_.insert(strip_->location());
+			installations_ = PlaceSuggestions::merged(
+				installations_, QStringList{strip_->installation()});
+			locations_ = PlaceSuggestions::merged(
+				locations_, QStringList{strip_->location()});
 			groups_.insert(strip_->name());
 		}
 	}
+	installations_ = PlaceSuggestions::merged(
+		installations_, QStringList{installation, strip ? strip->installation() : QString()});
+	locations_ = PlaceSuggestions::merged(
+		locations_, QStringList{location, strip ? strip->location() : QString()});
 	auto sorted_ = [](const QSet<QString> &set_) {
 		QStringList list_ = set_.values();
 		list_.sort(Qt::CaseInsensitive);
@@ -63,20 +74,35 @@ NewTerminalDialog::NewTerminalDialog(QETProject *project,
 	};
 
 	m_installation_cb = new QComboBox(this);
+	m_installation_cb->setObjectName(QStringLiteral("installation_combo"));
 	m_installation_cb->setEditable(true);
-	for (const auto &text_ : sorted_(installations_)) {
+	for (const auto &text_ : installations_) {
 		m_installation_cb->addItem(text_);
 	}
-	m_installation_cb->setCurrentText(strip ? strip->installation() : installation);
+	QString installation_;
+	QString location_;
+	if (strip) {
+		installation_ = strip->installation();
+		location_ = strip->location();
+	}
+	if (!installation.trimmed().isEmpty()) {
+		installation_ = installation.trimmed();
+	}
+	if (!location.trimmed().isEmpty()) {
+		location_ = location.trimmed();
+	}
+	m_installation_cb->setCurrentText(installation_);
 
 	m_location_cb = new QComboBox(this);
+	m_location_cb->setObjectName(QStringLiteral("location_combo"));
 	m_location_cb->setEditable(true);
-	for (const auto &text_ : sorted_(locations_)) {
+	for (const auto &text_ : locations_) {
 		m_location_cb->addItem(text_);
 	}
-	m_location_cb->setCurrentText(strip ? strip->location() : location);
+	m_location_cb->setCurrentText(location_);
 
 	m_group_cb = new QComboBox(this);
+	m_group_cb->setObjectName(QStringLiteral("group_combo"));
 	m_group_cb->setEditable(true);
 	for (const auto &text_ : sorted_(groups_)) {
 		m_group_cb->addItem(text_);

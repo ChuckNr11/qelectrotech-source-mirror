@@ -1008,6 +1008,8 @@ set(QET_SRC_FILES
   ${QET_DIR}/sources/titleblock/templatevisualcell.cpp
   ${QET_DIR}/sources/titleblock/templatevisualcell.h
 
+  ${QET_DIR}/sources/TerminalNavigator/terminalicons.cpp
+  ${QET_DIR}/sources/TerminalNavigator/terminalicons.h
   ${QET_DIR}/sources/TerminalNavigator/terminalnavigator.cpp
   ${QET_DIR}/sources/TerminalNavigator/terminalnavigator.h
   ${QET_DIR}/sources/TerminalNavigator/terminalnumbering.cpp
@@ -1016,6 +1018,8 @@ set(QET_SRC_FILES
   ${QET_DIR}/sources/TerminalNavigator/ui/newterminaldialog.h
   ${QET_DIR}/sources/TerminalNavigator/ui/navigatornumberingdialog.cpp
   ${QET_DIR}/sources/TerminalNavigator/ui/navigatornumberingdialog.h
+  ${QET_DIR}/sources/TerminalNavigator/ui/terminaldeletedialog.cpp
+  ${QET_DIR}/sources/TerminalNavigator/ui/terminaldeletedialog.h
   ${QET_DIR}/sources/TerminalNavigator/ui/terminalnavigatordockwidget.cpp
   ${QET_DIR}/sources/TerminalNavigator/ui/terminalnavigatordockwidget.h
   ${QET_DIR}/sources/TerminalNavigator/ui/terminalnavigatorpropertieswidget.cpp

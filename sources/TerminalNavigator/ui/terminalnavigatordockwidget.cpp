@@ -21,6 +21,7 @@
 #include "navigatornumberingdialog.h"
 #include "terminalpropertiesdialog.h"
 
+#include <TerminalNavigator/terminalicons.h>
 #include <TerminalNavigator/terminalnavigator.h>
 #include <TerminalNavigator/terminalnumbering.h>
 #include <TerminalNavigator/UndoCommand/createterminalcommand.h>
@@ -33,9 +34,14 @@
 #include <TerminalStrip/terminalstrip.h>
 #include <TerminalStrip/ui/terminalstripeditorwindow.h>
 #include <cable/editcablecommand.h>
+#include <bordertitleblock.h>
 #include <diagram.h>
+#include <diagramview.h>
 #include <elementprovider.h>
+#include <projectview.h>
 #include <qet.h>
+#include <qetapp.h>
+#include <qetdiagrameditor.h>
 #include <qeticons.h>
 #include <qetinformation.h>
 #include <qetproject.h>
@@ -55,6 +61,7 @@
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QSignalBlocker>
+#include <QSizePolicy>
 #include <QTimer>
 #include <QToolButton>
 #include <QTreeWidget>
@@ -75,6 +82,7 @@ TerminalNavigatorDockWidget::TerminalNavigatorDockWidget(QWidget *parent) :
 {
 	ui->setupUi(this);
 	setObjectName(QStringLiteral("terminal_navigator_dock"));
+	ui->m_tree_view->setIconSize(QSize(16, 16));
 	addToolbar();
 
 	ui->m_tree_view->viewport()->installEventFilter(this);
@@ -121,45 +129,54 @@ TerminalNavigatorDockWidget::~TerminalNavigatorDockWidget()
 void TerminalNavigatorDockWidget::addToolbar()
 {
 	auto *buttons_ = new QHBoxLayout();
-	const auto addButton = [this, buttons_](const QString &icon, const QString &text,
-										   const QString &tip,
-										   void (TerminalNavigatorDockWidget::*slot)()) {
+	buttons_->setSpacing(2);
+	const auto addButton = [this, buttons_](const QString &object_name,
+											const QString &text,
+											const QIcon &icon,
+											const QString &tip) {
 		auto *button_ = new QToolButton(ui->dockWidgetContents);
-		const QIcon themed_ = QIcon::fromTheme(icon);
-		if (themed_.isNull()) {
-			button_->setText(text);
-		} else {
-			button_->setIcon(themed_);
-			button_->setAutoRaise(true);
-		}
+		button_->setObjectName(object_name);
+		button_->setText(text);
+		button_->setIcon(icon);
+		button_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+		button_->setIconSize(QSize(16, 16));
+		button_->setAutoRaise(true);
 		button_->setToolTip(tip);
 		button_->setAccessibleName(text);
-		button_->setObjectName(text);
-		connect(button_, &QToolButton::clicked, this, slot);
+		button_->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
 		buttons_->addWidget(button_);
 		return button_;
 	};
 
-	auto *new_button_ = new QToolButton(ui->dockWidgetContents);
-	new_button_->setObjectName(QStringLiteral("m_new_terminal_button"));
-	new_button_->setText(tr("New terminal..."));
-	new_button_->setToolTip(tr("Create reserve terminals in a new or existing terminal group"));
-	new_button_->setAutoRaise(true);
+	auto *new_button_ = addButton(
+		QStringLiteral("m_new_terminal_button"), tr("New"),
+		TerminalIcons::newTerminal(),
+		tr("Create reserve terminals in a new or existing terminal group"));
 	connect(new_button_, &QToolButton::clicked, this, [this]() {
 		QTreeWidgetItem *item_ = ui->m_tree_view->currentItem();
 		actionNewTerminal(item_);
 	});
-	buttons_->addWidget(new_button_);
 
-	addButton(QStringLiteral("format-list-numbered"), tr("Numbering..."),
-			  tr("Define and apply the numbering of terminals"),
-			  &TerminalNavigatorDockWidget::actionNumberingFromClicked);
-	addButton(QStringLiteral("expand-all"), tr("Expand all"),
-			  tr("Unfold every plant, location and terminal group"),
-			  &TerminalNavigatorDockWidget::expandAll);
-	addButton(QStringLiteral("collapse-all"), tr("Collapse all"),
-			  tr("Fold every plant and location of the tree"),
-			  &TerminalNavigatorDockWidget::collapseAll);
+	auto *number_button_ = addButton(
+		QStringLiteral("m_numbering_button"), tr("Numbering"),
+		TerminalIcons::numbering(),
+		tr("Define and apply the numbering of terminals"));
+	connect(number_button_, &QToolButton::clicked, this,
+			&TerminalNavigatorDockWidget::actionNumberingFromClicked);
+
+	auto *unfold_button_ = addButton(
+		QStringLiteral("m_unfold_button"), tr("Unfold"),
+		TerminalIcons::expand(),
+		tr("Unfold every plant, location and terminal group"));
+	connect(unfold_button_, &QToolButton::clicked, this,
+			&TerminalNavigatorDockWidget::expandAll);
+
+	auto *fold_button_ = addButton(
+		QStringLiteral("m_fold_button"), tr("Fold"),
+		TerminalIcons::collapse(),
+		tr("Fold every plant and location of the tree"));
+	connect(fold_button_, &QToolButton::clicked, this,
+			&TerminalNavigatorDockWidget::collapseAll);
 
 	buttons_->addStretch();
 	if (auto *box_ = qobject_cast<QVBoxLayout *>(ui->dockWidgetContents->layout())) {
@@ -220,6 +237,34 @@ void TerminalNavigatorDockWidget::scheduleRefresh()
 		m_refresh_pending = false;
 		reload();
 	});
+}
+
+Diagram *TerminalNavigatorDockWidget::activeDiagram() const
+{
+	if (!m_project) {
+		return nullptr;
+	}
+	QETDiagramEditor *editor_ = QETApp::diagramEditor(m_project);
+	if (!editor_) {
+		return nullptr;
+	}
+	ProjectView *project_view_ = editor_->currentProjectView();
+	if (!project_view_ || project_view_->project() != m_project) {
+		return nullptr;
+	}
+	DiagramView *diagram_view_ = project_view_->currentDiagram();
+	return diagram_view_ ? diagram_view_->diagram() : nullptr;
+}
+
+void TerminalNavigatorDockWidget::setSubtreeExpanded(QTreeWidgetItem *item, bool expanded)
+{
+	if (!item) {
+		return;
+	}
+	item->setExpanded(expanded);
+	for (int i = 0 ; i < item->childCount() ; ++i) {
+		setSubtreeExpanded(item->child(i), expanded);
+	}
 }
 
 void TerminalNavigatorDockWidget::addWatchers()
@@ -381,63 +426,86 @@ QString TerminalNavigatorDockWidget::levelTooltip(TerminalStrip *strip,
 	if (!real) {
 		return QString();
 	}
-	QStringList lines_;
+	QString html_;
+	html_ += QStringLiteral("<table cellspacing=\"0\" cellpadding=\"3\" border=\"1\">");
+	const QString dash_ = QStringLiteral("&mdash;");
+	const auto addRow_ = [&html_, &dash_](const QString &key, const QString &value,
+										  bool raw_value = false) {
+		html_ += QStringLiteral("<tr><td><b>") + key.toHtmlEscaped()
+				+ QStringLiteral("</b></td><td>")
+				+ (raw_value ? value
+							 : (value.isEmpty() ? dash_ : value.toHtmlEscaped()))
+				+ QStringLiteral("</td></tr>");
+	};
 	const QString label_ = real->label();
-	lines_ << tr("Label: %1").arg(label_.isEmpty() ? tr("(none)") : label_);
+	addRow_(tr("Label"), label_);
+	QString state_;
 	if (real->isSpare()) {
-		lines_ << tr("Reserve terminal (not drawn)");
+		state_ = tr("Reserve terminal (not drawn)");
 	} else if (Element *element_ = real->element()) {
 		if (Diagram *diagram_ = element_->diagram()) {
-			lines_ << tr("Drawn on folio %1").arg(diagram_->folioIndex() + 1);
+			state_ = tr("Drawn on folio %1").arg(diagram_->folioIndex() + 1);
 		} else {
-			lines_ << tr("Drawn");
+			state_ = tr("Drawn");
 		}
+	} else {
+		state_ = tr("Drawn");
 	}
+	addRow_(tr("State"), state_);
+
 	if (strip) {
-		lines_ << tr("Group: %1 / %2 / %3")
-				   .arg(folderLabel(strip->installation(), tr("(no installation)")),
-						folderLabel(strip->location(), tr("(no location)")),
-						strip->name());
+		addRow_(tr("Installation"), strip->installation());
+		addRow_(tr("Location"), strip->location());
+		addRow_(tr("Terminal group"), strip->name());
 	}
-	lines_ << tr("Type: %1").arg(ElementData::translatedTerminalType(real->type()));
-	lines_ << tr("Function: %1").arg(ElementData::translatedTerminalFunction(real->function()));
-	lines_ << tr("Form: %1").arg(ElementData::translatedTerminalForm(real->form()));
-	if (real->isLed()) {
-		lines_ << tr("LED");
+	addRow_(tr("Type"), ElementData::translatedTerminalType(real->type()));
+	addRow_(tr("Function"), ElementData::translatedTerminalFunction(real->function()));
+	addRow_(tr("Form"), ElementData::translatedTerminalForm(real->form()));
+	addRow_(tr("LED"), real->isLed() ? tr("Yes") : tr("No"));
+
+	const QString color_name_ = TerminalColor::displayName(real->color(), real->stripeColor());
+	QString color_html_;
+	const auto addSquare_ = [&color_html_](const QColor &color) {
+		if (!color.isValid()) {
+			return;
+		}
+		if (!color_html_.isEmpty()) {
+			color_html_ += QLatin1Char(' ');
+		}
+		color_html_ += QStringLiteral("<font color=\"%1\">&#9632;</font>")
+				.arg(color.name());
+	};
+	addSquare_(real->color());
+	addSquare_(real->stripeColor());
+	if (!color_name_.isEmpty()) {
+		if (!color_html_.isEmpty()) {
+			color_html_ += QLatin1Char(' ');
+		}
+		color_html_ += color_name_.toHtmlEscaped();
 	}
-	const QString color_ = TerminalColor::displayName(real->color(), real->stripeColor());
-	if (!color_.isEmpty()) {
-		lines_ << tr("Color: %1").arg(color_);
-	}
-	if (real->section() > 0) {
-		lines_ << tr("Section: %1 mm²").arg(QLocale().toString(real->section(), 'g', 6));
-	}
-	if (real->widthMm() > 0) {
-		lines_ << tr("Width: %1 mm").arg(QLocale().toString(real->widthMm(), 'g', 6));
-	}
-	const QString catalog_ = real->catalogEntry();
-	if (!catalog_.isEmpty()) {
-		lines_ << tr("Catalog product: %1").arg(catalog_);
-	}
+	addRow_(tr("Color"), color_html_, true);
+
+	addRow_(tr("Section"),
+			real->section() > 0
+			? tr("%1 mm²").arg(QLocale().toString(real->section(), 'g', 6))
+			: QString());
+	addRow_(tr("Width"),
+			real->widthMm() > 0
+			? tr("%1 mm").arg(QLocale().toString(real->widthMm(), 'g', 6))
+			: QString());
+	addRow_(tr("Catalog product"), real->catalogEntry());
+
 	const auto info_ = real->terminalData().m_informations;
-	const QString manufacturer_ = info_.value(QETInformation::ELMT_MANUFACTURER).toString();
-	if (!manufacturer_.isEmpty()) {
-		lines_ << tr("Manufacturer: %1").arg(manufacturer_);
-	}
-	const QString reference_ = info_.value(QETInformation::ELMT_MANUFACTURER_REF).toString();
-	if (!reference_.isEmpty()) {
-		lines_ << tr("Reference: %1").arg(reference_);
-	}
-	if (real->hasSeparatorAfter()) {
-		lines_ << tr("Separator plate after");
-	}
-	if (real->hasEndStopAfter()) {
-		lines_ << tr("End stop after");
-	}
-	if (real->isBridged()) {
-		lines_ << tr("Bridged");
-	}
-	return lines_.join(QLatin1Char('\n'));
+	addRow_(tr("Manufacturer"),
+			info_.value(QETInformation::ELMT_MANUFACTURER).toString());
+	addRow_(tr("Reference"),
+			info_.value(QETInformation::ELMT_MANUFACTURER_REF).toString());
+	addRow_(tr("Separator plate after"), real->hasSeparatorAfter() ? tr("Yes") : tr("No"));
+	addRow_(tr("End stop after"), real->hasEndStopAfter() ? tr("Yes") : tr("No"));
+	addRow_(tr("Bridged"), real->isBridged() ? tr("Yes") : tr("No"));
+
+	html_ += QStringLiteral("</table>");
+	return html_;
 }
 
 QTreeWidgetItem *TerminalNavigatorDockWidget::createTerminalItem(
@@ -453,20 +521,13 @@ QTreeWidgetItem *TerminalNavigatorDockWidget::createTerminalItem(
 		return nullptr;
 	}
 	QStringList labels_;
-	bool all_spare_ = true;
 	for (const auto &real_ : levels_) {
 		const QString label_ = real_->label();
 		labels_ << (label_.isEmpty() ? tr("(no label)") : label_);
-		if (!real_->isSpare()) {
-			all_spare_ = false;
-		}
 	}
-	QString text_ = labels_.join(QStringLiteral(", "));
-	if (all_spare_) {
-		text_ += tr(" (spare)");
-	}
+	const QString text_ = labels_.join(QStringLiteral(", "));
 	auto *item_ = new QTreeWidgetItem(parent, QStringList{text_}, TerminalItem);
-	item_->setIcon(0, QET::Icons::ElementTerminal);
+	item_->setIcon(0, TerminalIcons::terminal(levels_.first()));
 	item_->setData(0, TypeRole, TerminalItem);
 	item_->setData(0, UuidRole, levels_.first()->elementUuid().toString());
 	item_->setData(0, StripUuidRole, strip->uuid().toString());
@@ -478,16 +539,13 @@ QTreeWidgetItem *TerminalNavigatorDockWidget::createTerminalItem(
 		for (const auto &real_ : levels_) {
 			tips_ << levelTooltip(strip, real_);
 		}
-		item_->setToolTip(0, tips_.join(QStringLiteral("\n\n")));
+		item_->setToolTip(0, tips_.join(QStringLiteral("<hr>")));
 		for (const auto &real_ : levels_) {
 			const QString label_ = real_->label();
 			QString level_text_ = label_.isEmpty() ? tr("(no label)") : label_;
-			if (real_->isSpare()) {
-				level_text_ += tr(" (spare)");
-			}
 			auto *level_item_ = new QTreeWidgetItem(item_, QStringList{level_text_},
 													TerminalLevelItem);
-			level_item_->setIcon(0, QET::Icons::ElementTerminal);
+			level_item_->setIcon(0, TerminalIcons::terminal(real_));
 			level_item_->setData(0, TypeRole, TerminalLevelItem);
 			level_item_->setData(0, UuidRole, real_->elementUuid().toString());
 			level_item_->setData(0, StripUuidRole, strip->uuid().toString());
@@ -591,7 +649,7 @@ void TerminalNavigatorDockWidget::buildTree()
 			}
 			auto *item_ = new QTreeWidgetItem(free_group_, QStringList{text_},
 											  FreeTerminalItem);
-			item_->setIcon(0, QET::Icons::ElementTerminal);
+			item_->setIcon(0, TerminalIcons::terminal(terminal_->realTerminal()));
 			item_->setData(0, TypeRole, FreeTerminalItem);
 			item_->setData(0, UuidRole, terminal_->uuid().toString());
 			item_->setToolTip(0, levelTooltip(nullptr, terminal_->realTerminal()));
@@ -775,7 +833,10 @@ bool TerminalNavigatorDockWidget::eventFilter(QObject *watched, QEvent *event)
 						>= QApplication::startDragDistance()) {
 				auto *drag_ = new QDrag(ui->m_tree_view);
 				drag_->setMimeData(TerminalNavigator::mimeDataForUuids(QVector<QUuid>{m_drag_uuid}));
-				drag_->setPixmap(QET::Icons::ElementTerminal.pixmap(16, 16));
+				const auto drag_real_ = TerminalNavigator::realTerminalForUuid(m_project, m_drag_uuid);
+				drag_->setPixmap(drag_real_
+								 ? TerminalIcons::terminal(drag_real_).pixmap(16, 16)
+								 : QET::Icons::ElementTerminal.pixmap(16, 16));
 				m_drag_uuid = QUuid();
 				drag_->exec(Qt::CopyAction);
 				return true;
@@ -811,6 +872,20 @@ void TerminalNavigatorDockWidget::actionNewTerminal(QTreeWidgetItem *item_)
 			}
 		} else if (type_ == InstallationItem) {
 			installation_ = item_->data(0, RawRole).toString();
+		}
+	}
+
+		//A sheet which names its installation or location gives them to the dialog
+	if (Diagram *diagram_ = activeDiagram()) {
+		const QString sheet_installation_ =
+				diagram_->border_and_titleblock.plant().trimmed();
+		const QString sheet_location_ =
+				diagram_->border_and_titleblock.locmach().trimmed();
+		if (!sheet_installation_.isEmpty()) {
+			installation_ = sheet_installation_;
+		}
+		if (!sheet_location_.isEmpty()) {
+			location_ = sheet_location_;
 		}
 	}
 
@@ -1099,10 +1174,32 @@ void TerminalNavigatorDockWidget::showContextMenu(const QPoint &pos)
 		&& (clicked_type_ == RootItem || clicked_type_ == InstallationItem
 			|| clicked_type_ == LocationItem || clicked_type_ == StripItem
 			|| clicked_type_ == FreeGroupItem || clicked_type_ == 0)) {
-		auto *new_action_ = menu_.addAction(QET::Icons::Add, tr("New terminal..."));
+		auto *new_action_ = menu_.addAction(TerminalIcons::newTerminal(),
+											tr("New terminal..."));
 		connect(new_action_, &QAction::triggered, this, [this, clicked_] {
 			actionNewTerminal(clicked_);
 		});
+	}
+
+	if (clicked_) {
+		const bool has_children_ = clicked_->childCount() > 0;
+		auto *unfold_action_ = menu_.addAction(TerminalIcons::expand(),
+											   tr("Unfold below"));
+		unfold_action_->setEnabled(has_children_);
+		unfold_action_->setToolTip(
+			tr("Unfold this item and everything below it"));
+		connect(unfold_action_, &QAction::triggered, this, [this, clicked_] {
+			setSubtreeExpanded(clicked_, true);
+		});
+		auto *fold_action_ = menu_.addAction(TerminalIcons::collapse(),
+											 tr("Fold below"));
+		fold_action_->setEnabled(has_children_);
+		fold_action_->setToolTip(
+			tr("Fold this item and everything below it"));
+		connect(fold_action_, &QAction::triggered, this, [this, clicked_] {
+			setSubtreeExpanded(clicked_, false);
+		});
+		menu_.addSeparator();
 	}
 
 	if (editable_
@@ -1144,9 +1241,17 @@ void TerminalNavigatorDockWidget::showContextMenu(const QPoint &pos)
 	}
 
 	const auto blocks_ = selectedBlocks();
-	if (editable_ && !blocks_.isEmpty())
+	const auto free_elements_ = selectedFreeElements();
+	if (editable_ && !free_elements_.isEmpty()) {
+		auto *add_action_ = menu_.addAction(tr("Add to terminal group..."));
+		connect(add_action_, &QAction::triggered, this,
+				&TerminalNavigatorDockWidget::actionAddToGroup);
+	}
+
+	if (editable_ && (!blocks_.isEmpty() || !free_elements_.isEmpty()))
 	{
 		menu_.addSeparator();
+		QMenu *delete_menu_ = menu_.addMenu(tr("Delete"));
 		bool any_drawn_ = false;
 		for (const auto &block_ : blocks_) {
 			if (TerminalNavigator::hasDrawing(block_)) {
@@ -1154,28 +1259,16 @@ void TerminalNavigatorDockWidget::showContextMenu(const QPoint &pos)
 				break;
 			}
 		}
-		if (any_drawn_) {
-			auto *detach_action_ = menu_.addAction(
-				tr("Delete from drawing only"));
-			detach_action_->setToolTip(
-				tr("Remove the symbol from the folio; the terminal stays in its group as reserve terminal"));
-			connect(detach_action_, &QAction::triggered, this,
-					&TerminalNavigatorDockWidget::actionDeleteFromDrawing);
-		}
-		auto *delete_action_ = menu_.addAction(tr("Delete terminal"));
+		auto *detach_action_ = delete_menu_->addAction(
+			tr("Delete from drawing only"));
+		detach_action_->setEnabled(any_drawn_);
+		detach_action_->setToolTip(
+			tr("Remove the symbol from the folio; the terminal stays in its group as reserve terminal"));
+		connect(detach_action_, &QAction::triggered, this,
+				&TerminalNavigatorDockWidget::actionDeleteFromDrawing);
+		auto *delete_action_ = delete_menu_->addAction(tr("Delete terminal"));
 		connect(delete_action_, &QAction::triggered, this,
 				&TerminalNavigatorDockWidget::actionDeleteTerminal);
-	} else if (editable_) {
-		const auto free_elements_ = selectedFreeElements();
-		if (!free_elements_.isEmpty()) {
-			menu_.addSeparator();
-			auto *add_action_ = menu_.addAction(tr("Add to terminal group..."));
-			connect(add_action_, &QAction::triggered, this,
-					&TerminalNavigatorDockWidget::actionAddToGroup);
-			auto *delete_action_ = menu_.addAction(tr("Delete terminal"));
-			connect(delete_action_, &QAction::triggered, this,
-					&TerminalNavigatorDockWidget::actionDeleteTerminal);
-		}
 	}
 
 	if (!menu_.isEmpty()) {
