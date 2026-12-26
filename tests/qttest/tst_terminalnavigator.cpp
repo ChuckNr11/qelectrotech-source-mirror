@@ -886,6 +886,27 @@ class tst_terminalnavigator : public QObject
 		QVERIFY(TerminalNumbering::duplicateLabels(
 					project_, QHash<RealTerminal *, QString>()).isEmpty());
 
+			//The same check works from proposed element label changes
+		Element *drawn_ = drawnTerminal(diagram_, QStringLiteral("X1:1"), QPointF(100, 100));
+		QVERIFY(drawn_);
+		const auto reserve0_ = strip_->physicalTerminal(0)->realTerminal(0);
+		TerminalNavigator::applyDataToElement(drawn_, reserve0_->spareData());
+		strip_->replaceRealTerminal(reserve0_,
+									qobject_cast<TerminalElement *>(drawn_)->realTerminal());
+		QHash<Element *, QString> proposed_elements_;
+		proposed_elements_.insert(drawn_, QStringLiteral("X1:3"));
+		QString suggestion_;
+		const auto element_conflicts_ = TerminalNumbering::duplicateLabelsForElementChanges(
+			proposed_elements_, &suggestion_);
+		QCOMPARE(element_conflicts_.size(), 1);
+		QCOMPARE(element_conflicts_.first().label.toCaseFolded(),
+				 QStringLiteral("X1:3").toCaseFolded());
+		QCOMPARE(suggestion_, QStringLiteral("X1:11"));
+		const auto message_ = TerminalNumbering::duplicateLabelMessage(
+			element_conflicts_, suggestion_);
+		QVERIFY(message_.contains(QStringLiteral("X1:3")));
+		QVERIFY(message_.contains(QStringLiteral("X1:11")));
+
 			//The new terminal dialog starts with the next free number
 		NewTerminalDialog dialog_(project_, nullptr, QStringLiteral("Plant"),
 								  QStringLiteral("Loc"), strip_);

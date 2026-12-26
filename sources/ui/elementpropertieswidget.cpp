@@ -24,6 +24,7 @@
 #include <qetapp.h>
 #include <qetproject.h>
 #include <undocommand/changeelementinformationcommand.h>
+#include <TerminalNavigator/terminalnumbering.h>
 #include <undocommand/drawinglayerscommand.h>
 #include <undocommand/freezeelementlabelcommand.h>
 #include <QComboBox>
@@ -52,6 +53,7 @@
 #include <QGuiApplication>
 #include <QLabel>
 #include <QLocale>
+#include <QMessageBox>
 #include <QUndoStack>
 #include <QVBoxLayout>
 
@@ -332,6 +334,31 @@ void ElementPropertiesWidget::apply()
 			const DiagramContext &new_ctx = contexts[el];
 			if (old_ctx != new_ctx) {
 				info_changes.insert(QPointer<Element>(el), qMakePair(old_ctx, new_ctx));
+			}
+		}
+
+		//A terminal's label may not be used twice in its terminal group
+		QHash<Element *, QString> proposed_labels_;
+		for (auto it_ = info_changes.cbegin() ; it_ != info_changes.cend() ; ++it_) {
+			Element *element_ = it_.key().data();
+			if (!element_) {
+				continue;
+			}
+			const QString old_label_ = it_.value().first.value(QStringLiteral("label")).toString();
+			const QString new_label_ = it_.value().second.value(QStringLiteral("label")).toString();
+			if (old_label_ != new_label_) {
+				proposed_labels_.insert(element_, new_label_);
+			}
+		}
+		if (!proposed_labels_.isEmpty()) {
+			QString suggestion_;
+			const auto conflicts_ = TerminalNumbering::duplicateLabelsForElementChanges(
+				proposed_labels_, &suggestion_);
+			if (!conflicts_.isEmpty()) {
+				QMessageBox::warning(
+					this, tr("Duplicate terminal label"),
+					TerminalNumbering::duplicateLabelMessage(conflicts_, suggestion_));
+				return;
 			}
 		}
 

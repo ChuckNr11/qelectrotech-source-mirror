@@ -5805,6 +5805,31 @@ void QETDiagramEditor::pasteElementInformations()
 	if (changes.isEmpty())
 		return;
 
+		//A terminal's label may not be used twice in its terminal group
+	QHash<Element *, QString> proposed_labels_;
+	for (auto it_ = changes.cbegin() ; it_ != changes.cend() ; ++it_) {
+		Element *element_ = it_.key().data();
+		if (!element_) {
+			continue;
+		}
+		const QString old_label_ = it_.value().first.value(QStringLiteral("label")).toString();
+		const QString new_label_ = it_.value().second.value(QStringLiteral("label")).toString();
+		if (old_label_ != new_label_) {
+			proposed_labels_.insert(element_, new_label_);
+		}
+	}
+	if (!proposed_labels_.isEmpty()) {
+		QString suggestion_;
+		const auto conflicts_ = TerminalNumbering::duplicateLabelsForElementChanges(
+			proposed_labels_, &suggestion_);
+		if (!conflicts_.isEmpty()) {
+			QMessageBox::warning(
+				this, tr("Duplicate terminal label"),
+				TerminalNumbering::duplicateLabelMessage(conflicts_, suggestion_));
+			return;
+		}
+	}
+
 	auto *undo = new ChangeElementInformationCommand(changes);
 	undo->setText(tr("Paste element information"));
 	dv->diagram()->undoStack().push(undo);

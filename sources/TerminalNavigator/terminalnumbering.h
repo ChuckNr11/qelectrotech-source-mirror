@@ -23,6 +23,7 @@
 #include <QString>
 #include <QVector>
 
+class Element;
 class QETProject;
 class QUndoCommand;
 class RealTerminal;
@@ -110,6 +111,18 @@ namespace TerminalNumbering
 	QVector<LabelConflict> duplicateLabels(
 			QETProject *project,
 			const QHash<RealTerminal *, QString> &proposed = {});
+
+		///Duplicate labels which would arise from proposed new labels of
+		///terminal elements (keyed by element). Only terminals belonging
+		///to a strip are considered. When @a suggestion is given it
+		///receives a free label for the first conflict, if one exists.
+	QVector<LabelConflict> duplicateLabelsForElementChanges(
+			const QHash<Element *, QString> &proposed_element_labels,
+			QString *suggestion = nullptr);
+		///A short user-facing text naming @a conflicts and @a suggestion
+	QString duplicateLabelMessage(
+			const QVector<LabelConflict> &conflicts,
+			const QString &suggestion = QString());
 }
 
 #endif // TERMINALNUMBERING_H

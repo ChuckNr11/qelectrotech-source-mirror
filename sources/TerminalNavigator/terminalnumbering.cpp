@@ -490,4 +490,64 @@ namespace TerminalNumbering
 		}
 		return conflicts_;
 	}
+
+	QVector<LabelConflict> duplicateLabelsForElementChanges(
+			const QHash<Element *, QString> &proposed_element_labels,
+			QString *suggestion)
+	{
+		QHash<RealTerminal *, QString> proposed_;
+		QSet<TerminalStrip *> strips_;
+		for (auto it_ = proposed_element_labels.cbegin() ;
+			 it_ != proposed_element_labels.cend() ; ++it_) {
+			auto *terminal_element_ = qobject_cast<TerminalElement *>(it_.key());
+			if (!terminal_element_) {
+				continue;
+			}
+			const auto real_ = terminal_element_->realTerminal();
+			if (!real_ || !real_->parentStrip() || real_->isJoinedDrawing()) {
+				continue;
+			}
+			proposed_.insert(real_.data(), it_.value());
+			strips_.insert(real_->parentStrip());
+		}
+		QVector<LabelConflict> conflicts_;
+		for (TerminalStrip *strip_ : std::as_const(strips_)) {
+			conflicts_ += duplicateLabels(strip_, proposed_);
+		}
+		if (suggestion && !conflicts_.isEmpty()) {
+			const auto &first_ = conflicts_.first();
+			if (first_.strip) {
+				QString prefix_ = first_.label;
+				const int colon_ = prefix_.lastIndexOf(QLatin1Char(':'));
+				prefix_ = colon_ >= 0 ? prefix_.left(colon_ + 1) : QString();
+				if (!prefix_.isEmpty()) {
+					*suggestion = suggestedFreeLabel(first_.strip, prefix_);
+				}
+			}
+		}
+		return conflicts_;
+	}
+
+	QString duplicateLabelMessage(const QVector<LabelConflict> &conflicts,
+								  const QString &suggestion)
+	{
+		QStringList lines_;
+		for (int i_ = 0 ; i_ < conflicts.size() && i_ < 5 ; ++i_) {
+			const auto &conflict_ = conflicts.at(i_);
+			lines_ << QCoreApplication::translate(
+						  "TerminalNumbering", "\"%1\" in terminal group \"%2\"")
+						  .arg(conflict_.label,
+							   conflict_.strip ? conflict_.strip->name() : QString());
+		}
+		QString text_ = QCoreApplication::translate(
+					"TerminalNumbering",
+					"The label is already used in the terminal group:")
+				+ QLatin1Char('\n') + lines_.join(QLatin1Char('\n'));
+		if (!suggestion.isEmpty()) {
+			text_ += QStringLiteral("\n\n")
+					+ QCoreApplication::translate("TerminalNumbering",
+												  "Next free label: %1").arg(suggestion);
+		}
+		return text_;
+	}
 }
