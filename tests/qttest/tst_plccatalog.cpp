@@ -71,13 +71,41 @@ private slots:
 		QCOMPARE(catalog.name, QStringLiteral("Siemens S7-1500 / ET 200SP"));
 		QCOMPARE(catalog.manufacturer, QStringLiteral("Siemens"));
 		QCOMPARE(catalog.modules.size(), 5);
+		QCOMPARE(catalog.devices.size(), 1);
 		QCOMPARE(catalog, PlcCatalog::siemensS7Example());
+
+		const PlcCatalogDevice *cpu = catalog.deviceByOrderNumber(
+					QStringLiteral("6ES7 516-3AN00-0AB0"));
+		QVERIFY(cpu);
+		QCOMPARE(cpu->kind, QStringLiteral("cpu"));
+		QCOMPARE(cpu->terminals.size(), 7);
+		QCOMPARE(cpu->terminals.at(0).connector, QStringLiteral("X80"));
+		QCOMPARE(cpu->terminals.at(0).name, QStringLiteral("L+"));
+		QCOMPARE(cpu->terminals.at(0).kind, QStringLiteral("power"));
+		QCOMPARE(cpu->terminals.at(4).connector, QStringLiteral("X1"));
+		QCOMPARE(cpu->terminals.at(4).name, QStringLiteral("Ethernet"));
+		QCOMPARE(cpu->terminals.at(6).connector, QStringLiteral("X3"));
+		QCOMPARE(cpu->terminals.at(6).name, QStringLiteral("PROFIBUS"));
+		const PlcDevice cpu_device = catalog.instantiateDevice(cpu->uuid);
+		QVERIFY(!cpu_device.uuid.isNull());
+		QCOMPARE(cpu_device.kind, QStringLiteral("cpu"));
+		QCOMPARE(cpu_device.terminals.size(), 7);
+		QVERIFY(cpu_device.terminals.first().uuid != cpu->terminals.first().uuid);
+		QVERIFY(catalog.instantiateDevice(QUuid::createUuid()).isNull());
 
 		const PlcCatalogModule *di =
 				catalog.moduleByOrderNumber(QStringLiteral("6ES7 521-1BH00-0AB0"));
 		QVERIFY(di);
 		QCOMPARE(di->name, QStringLiteral("DI 16x24VDC"));
 		QCOMPARE(di->channels.size(), 16);
+		QCOMPARE(di->terminals.size(), 20);
+		QCOMPARE(di->terminals.at(0).number, QStringLiteral("1"));
+		QCOMPARE(di->terminals.at(0).kind, QStringLiteral("io"));
+		QCOMPARE(di->terminals.at(8).kind, QStringLiteral("reserve"));
+		QCOMPARE(di->terminals.at(9).kind, QStringLiteral("reserve"));
+		QCOMPARE(di->terminals.at(10).number, QStringLiteral("11"));
+		QCOMPARE(di->terminals.at(18).name, QStringLiteral("L+"));
+		QCOMPARE(di->terminals.at(19).name, QStringLiteral("L- (Masse)"));
 		QCOMPARE(di->connections.size(), 3);
 		QCOMPARE(di->templates.size(), 2);
 		const PlcCatalogTemplateRecommendation *recommendation =
@@ -100,6 +128,13 @@ private slots:
 		QCOMPARE(module.manufacturer, di->manufacturer);
 		QCOMPARE(module.type, di->type);
 		QCOMPARE(module.order_number, di->order_number);
+		QCOMPARE(module.terminals.size(), 20);
+		QSet<QUuid> terminal_uuids;
+		for (const PlcTerminal &terminal : module.terminals) {
+			QVERIFY(!terminal.uuid.isNull());
+			terminal_uuids.insert(terminal.uuid);
+		}
+		QCOMPARE(terminal_uuids.size(), 20);
 		QCOMPARE(module.channels.size(), 16);
 		QSet<QUuid> channel_uuids;
 		for (int i = 0 ; i < module.channels.size() ; ++i) {
@@ -114,6 +149,15 @@ private slots:
 			QVERIFY(channel.tag.isEmpty());
 			QVERIFY(channel.address_length.has_value());
 			QCOMPARE(*channel.address_length, 1);
+			QVERIFY(terminal_uuids.contains(channel.terminal_uuid));
+			const QString pin = i < 8 ? QString::number(i + 1)
+									 : QString::number(i + 3);
+				const PlcTerminal *linked = nullptr;
+				for (const PlcTerminal &terminal : module.terminals)
+					if (terminal.uuid == channel.terminal_uuid)
+						linked = &terminal;
+				QVERIFY(linked);
+				QCOMPARE(linked->number, pin);
 		}
 		QCOMPARE(channel_uuids.size(), 16);
 		QVERIFY(di->differences(module).isEmpty());
@@ -142,6 +186,10 @@ private slots:
 		module.unknown_children.append(QStringLiteral("<plc_vendor_module/>"));
 		module.channels[0].unknown_attributes.insert(
 					QStringLiteral("channel-extra"), QStringLiteral("y"));
+		module.terminals[0].unknown_attributes.insert(
+					QStringLiteral("terminal-extra"), QStringLiteral("t"));
+		catalog.devices[0].terminals[0].unknown_attributes.insert(
+					QStringLiteral("device-terminal-extra"), QStringLiteral("u"));
 		module.connections[0].unknown_attributes.insert(
 					QStringLiteral("connection-extra"), QStringLiteral("z"));
 		module.templates[0].unknown_attributes.insert(
@@ -161,6 +209,10 @@ private slots:
 		QVERIFY(!reread.modules[0].unknown_children.isEmpty());
 		QCOMPARE(reread.modules[0].channels[0].unknown_attributes.value(
 					 QStringLiteral("channel-extra")), QStringLiteral("y"));
+		QCOMPARE(reread.modules[0].terminals[0].unknown_attributes.value(
+					 QStringLiteral("terminal-extra")), QStringLiteral("t"));
+		QCOMPARE(reread.devices[0].terminals[0].unknown_attributes.value(
+					 QStringLiteral("device-terminal-extra")), QStringLiteral("u"));
 		QCOMPARE(reread.modules[0].connections[0].unknown_attributes.value(
 					 QStringLiteral("connection-extra")), QStringLiteral("z"));
 		QCOMPARE(reread.modules[0].templates[0].unknown_attributes.value(
@@ -196,7 +248,9 @@ private slots:
 		const PlcCatalog old = PlcCatalog::fromXml(old_document.documentElement());
 		QVERIFY(!old.isNull());
 		QCOMPARE(old.modules.size(), 1);
+		QVERIFY(old.devices.isEmpty());
 		QCOMPARE(old.modules.first().name, QStringLiteral("Old"));
+		QVERIFY(old.modules.first().terminals.isEmpty());
 		QVERIFY(old.modules.first().channels.isEmpty());
 		QVERIFY(old.modules.first().connections.isEmpty());
 		QVERIFY(old.modules.first().templates.isEmpty());
@@ -230,6 +284,12 @@ private slots:
 			const PlcCatalogModule &target = copy.modules.at(i);
 			QVERIFY(target.uuid != source.uuid);
 			QVERIFY(target.channels.first().uuid != source.channels.first().uuid);
+			if (!source.terminals.isEmpty()) {
+				QVERIFY(target.terminals.first().uuid != source.terminals.first().uuid);
+				QVERIFY(target.channels.first().terminal_uuid
+						!= source.channels.first().terminal_uuid);
+				QCOMPARE(target.terminals.first().number, source.terminals.first().number);
+			}
 			QVERIFY(target.connections.first().uuid != source.connections.first().uuid);
 			QVERIFY(target.templates.first().uuid != source.templates.first().uuid);
 		}
@@ -386,7 +446,9 @@ private slots:
 		QVERIFY(stored->catalog_version.has_value());
 		QCOMPARE(*stored->catalog_version, catalog.version);
 		QCOMPARE(stored->catalog_name, catalog.name);
+		QCOMPARE(stored->terminals.size(), 20);
 		QCOMPARE(stored->channels.size(), 16);
+		QVERIFY(!stored->channels.first().terminal_uuid.isNull());
 		QVERIFY(catalog_module->differences(*stored).isEmpty());
 
 		reopened.dataBase()->updateDB();
@@ -401,6 +463,35 @@ private slots:
 		QCOMPARE(query.value(1).toString(), catalog_module->uuid.toString());
 		QCOMPARE(query.value(2).toInt(), catalog.version);
 		QCOMPARE(query.value(3).toString(), catalog.name);
+
+		QSqlQuery terminals = reopened.dataBase()->newQuery(
+					QStringLiteral("SELECT terminal_uuid, owner_kind, owner_uuid, number, name, kind "
+								   "FROM qet_plc_terminals WHERE owner_uuid = '%1' "
+								   "ORDER BY CAST(number AS INTEGER)")
+							.arg(module.uuid.toString()), &error);
+		QVERIFY2(error.isEmpty(), qPrintable(error));
+		int terminal_rows = 0;
+		while (terminals.next()) {
+			++terminal_rows;
+			QCOMPARE(terminals.value(1).toString(), QStringLiteral("module"));
+			QCOMPARE(terminals.value(2).toString(), module.uuid.toString());
+		}
+		QCOMPARE(terminal_rows, 20);
+
+		QSqlQuery channel_terminal = reopened.dataBase()->newQuery(
+					QStringLiteral("SELECT terminal_uuid, terminal_connector, terminal_number, "
+								   "terminal_name, terminal_kind "
+								   "FROM qet_plc_channels WHERE channel_uuid = '%1'")
+							.arg(module.channels.first().uuid.toString()), &error);
+		QVERIFY2(error.isEmpty(), qPrintable(error));
+		QVERIFY(channel_terminal.next());
+		QCOMPARE(channel_terminal.value(0).toString(),
+				 module.channels.first().terminal_uuid.toString());
+		QCOMPARE(channel_terminal.value(1).toString(), QString());
+		QCOMPARE(channel_terminal.value(2).toString(), QStringLiteral("1"));
+		QCOMPARE(channel_terminal.value(3).toString(), QStringLiteral("DI"));
+		QCOMPARE(channel_terminal.value(4).toString(), QStringLiteral("io"));
+		QVERIFY(!channel_terminal.next());
 	}
 };
 

@@ -25,8 +25,11 @@
 #include "qetapptest.h"
 #include "qetproject.h"
 
+#include <QComboBox>
 #include <QLineEdit>
+#include <QPushButton>
 #include <QSqlQuery>
+#include <QTableWidget>
 #include <QToolButton>
 #include <QUndoStack>
 #include <QUuid>
@@ -389,6 +392,21 @@ private slots:
 		project.undoStack()->undo();
 		QVERIFY(!project.plcManager().module(from_catalog));
 
+		const PlcCatalogDevice *catalog_device =
+				catalog.deviceByOrderNumber(QStringLiteral("6ES7 516-3AN00-0AB0"));
+		QVERIFY(catalog_device);
+		const QUuid device_from_catalog = PlcEditService::addDeviceFromCatalog(
+					&project, station1_uuid, catalog, catalog_device->uuid);
+		QVERIFY(!device_from_catalog.isNull());
+		const PlcDevice *added_device =
+				project.plcManager().device(device_from_catalog);
+		QVERIFY(added_device);
+		QCOMPARE(added_device->terminals.size(), 7);
+		QCOMPARE(project.undoStack()->undoText(),
+					 QStringLiteral("Add device"));
+		project.undoStack()->undo();
+		QVERIFY(!project.plcManager().device(device_from_catalog));
+
 		const int merge_start_index = project.undoStack()->index();
 		const PlcManager base = project.plcManager();
 		PlcManager first = base;
@@ -444,10 +462,23 @@ private slots:
 		source.unknown_attributes.insert(QStringLiteral("vendor"), QStringLiteral("ACME"));
 		source.unknown_children.append(QStringLiteral("<plc_vendor_extension/>"));
 
+		PlcTerminal source_terminal;
+		source_terminal.uuid = QUuid::createUuid();
+		source_terminal.number = QStringLiteral("1");
+		source_terminal.name = QStringLiteral("L+");
+		source_terminal.kind = QStringLiteral("power");
+		source.terminal_uuid = source_terminal.uuid;
+
 		PlcEditorDialog dialog(PlcEditorDialog::Kind::Channel);
+		dialog.setChannelTerminals({source_terminal});
 		dialog.setChannel(source);
 		QVERIFY(dialog.validate());
 		QCOMPARE(dialog.channel(), source);
+		auto *terminal_combo = dialog.findChild<QComboBox *>(
+					QStringLiteral("plc_field_terminal"));
+		QVERIFY(terminal_combo);
+		QCOMPARE(terminal_combo->currentData().toString(),
+				 source_terminal.uuid.toString());
 
 		auto *number = dialog.findChild<QLineEdit *>(QStringLiteral("plc_field_number"));
 		auto *data_type = dialog.findChild<QLineEdit *>(QStringLiteral("plc_field_data_type"));
@@ -520,6 +551,13 @@ private slots:
 		PlcModule module;
 		module.label = QStringLiteral("M1");
 		module.comment = QStringLiteral("Module comment");
+		PlcTerminal module_terminal;
+		module_terminal.uuid = QUuid::createUuid();
+		module_terminal.number = QStringLiteral("19");
+		module_terminal.name = QStringLiteral("L+");
+		module_terminal.kind = QStringLiteral("power");
+		module_terminal.description = QStringLiteral("24 V DC");
+		module.terminals = {module_terminal};
 		module_dialog.setModule(module);
 		QVERIFY(!module_dialog.validate(&error));
 		auto *module_name = module_dialog.findChild<QLineEdit *>(
@@ -529,6 +567,110 @@ private slots:
 		QVERIFY(module_dialog.validate(&error));
 		QCOMPARE(module_dialog.module().label, module.label);
 		QCOMPARE(module_dialog.module().comment, module.comment);
+		auto *terminals_table = module_dialog.findChild<QTableWidget *>(
+					QStringLiteral("plc_terminals"));
+		QVERIFY(terminals_table);
+		QCOMPARE(terminals_table->rowCount(), 1);
+		QCOMPARE(terminals_table->item(0, 1)->text(), QStringLiteral("19"));
+		terminals_table->item(0, 2)->setText(QStringLiteral("L+ edited"));
+		auto *add_terminal = module_dialog.findChild<QPushButton *>(
+					QStringLiteral("plc_terminal_add"));
+		QVERIFY(add_terminal);
+		add_terminal->click();
+		QCOMPARE(terminals_table->rowCount(), 2);
+		terminals_table->item(1, 0)->setText(QStringLiteral("X1"));
+		terminals_table->item(1, 1)->setText(QStringLiteral("1"));
+		terminals_table->item(1, 2)->setText(QStringLiteral("Ethernet"));
+		terminals_table->item(1, 3)->setText(QStringLiteral("communication"));
+		const QList<PlcTerminal> edited_terminals =
+				module_dialog.module().terminals;
+		QCOMPARE(edited_terminals.size(), 2);
+		QCOMPARE(edited_terminals.first().uuid, module_terminal.uuid);
+		QCOMPARE(edited_terminals.first().name, QStringLiteral("L+ edited"));
+		QCOMPARE(edited_terminals.at(1).connector, QStringLiteral("X1"));
+		QCOMPARE(edited_terminals.at(1).name, QStringLiteral("Ethernet"));
+		QVERIFY(edited_terminals.at(1).uuid != module_terminal.uuid);
+	}
+
+	void terminalCopyAndChannelMove()
+	{
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		const PlcCatalog catalog = PlcCatalog::siemensS7Example();
+		const PlcCatalogModule *catalog_module =
+				catalog.moduleByOrderNumber(QStringLiteral("6ES7 521-1BH00-0AB0"));
+		QVERIFY(catalog_module);
+		const QUuid cpu_uuid = project.plcManager().stations.first()
+				.devices.first().uuid;
+		const QUuid module_uuid = PlcEditService::addModuleFromCatalog(
+					&project, cpu_uuid, catalog, catalog_module->uuid);
+		QVERIFY(!module_uuid.isNull());
+		const PlcModule *source = project.plcManager().module(module_uuid);
+		QVERIFY(source);
+		QCOMPARE(source->terminals.size(), 20);
+		QSet<QUuid> source_terminals;
+		for (const PlcTerminal &terminal : source->terminals)
+			source_terminals.insert(terminal.uuid);
+		QVERIFY(source_terminals.contains(source->channels.first().terminal_uuid));
+
+		const QUuid channel_uuid = source->channels.first().uuid;
+		const QUuid duplicate_channel_uuid =
+				PlcEditService::duplicateChannel(&project, channel_uuid);
+		QVERIFY(!duplicate_channel_uuid.isNull());
+		QVERIFY(project.plcManager().channel(duplicate_channel_uuid)
+				->terminal_uuid.isNull());
+		QCOMPARE(project.undoStack()->undoText(), QStringLiteral("Duplicate channel"));
+		project.undoStack()->undo();
+		QVERIFY(!project.plcManager().channel(duplicate_channel_uuid));
+
+		PlcModule without_terminal = *project.plcManager().module(module_uuid);
+		const QUuid linked_terminal = without_terminal.channels.first().terminal_uuid;
+		for (int i = 0 ; i < without_terminal.terminals.size() ; ++i)
+			if (without_terminal.terminals.at(i).uuid == linked_terminal) {
+				without_terminal.terminals.removeAt(i);
+				break;
+			}
+		QVERIFY(PlcEditService::editModule(&project, without_terminal));
+		QVERIFY(project.plcManager().module(module_uuid)->channels.first()
+				.terminal_uuid.isNull());
+		QCOMPARE(project.undoStack()->undoText(), QStringLiteral("Edit module"));
+		project.undoStack()->undo();
+		QCOMPARE(project.plcManager().module(module_uuid)->channels.first()
+				.terminal_uuid, linked_terminal);
+
+		const QUuid duplicate_uuid =
+				PlcEditService::duplicateModule(&project, module_uuid);
+		QVERIFY(!duplicate_uuid.isNull());
+		const PlcModule *duplicate = project.plcManager().module(duplicate_uuid);
+		QVERIFY(duplicate);
+		QCOMPARE(duplicate->terminals.size(), 20);
+		QSet<QUuid> duplicate_terminals;
+		for (const PlcTerminal &terminal : duplicate->terminals) {
+			QVERIFY(!source_terminals.contains(terminal.uuid));
+			duplicate_terminals.insert(terminal.uuid);
+		}
+		QVERIFY(duplicate_terminals.contains(duplicate->channels.first().terminal_uuid));
+		QCOMPARE(project.undoStack()->undoText(), QStringLiteral("Duplicate module"));
+		project.undoStack()->undo();
+		QVERIFY(!project.plcManager().module(duplicate_uuid));
+
+		PlcModule empty_module;
+		empty_module.name = QStringLiteral("Empty");
+		const QUuid empty_uuid =
+				PlcEditService::addModule(&project, cpu_uuid, empty_module);
+		QVERIFY(!empty_uuid.isNull());
+		const QUuid original_channel_uuid =
+				project.plcManager().module(module_uuid)->channels.first().uuid;
+		QVERIFY(PlcEditService::moveChannel(
+					&project, original_channel_uuid, empty_uuid, 0));
+		const PlcModule *target = project.plcManager().module(empty_uuid);
+		QVERIFY(target);
+		QCOMPARE(target->channels.size(), 1);
+		QVERIFY(target->channels.first().terminal_uuid.isNull());
+		project.undoStack()->undo();
+		QCOMPARE(project.plcManager().module(module_uuid)->channels.size(), 16);
+		QVERIFY(!project.plcManager().module(module_uuid)->channels.first()
+				.terminal_uuid.isNull());
 	}
 
 	void dockEditActionsUseUndo()

@@ -58,13 +58,40 @@
     <plc_manager version="1">
         <plc_station uuid="{2a000001-0001-4000-8000-000000000001}" name="Station_1" comment="Abfüllanlage Linie 1">
             <plc_device uuid="{2a000002-0001-4000-8000-000000000001}" kind="cpu" name="-K1" manufacturer="Siemens" type="SIMATIC S7-1500 CPU 1516-3 PN/DP" order_number="6ES7 516-3AN00-0AB0" comment="Haupt-CPU">
+                <plc_terminal uuid="{7cecd262-68b9-5ebc-b7eb-38883964242e}" connector="X80" number="1" name="L+" kind="power" description="24 V DC supply"/>
+                <plc_terminal uuid="{1712d5a7-4533-59ae-b246-bfd8a5d3a68d}" connector="X80" number="2" name="L+" kind="power" description="24 V DC supply"/>
+                <plc_terminal uuid="{03c01742-fa50-5c52-8490-ee3d0532f4f8}" connector="X80" number="3" name="L-" kind="power" description="0 V / Masse"/>
+                <plc_terminal uuid="{e75846df-08c6-5723-a104-272e242e143c}" connector="X80" number="4" name="L-" kind="power" description="0 V / Masse"/>
+                <plc_terminal uuid="{7fe1af98-447e-594e-bc17-2a76c4bb0df7}" connector="X1" number="1" name="Ethernet" kind="communication" description="PROFINET port 1"/>
+                <plc_terminal uuid="{7aab0094-1c08-52bf-a960-57f7213a1da6}" connector="X1" number="2" name="Ethernet" kind="communication" description="PROFINET port 2"/>
+                <plc_terminal uuid="{cf6a31cc-ab96-57bf-8c66-7637aa6366d0}" connector="X3" name="PROFIBUS" kind="communication" description="PROFIBUS port"/>
                 <plc_module uuid="{2a000003-0001-4000-8000-000000000001}" name="DI 16x24VDC" manufacturer="Siemens" type="SM 521" order_number="6ES7 521-1BH00-0AB0" position="1" comment="Digitaleingänge Rack 0 Steckplatz 1">
-                    <plc_channel uuid="{2a000004-0001-4000-8000-000000000001}" number="0" io_type="input" signal_kind="digital" data_type="bool" tag="Start_PB" address="%I0.0" address_offset="0" address_length="1" function_text="Start-Taster" comment="NO"/>
-                    <plc_channel uuid="{2a000004-0001-4000-8000-000000000002}" number="1" io_type="input" signal_kind="digital" data_type="bool" tag="Stop_PB" address="%I0.1" address_offset="1" address_length="1" function_text="Stop-Taster" comment="NC"/>
-                    <plc_channel uuid="{2a000004-0001-4000-8000-000000000003}" number="2" io_type="input" signal_kind="digital" data_type="bool" tag="Guard_1_Closed" address="%I0.2" address_offset="2" address_length="1" function_text="Schutztür 1 geschlossen" comment="NC"/>
-                    <plc_channel uuid="{2a000004-0001-4000-8000-000000000004}" number="3" io_type="input" signal_kind="digital" data_type="bool" tag="Guard_2_Closed" address="%I0.3" address_offset="3" address_length="1" function_text="Schutztür 2 geschlossen" comment="NC"/>
-                    <plc_channel uuid="{2a000004-0001-4000-8000-000000000005}" number="4" io_type="input" signal_kind="digital" data_type="bool" tag="Tank_1_High" address="%I0.4" address_offset="4" address_length="1" function_text="Füllstand Tank 1 hoch"/>
-                    <plc_channel uuid="{2a000004-0001-4000-8000-000000000006}" number="5" io_type="input" signal_kind="digital" data_type="bool" tag="Tank_2_High" address="%I0.5" address_offset="5" address_length="1" function_text="Füllstand Tank 2 hoch"/>
+                    <plc_terminal uuid="{6224a917-73b9-59ca-81cc-82f45d644d46}" number="1" name="DI" kind="io" description="Digital input"/>
+                    <plc_terminal uuid="{f04f4379-4bc3-5f17-8cad-90f2bcaabca4}" number="2" name="DI" kind="io" description="Digital input"/>
+                    <plc_terminal uuid="{1881d037-abde-5f93-a451-fb7251602754}" number="3" name="DI" kind="io" description="Digital input"/>
+                    <plc_terminal uuid="{9006fb70-6b9b-5e72-8c10-59d0e47dc59d}" number="4" name="DI" kind="io" description="Digital input"/>
+                    <plc_terminal uuid="{f7fd0279-bb53-5eee-9a5e-603d80824b15}" number="5" name="DI" kind="io" description="Digital input"/>
+                    <plc_terminal uuid="{a8d62afd-b97b-54bb-bfbd-0b5a6eb32d1b}" number="6" name="DI" kind="io" description="Digital input"/>
+                    <plc_terminal uuid="{21266860-b163-580b-a3d2-2b19b96d6d25}" number="7" name="DI" kind="io" description="Digital input"/>
+                    <plc_terminal uuid="{af516bf9-5f11-5d25-a4b4-ccbd4f07e756}" number="8" name="DI" kind="io" description="Digital input"/>
+                    <plc_terminal uuid="{ac355228-80dc-52ed-b2cd-4a3a57a24d9f}" number="9" name="Not used" kind="reserve" description="Unassigned terminal"/>
+                    <plc_terminal uuid="{88de03d2-8214-51d4-a27a-d9741ee15bac}" number="10" name="Not used" kind="reserve" description="Unassigned terminal"/>
+                    <plc_terminal uuid="{3c1c8ac8-d36a-5fb6-a27e-d8ffa83d58fc}" number="11" name="DI" kind="io" description="Digital input"/>
+                    <plc_terminal uuid="{a2965a1a-6fda-5406-9242-7ab1c5b9bc43}" number="12" name="DI" kind="io" description="Digital input"/>
+                    <plc_terminal uuid="{409f44cc-4031-536b-912d-22c7f7ced17e}" number="13" name="DI" kind="io" description="Digital input"/>
+                    <plc_terminal uuid="{c19c7355-56ec-5662-9853-db9c8ed9dd76}" number="14" name="DI" kind="io" description="Digital input"/>
+                    <plc_terminal uuid="{1068f827-a7d3-57aa-8ea1-298356b14a3f}" number="15" name="DI" kind="io" description="Digital input"/>
+                    <plc_terminal uuid="{40519888-a3bb-5bb8-b084-7525e7d76dce}" number="16" name="DI" kind="io" description="Digital input"/>
+                    <plc_terminal uuid="{8d416579-debc-5705-bdc5-026846bb15ba}" number="17" name="DI" kind="io" description="Digital input"/>
+                    <plc_terminal uuid="{bd92ec42-afa1-5001-947f-c98294b01075}" number="18" name="DI" kind="io" description="Digital input"/>
+                    <plc_terminal uuid="{ec17ab22-f0f3-5230-b1c8-b76586871725}" number="19" name="L+" kind="power" description="24 V DC supply"/>
+                    <plc_terminal uuid="{31ffdae9-feed-5ab3-8a76-df5bf08cb7b6}" number="20" name="L- (Masse)" kind="power" description="0 V reference"/>
+                    <plc_channel uuid="{2a000004-0001-4000-8000-000000000001}" number="0" terminal_uuid="{6224a917-73b9-59ca-81cc-82f45d644d46}" io_type="input" signal_kind="digital" data_type="bool" tag="Start_PB" address="%I0.0" address_offset="0" address_length="1" function_text="Start-Taster" comment="NO"/>
+                    <plc_channel uuid="{2a000004-0001-4000-8000-000000000002}" number="1" terminal_uuid="{f04f4379-4bc3-5f17-8cad-90f2bcaabca4}" io_type="input" signal_kind="digital" data_type="bool" tag="Stop_PB" address="%I0.1" address_offset="1" address_length="1" function_text="Stop-Taster" comment="NC"/>
+                    <plc_channel uuid="{2a000004-0001-4000-8000-000000000003}" number="2" terminal_uuid="{1881d037-abde-5f93-a451-fb7251602754}" io_type="input" signal_kind="digital" data_type="bool" tag="Guard_1_Closed" address="%I0.2" address_offset="2" address_length="1" function_text="Schutztür 1 geschlossen" comment="NC"/>
+                    <plc_channel uuid="{2a000004-0001-4000-8000-000000000004}" number="3" terminal_uuid="{9006fb70-6b9b-5e72-8c10-59d0e47dc59d}" io_type="input" signal_kind="digital" data_type="bool" tag="Guard_2_Closed" address="%I0.3" address_offset="3" address_length="1" function_text="Schutztür 2 geschlossen" comment="NC"/>
+                    <plc_channel uuid="{2a000004-0001-4000-8000-000000000005}" number="4" terminal_uuid="{f7fd0279-bb53-5eee-9a5e-603d80824b15}" io_type="input" signal_kind="digital" data_type="bool" tag="Tank_1_High" address="%I0.4" address_offset="4" address_length="1" function_text="Füllstand Tank 1 hoch"/>
+                    <plc_channel uuid="{2a000004-0001-4000-8000-000000000006}" number="5" terminal_uuid="{a8d62afd-b97b-54bb-bfbd-0b5a6eb32d1b}" io_type="input" signal_kind="digital" data_type="bool" tag="Tank_2_High" address="%I0.5" address_offset="5" address_length="1" function_text="Füllstand Tank 2 hoch"/>
                 </plc_module>
                 <plc_module uuid="{2a000003-0002-4000-8000-000000000001}" name="AI 8xU/I/RTD" manufacturer="Siemens" type="SM 531" order_number="6ES7 531-7KF00-0AB0" position="2" comment="Analogeingänge Rack 0 Steckplatz 2">
                     <plc_channel uuid="{2a000004-0002-4000-8000-000000000001}" number="0" io_type="input" signal_kind="analog" data_type="int" tag="Tank_1_Level" address="%IW64" address_offset="512" address_length="16" function_text="Füllstand Tank 1" comment="4–20 mA"/>

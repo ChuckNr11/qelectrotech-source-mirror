@@ -44,6 +44,7 @@ struct PlcCatalogChannelTemplate
 	QString data_type;
 	int address_width = 0;
 	QString terminal;
+	QUuid terminal_uuid;
 	QString comment;
 	QMap<QString, QString> unknown_attributes;
 	QStringList unknown_children;
@@ -88,11 +89,36 @@ struct PlcCatalogTemplateRecommendation
 	{return !(*this == other);}
 };
 
+class PlcCatalog;
+
+/// A CPU / device template in a catalog with its physical terminals.
+struct PlcCatalogDevice
+{
+	QUuid uuid;
+	QString kind;
+	QString name;
+	QString manufacturer;
+	QString type;
+	QString order_number;
+	QString comment;
+	QList<PlcTerminal> terminals;
+	QMap<QString, QString> unknown_attributes;
+	QStringList unknown_children;
+
+	PlcCatalogDevice copied() const;
+	PlcDevice instantiate(const PlcCatalog &catalog,
+						  const QUuid &new_uuid = QUuid()) const;
+	bool operator==(const PlcCatalogDevice &other) const;
+	bool operator!=(const PlcCatalogDevice &other) const
+	{return !(*this == other);}
+};
+
 /**
-	One catalog module: its identity and engineering fields, channel
-	templates, connections and recommended display templates. It is not a
-	project module; instantiate() copies it into a project module with a
-	fresh uuid and the catalog reference plus snapshot fields.
+	One catalog module: its identity and engineering fields, terminal
+	templates, channel templates, connections and recommended display
+	templates. It is not a project module; instantiate() copies it into a
+	project module with a fresh uuid and the catalog reference plus snapshot
+	fields.
 */
 class PlcCatalog;
 
@@ -106,6 +132,7 @@ struct PlcCatalogModule
 	QString comment;
 	QString device_type_ref;
 	QString article_ref;
+	QList<PlcTerminal> terminals;
 	QList<PlcCatalogChannelTemplate> channels;
 	QList<PlcCatalogConnection> connections;
 	QList<PlcCatalogTemplateRecommendation> templates;
@@ -140,6 +167,7 @@ class PlcCatalog
 		QString manufacturer;
 		QString series;
 		QString comment;
+		QList<PlcCatalogDevice> devices;
 		QList<PlcCatalogModule> modules;
 		QMap<QString, QString> unknown_attributes;
 		QStringList unknown_children;
@@ -148,6 +176,10 @@ class PlcCatalog
 		bool operator==(const PlcCatalog &other) const;
 		bool operator!=(const PlcCatalog &other) const {return !(*this == other);}
 
+		const PlcCatalogDevice *device(const QUuid &device_uuid) const;
+		const PlcCatalogDevice *deviceByOrderNumber(const QString &order_number) const;
+		PlcDevice instantiateDevice(const QUuid &device_uuid,
+									const QUuid &new_uuid = QUuid()) const;
 		const PlcCatalogModule *module(const QUuid &module_uuid) const;
 		const PlcCatalogModule *moduleByOrderNumber(const QString &order_number) const;
 		PlcModule instantiateModule(const QUuid &module_uuid,

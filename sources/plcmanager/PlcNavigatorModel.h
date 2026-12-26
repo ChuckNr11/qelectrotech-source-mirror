@@ -76,6 +76,7 @@ struct PlcNavigatorChannelInfo
 	QString station_higher_location;
 	QString device_label;
 	QString module_label;
+	QString terminal;
 	PlcChannel channel;
 	QSet<PlcNavigatorIssueKind> issue_kinds;
 	QString search_text;
@@ -115,7 +116,9 @@ enum class PlcTreeField {
 	Module,
 	Device,
 	Station,
-	Status
+	Status,
+	Terminal,
+	Terminals
 };
 
 struct PlcTreeFieldContext

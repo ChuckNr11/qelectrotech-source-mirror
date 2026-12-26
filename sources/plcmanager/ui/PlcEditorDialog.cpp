@@ -21,10 +21,18 @@
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QFormLayout>
+#include <QGroupBox>
+#include <QHBoxLayout>
+#include <QHeaderView>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QPushButton>
+#include <QSet>
+#include <QTableWidget>
 #include <QVBoxLayout>
 
+#include <algorithm>
+#include <functional>
 #include <optional>
 
 namespace {
@@ -99,6 +107,9 @@ PlcEditorDialog::PlcEditorDialog(Kind kind, QWidget *parent) :
 			break;
 	}
 
+	if (kind == Kind::Device || kind == Kind::Module)
+		addTerminalEditor();
+
 		//Keep the form layout as the first layout item: fields were added to
 		//it by addLine()/addChannelFields()
 	Q_UNUSED(form);
@@ -135,10 +146,15 @@ void PlcEditorDialog::addChannelFields()
 	signal->addItem(tr("Digital"), QStringLiteral("digital"));
 	signal->addItem(tr("Analog"), QStringLiteral("analog"));
 	m_combos.insert(QStringLiteral("signal_kind"), signal);
+	auto *terminal = new QComboBox(this);
+	terminal->setObjectName(QStringLiteral("plc_field_terminal"));
+	terminal->addItem(tr("(none)"), QString());
+	m_combos.insert(QStringLiteral("terminal"), terminal);
 	auto *form = qobject_cast<QFormLayout *>(layout()->itemAt(0)->layout());
 	if (form) {
 		form->addRow(tr("Direction"), direction);
 		form->addRow(tr("Signal"), signal);
+		form->addRow(tr("Terminal"), terminal);
 	}
 
 	addLine(QStringLiteral("data_type"), tr("Data type"));
@@ -154,6 +170,107 @@ void PlcEditorDialog::addChannelFields()
 	addLine(QStringLiteral("scale_factor"), tr("Scale factor"));
 	addLine(QStringLiteral("unit"), tr("Unit"));
 	addLine(QStringLiteral("status"), tr("Status"));
+}
+
+void PlcEditorDialog::addTerminalEditor()
+{
+	auto *group = new QGroupBox(tr("Terminals"), this);
+	auto *box_layout = new QVBoxLayout(group);
+	m_terminals = new QTableWidget(group);
+	m_terminals->setObjectName(QStringLiteral("plc_terminals"));
+	m_terminals->setColumnCount(6);
+	m_terminals->setHorizontalHeaderLabels({
+		tr("Connector"), tr("Number"), tr("Name"), tr("Kind"),
+		tr("Description"), tr("Comment")});
+	m_terminals->horizontalHeader()->setStretchLastSection(true);
+	m_terminals->verticalHeader()->setVisible(false);
+	m_terminals->setSelectionBehavior(QAbstractItemView::SelectRows);
+	box_layout->addWidget(m_terminals);
+
+	auto *buttons = new QHBoxLayout();
+	auto *add = new QPushButton(tr("Add terminal"), group);
+	add->setObjectName(QStringLiteral("plc_terminal_add"));
+	auto *remove = new QPushButton(tr("Remove terminal"), group);
+	remove->setObjectName(QStringLiteral("plc_terminal_remove"));
+	buttons->addWidget(add);
+	buttons->addWidget(remove);
+	buttons->addStretch(1);
+	box_layout->addLayout(buttons);
+	connect(add, &QPushButton::clicked, this, [this]() {
+		addTerminalRow(PlcTerminal());
+	});
+	connect(remove, &QPushButton::clicked, this,
+			&PlcEditorDialog::removeSelectedTerminal);
+	layout()->addWidget(group);
+}
+
+void PlcEditorDialog::addTerminalRow(const PlcTerminal &terminal)
+{
+	if (!m_terminals) return;
+	const int row = m_terminals->rowCount();
+	m_terminals->insertRow(row);
+	QUuid uuid = terminal.uuid;
+	if (uuid.isNull())
+		uuid = QUuid::createUuid();
+	const QStringList texts{
+		terminal.connector, terminal.number, terminal.name, terminal.kind,
+		terminal.description, terminal.comment};
+	for (int column = 0 ; column < texts.size() ; ++column) {
+		auto *item = new QTableWidgetItem(texts.at(column));
+		if (column == 0)
+			item->setData(Qt::UserRole, uuid.toString());
+		m_terminals->setItem(row, column, item);
+	}
+}
+
+void PlcEditorDialog::removeSelectedTerminal()
+{
+	if (!m_terminals) return;
+	QList<int> rows;
+	if (m_terminals->selectionModel()) {
+		for (const QModelIndex &index : m_terminals->selectionModel()->selectedRows())
+			rows << index.row();
+	}
+	std::sort(rows.begin(), rows.end(), std::greater<int>());
+	for (const int row : rows) {
+		if (row >= 0 && row < m_terminals->rowCount())
+			m_terminals->removeRow(row);
+	}
+}
+
+QList<PlcTerminal> PlcEditorDialog::editedTerminals(
+		const QList<PlcTerminal> &originals) const
+{
+	QList<PlcTerminal> result;
+	if (!m_terminals) return originals;
+	QHash<QUuid, PlcTerminal> by_uuid;
+	for (const PlcTerminal &terminal : originals)
+		by_uuid.insert(terminal.uuid, terminal);
+	const auto cell = [this](int row, int column) {
+		const QTableWidgetItem *item = m_terminals->item(row, column);
+		return item ? item->text() : QString();
+	};
+	for (int row = 0 ; row < m_terminals->rowCount() ; ++row) {
+		const QTableWidgetItem *first = m_terminals->item(row, 0);
+		const QUuid uuid = first
+				? QUuid(first->data(Qt::UserRole).toString()) : QUuid();
+		PlcTerminal terminal = by_uuid.value(uuid);
+		if (terminal.uuid.isNull())
+			terminal.uuid = uuid.isNull() ? QUuid::createUuid() : uuid;
+		terminal.connector = cell(row, 0);
+		terminal.number = cell(row, 1);
+		terminal.name = cell(row, 2);
+		terminal.kind = cell(row, 3);
+		terminal.description = cell(row, 4);
+		terminal.comment = cell(row, 5);
+		if (terminal.connector.isEmpty() && terminal.number.isEmpty()
+				&& terminal.name.isEmpty() && terminal.kind.isEmpty()
+				&& terminal.description.isEmpty()
+				&& terminal.comment.isEmpty())
+			continue;
+		result.append(terminal);
+	}
+	return result;
 }
 
 QString PlcEditorDialog::text(const QString &key) const
@@ -182,6 +299,11 @@ void PlcEditorDialog::setStation(const PlcStation &station)
 void PlcEditorDialog::setDevice(const PlcDevice &device)
 {
 	m_device = device;
+	if (m_terminals) {
+		m_terminals->setRowCount(0);
+		for (const PlcTerminal &terminal : device.terminals)
+			addTerminalRow(terminal);
+	}
 	setText(QStringLiteral("kind"), device.kind);
 	setText(QStringLiteral("name"), device.name);
 	setText(QStringLiteral("label"), device.label);
@@ -194,6 +316,11 @@ void PlcEditorDialog::setDevice(const PlcDevice &device)
 void PlcEditorDialog::setModule(const PlcModule &module)
 {
 	m_module = module;
+	if (m_terminals) {
+		m_terminals->setRowCount(0);
+		for (const PlcTerminal &terminal : module.terminals)
+			addTerminalRow(terminal);
+	}
 	setText(QStringLiteral("name"), module.name);
 	setText(QStringLiteral("label"), module.label);
 	setText(QStringLiteral("position"), module.position);
@@ -230,6 +357,32 @@ void PlcEditorDialog::setChannel(const PlcChannel &channel)
 	setText(QStringLiteral("scale_factor"), channel.scale_factor);
 	setText(QStringLiteral("unit"), channel.unit);
 	setText(QStringLiteral("status"), channel.status);
+	if (QComboBox *combo = m_combos.value(QStringLiteral("terminal"))) {
+		int index = combo->findData(channel.terminal_uuid.toString());
+		if (index < 0 && !channel.terminal_uuid.isNull()) {
+			combo->addItem(channel.terminal_uuid.toString(),
+						   channel.terminal_uuid.toString());
+			index = combo->count() - 1;
+		}
+		combo->setCurrentIndex(index < 0 ? 0 : index);
+	}
+}
+
+void PlcEditorDialog::setChannelTerminals(const QList<PlcTerminal> &terminals)
+{
+	QComboBox *combo = m_combos.value(QStringLiteral("terminal"));
+	if (!combo) return;
+	combo->clear();
+	combo->addItem(tr("(none)"), QString());
+	for (const PlcTerminal &terminal : terminals)
+		combo->addItem(terminal.displayText(), terminal.uuid.toString());
+	int index = combo->findData(m_channel.terminal_uuid.toString());
+	if (index < 0 && !m_channel.terminal_uuid.isNull()) {
+		combo->addItem(m_channel.terminal_uuid.toString(),
+					   m_channel.terminal_uuid.toString());
+		index = combo->count() - 1;
+	}
+	combo->setCurrentIndex(index < 0 ? 0 : index);
 }
 
 PlcStation PlcEditorDialog::station() const
@@ -254,6 +407,7 @@ PlcDevice PlcEditorDialog::device() const
 	device.type = text(QStringLiteral("type"));
 	device.order_number = text(QStringLiteral("order_number"));
 	device.comment = text(QStringLiteral("comment"));
+	device.terminals = editedTerminals(m_device.terminals);
 	return device;
 }
 
@@ -267,6 +421,14 @@ PlcModule PlcEditorDialog::module() const
 	module.type = text(QStringLiteral("type"));
 	module.order_number = text(QStringLiteral("order_number"));
 	module.comment = text(QStringLiteral("comment"));
+	module.terminals = editedTerminals(m_module.terminals);
+	QSet<QUuid> terminal_uuids;
+	for (const PlcTerminal &terminal : module.terminals)
+		terminal_uuids.insert(terminal.uuid);
+	for (PlcChannel &channel : module.channels)
+		if (!channel.terminal_uuid.isNull()
+				&& !terminal_uuids.contains(channel.terminal_uuid))
+			channel.terminal_uuid = QUuid();
 	return module;
 }
 
@@ -295,6 +457,8 @@ PlcChannel PlcEditorDialog::channel() const
 	channel.scale_factor = text(QStringLiteral("scale_factor"));
 	channel.unit = text(QStringLiteral("unit"));
 	channel.status = text(QStringLiteral("status"));
+	if (QComboBox *combo = m_combos.value(QStringLiteral("terminal")))
+		channel.terminal_uuid = QUuid(combo->currentData().toString());
 	return channel;
 }
 

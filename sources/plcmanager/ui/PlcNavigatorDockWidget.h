@@ -111,6 +111,7 @@ class PlcNavigatorDockWidget : public QDockWidget
 		void configureTreeColumns();
 		void addStation();
 		void addDevice();
+		void addDeviceFromCatalog();
 		void addModule();
 		void addChannel();
 		void addModuleFromCatalog();

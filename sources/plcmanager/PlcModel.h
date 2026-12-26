@@ -31,6 +31,32 @@
 struct PlcStation;
 
 /**
+	One physical connection point of a device or module: a terminal, a
+	power contact or a communication port. Terms are grouped by an
+	optional connector name (e.g. X80, X1, X3) and a number, with kind
+	free text so unknown XML values survive a round trip.
+*/
+struct PlcTerminal
+{
+	QUuid uuid;
+	QString connector;
+	QString number;
+	QString name;
+	QString kind;
+	QString description;
+	QString comment;
+	QMap<QString, QString> unknown_attributes;
+	QStringList unknown_children;
+
+	bool isNull() const {return uuid.isNull();}
+	PlcTerminal copied() const;
+	QString designation() const;
+	QString displayText() const;
+	bool operator==(const PlcTerminal &other) const;
+	bool operator!=(const PlcTerminal &other) const {return !(*this == other);}
+};
+
+/**
 	One channel of a PLC module. Its address is kept as the raw text and,
 	optionally, as the parsed bit offset and length; fields the schema
 	does not use stay empty and are not written.
@@ -54,6 +80,7 @@ struct PlcChannel
 	QString scale_factor;
 	QString unit;
 	QString status;
+	QUuid terminal_uuid;
 	QMap<QString, QString> unknown_attributes;
 	QStringList unknown_children;
 
@@ -78,6 +105,7 @@ struct PlcModule
 	QUuid catalog_module_uuid;
 	std::optional<int> catalog_version;
 	QString catalog_name;
+	QList<PlcTerminal> terminals;
 	QList<PlcChannel> channels;
 	QMap<QString, QString> unknown_attributes;
 	QStringList unknown_children;
@@ -102,6 +130,7 @@ struct PlcDevice
 	QUuid parent_uuid;
 	QString comment;
 	QString label;
+	QList<PlcTerminal> terminals;
 	QList<PlcModule> modules;
 	QMap<QString, QString> unknown_attributes;
 	QStringList unknown_children;

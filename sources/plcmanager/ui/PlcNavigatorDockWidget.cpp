@@ -56,6 +56,14 @@ QString displayName(const QString &name, const QString &fallback)
 	return name.trimmed().isEmpty() ? fallback : name;
 }
 
+QString terminalSummary(const QList<PlcTerminal> &terminals)
+{
+	QStringList parts;
+	for (const PlcTerminal &terminal : terminals)
+		parts << terminal.displayText();
+	return parts.join(QStringLiteral(", "));
+}
+
 } // namespace
 
 PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
@@ -153,11 +161,11 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 
 	m_table = new QTableWidget(m_splitter);
 	m_table->setObjectName(QStringLiteral("plc_navigator_channels"));
-	m_table->setColumnCount(11);
+	m_table->setColumnCount(12);
 	m_table->setHorizontalHeaderLabels({
 		tr("Tag"), tr("Address"), tr("Direction"), tr("Signal"),
 		tr("Data type"), tr("Function"), tr("Comment"), tr("Module"),
-		tr("Device"), tr("Station"), tr("Status")});
+		tr("Device"), tr("Station"), tr("Status"), tr("Terminal")});
 	m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
 	m_table->setSelectionMode(QAbstractItemView::ExtendedSelection);
 	m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -344,19 +352,22 @@ void PlcNavigatorDockWidget::restoreTableColumnState()
 	QSettings settings;
 	const QVariantList saved_order = settings.value(
 				QStringLiteral("plc_navigator/channel_table/column_order")).toList();
-	const QList<int> defaults{80, 85, 75, 70, 75, 130, 110, 110, 85, 95, 110};
+	const QList<int> defaults{80, 85, 75, 70, 75, 130, 110, 110, 85, 95, 110, 95};
 	QList<int> order;
 	QSet<int> seen;
-	if (saved_order.size() == count) {
+	if (saved_order.size() == count || saved_order.size() == count - 1) {
+		const int saved_count = saved_order.size();
 		for (const QVariant &value : saved_order) {
 			const int index = value.toInt();
-			if (index < 0 || index >= count || seen.contains(index)) {
+			if (index < 0 || index >= saved_count || seen.contains(index)) {
 				order.clear();
 				break;
 			}
 			seen.insert(index);
 			order << index;
 		}
+		if (order.size() == count - 1)
+			order << count - 1;
 	}
 	if (order.size() != count) {
 		order.clear();
@@ -366,7 +377,7 @@ void PlcNavigatorDockWidget::restoreTableColumnState()
 	const QVariantList saved_widths = settings.value(
 				QStringLiteral("plc_navigator/channel_table/column_widths")).toList();
 	QList<int> widths;
-	if (saved_widths.size() == count) {
+	if (saved_widths.size() == count || saved_widths.size() == count - 1) {
 		for (const QVariant &value : saved_widths) {
 			const int width = value.toInt();
 			if (width <= 0) {
@@ -375,6 +386,8 @@ void PlcNavigatorDockWidget::restoreTableColumnState()
 			}
 			widths << width;
 		}
+		if (widths.size() == count - 1)
+			widths << defaults.value(count - 1, 95);
 	}
 	if (widths.size() != count) {
 		widths.clear();
@@ -651,7 +664,8 @@ void PlcNavigatorDockWidget::populateTable()
 			info.module_name,
 			info.device_name,
 			info.station_name,
-			issueListText(info.issue_kinds)};
+			issueListText(info.issue_kinds),
+			info.terminal};
 		const QString tip = channelTooltip(info);
 		for (int column = 0 ; column < texts.size() ; ++column) {
 			auto *item = new QTableWidgetItem(texts.at(column));
@@ -831,6 +845,9 @@ QString PlcNavigatorDockWidget::deviceTooltip(const PlcStation &station,
 		rows << qMakePair(tr("Manufacturer"), device.manufacturer);
 	if (!device.type.isEmpty())
 		rows << qMakePair(tr("Type"), device.type);
+	const QString device_terminals = terminalSummary(device.terminals);
+	if (!device_terminals.isEmpty())
+		rows << qMakePair(tr("Terminals"), device_terminals);
 	if (!device.order_number.isEmpty())
 		rows << qMakePair(tr("Order number"), device.order_number);
 	if (!device.address_owner_uuid.isNull()) {
@@ -877,6 +894,9 @@ QString PlcNavigatorDockWidget::moduleTooltip(const PlcStation &station,
 	}
 	if (!module.position.isEmpty())
 		rows << qMakePair(tr("Position"), module.position);
+	const QString module_terminals = terminalSummary(module.terminals);
+	if (!module_terminals.isEmpty())
+		rows << qMakePair(tr("Terminals"), module_terminals);
 	if (!module.manufacturer.isEmpty())
 		rows << qMakePair(tr("Manufacturer"), module.manufacturer);
 	if (!module.type.isEmpty())
@@ -939,6 +959,8 @@ QString PlcNavigatorDockWidget::channelTooltip(
 		rows << qMakePair(tr("Unit"), channel.unit);
 	if (!channel.status.isEmpty())
 		rows << qMakePair(tr("Status"), channel.status);
+	if (!info.terminal.isEmpty())
+		rows << qMakePair(tr("Terminal"), info.terminal);
 	rows << qMakePair(tr("Module"), displayName(info.module_name,
 												tr("(unnamed module)")));
 	if (!info.module_position.isEmpty())
@@ -1445,6 +1467,10 @@ void PlcNavigatorDockWidget::onAddMenuAboutToShow()
 	QAction *device_action = m_add_menu->addAction(
 				tr("Add device..."), this, &PlcNavigatorDockWidget::addDevice);
 	device_action->setEnabled(!contextStationUuid(true).isNull());
+	QAction *device_catalog_action = m_add_menu->addAction(
+				tr("Add device from catalog..."), this,
+				&PlcNavigatorDockWidget::addDeviceFromCatalog);
+	device_catalog_action->setEnabled(!contextStationUuid(true).isNull());
 	QAction *module_action = m_add_menu->addAction(
 				tr("Add module..."), this, &PlcNavigatorDockWidget::addModule);
 	module_action->setEnabled(!contextDeviceUuid().isNull());
@@ -1488,6 +1514,48 @@ void PlcNavigatorDockWidget::addDevice()
 		afterChange(uuid);
 }
 
+void PlcNavigatorDockWidget::addDeviceFromCatalog()
+{
+	if (!m_project) return;
+	const QUuid station_uuid = contextStationUuid(true);
+	if (station_uuid.isNull()) {
+		QMessageBox::information(this, tr("Add device from catalog"),
+								 tr("Select or add a station first."));
+		return;
+	}
+	PlcCatalogLibrary library;
+	library.reload();
+	QList<PlcCatalog> catalogs = library.catalogs();
+	if (catalogs.isEmpty())
+		catalogs << PlcCatalog::siemensS7Example();
+	QStringList labels;
+	QList<QPair<int, int>> choices;
+	for (int c = 0 ; c < catalogs.size() ; ++c) {
+		const PlcCatalog &catalog = catalogs.at(c);
+		for (int d = 0 ; d < catalog.devices.size() ; ++d) {
+			const PlcCatalogDevice &device = catalog.devices.at(d);
+			labels << tr("%1 / %2 (%3)")
+					  .arg(catalog.name, device.name, device.order_number);
+			choices << qMakePair(c, d);
+		}
+	}
+	if (labels.isEmpty()) return;
+	bool ok = false;
+	const QString chosen = QInputDialog::getItem(
+				this, tr("Add device from catalog"), tr("Device:"),
+				labels, 0, false, &ok);
+	if (!ok) return;
+	const int index = labels.indexOf(chosen);
+	if (index < 0 || index >= choices.size()) return;
+	const auto choice = choices.at(index);
+	const PlcCatalog &catalog = catalogs.at(choice.first);
+	const QUuid catalog_device_uuid = catalog.devices.at(choice.second).uuid;
+	const QUuid uuid = PlcEditService::addDeviceFromCatalog(
+				m_project, station_uuid, catalog, catalog_device_uuid);
+	if (!uuid.isNull())
+		afterChange(uuid);
+}
+
 void PlcNavigatorDockWidget::addModule()
 {
 	if (!m_project) return;
@@ -1525,6 +1593,7 @@ void PlcNavigatorDockWidget::addChannel()
 	channel.address_offset = 0;
 	channel.address_length = 1;
 	PlcEditorDialog dialog(PlcEditorDialog::Kind::Channel, this);
+	dialog.setChannelTerminals(module->terminals);
 	dialog.setChannel(channel);
 	if (dialog.exec() != QDialog::Accepted) return;
 	const QUuid uuid = PlcEditService::addChannel(
@@ -1624,6 +1693,9 @@ void PlcNavigatorDockWidget::editSelected()
 			const PlcChannel *source = manager.channel(uuid);
 			if (!source) return;
 			PlcEditorDialog dialog(PlcEditorDialog::Kind::Channel, this);
+			const PlcModule *module = manager.module(contextModuleUuid());
+			if (module)
+				dialog.setChannelTerminals(module->terminals);
 			dialog.setChannel(*source);
 			if (dialog.exec() != QDialog::Accepted) return;
 			PlcChannel updated = dialog.channel();

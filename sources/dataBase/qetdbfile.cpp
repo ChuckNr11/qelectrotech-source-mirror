@@ -88,6 +88,7 @@ const QStringList our_views{QStringLiteral("drawing_item_view"), QStringLiteral(
 							QStringLiteral("qet_plc_devices"),
 							QStringLiteral("qet_plc_modules"),
 							QStringLiteral("qet_plc_channels"),
+							QStringLiteral("qet_plc_terminals"),
 							QStringLiteral("qet_plc_placements"),
 							QStringLiteral("qet_plc_terminal_refs"),
 							QStringLiteral("qet_plc_target_refs"),

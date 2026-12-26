@@ -305,6 +305,118 @@ private slots:
 				.hasAttribute(QStringLiteral("designation")));
 	}
 
+	void hardwareTerminalsRoundTripCopyAndViews()
+	{
+		PlcStation station;
+		station.uuid = QUuid::createUuid();
+		station.name = QStringLiteral("S");
+		PlcDevice device;
+		device.uuid = QUuid::createUuid();
+		device.kind = QStringLiteral("cpu");
+		device.name = QStringLiteral("-K1");
+		PlcTerminal power;
+		power.uuid = QUuid::createUuid();
+		power.connector = QStringLiteral("X80");
+		power.number = QStringLiteral("1");
+		power.name = QStringLiteral("L+");
+		power.kind = QStringLiteral("power");
+		power.description = QStringLiteral("24 V DC");
+		power.unknown_attributes.insert(QStringLiteral("terminal-extra"), QStringLiteral("x"));
+		power.unknown_children.append(QStringLiteral("<plc_vendor_terminal/>"));
+		device.terminals = {power};
+		PlcModule module;
+		module.uuid = QUuid::createUuid();
+		module.name = QStringLiteral("DI");
+		PlcTerminal input;
+		input.uuid = QUuid::createUuid();
+		input.number = QStringLiteral("1");
+		input.name = QStringLiteral("DI");
+		input.kind = QStringLiteral("io");
+		PlcTerminal unused;
+		unused.uuid = QUuid::createUuid();
+		unused.number = QStringLiteral("2");
+		unused.name = QStringLiteral("Not used");
+		unused.kind = QStringLiteral("reserve");
+		module.terminals = {input, unused};
+		PlcChannel channel = sampleChannel(QUuid::createUuid(), 0, QStringLiteral("Tag"));
+		channel.terminal_uuid = input.uuid;
+		module.channels = {channel};
+		device.modules = {module};
+		station.devices = {device};
+		PlcManager manager;
+		manager.version = 1;
+		manager.stations = {station};
+
+		QDomDocument document;
+		const QDomElement xml = manager.toXml(document);
+		document.appendChild(xml);
+		QVERIFY(!xml.firstChildElement(QStringLiteral("plc_station"))
+				.firstChildElement(QStringLiteral("plc_device"))
+				.firstChildElement(QStringLiteral("plc_terminal")).isNull());
+		QCOMPARE(xml.firstChildElement(QStringLiteral("plc_station"))
+				 .firstChildElement(QStringLiteral("plc_device"))
+				 .firstChildElement(QStringLiteral("plc_terminal"))
+				 .attribute(QStringLiteral("connector")), QStringLiteral("X80"));
+		const PlcManager reread = PlcManager::fromXml(xml);
+		QCOMPARE(reread, manager);
+		QCOMPARE(reread.stations.first().devices.first().terminals.first().unknown_attributes.value(
+					 QStringLiteral("terminal-extra")), QStringLiteral("x"));
+		QVERIFY(!reread.stations.first().devices.first().terminals.first()
+				.unknown_children.isEmpty());
+		QCOMPARE(reread.stations.first().devices.first().modules.first()
+				 .channels.first().terminal_uuid, input.uuid);
+
+		const PlcManager copy = manager.copied();
+		const PlcDevice &copy_device = copy.stations.first().devices.first();
+		const PlcModule &copy_module = copy_device.modules.first();
+		QVERIFY(copy_device.terminals.first().uuid != power.uuid);
+		QVERIFY(copy_module.terminals.first().uuid != input.uuid);
+		QVERIFY(copy_module.terminals.at(1).uuid != unused.uuid);
+		QCOMPARE(copy_module.channels.first().terminal_uuid,
+				 copy_module.terminals.first().uuid);
+		QCOMPARE(copy_module.terminals.at(1).kind, QStringLiteral("reserve"));
+
+		QDomDocument empty;
+		QVERIFY(empty.setContent(QStringLiteral(
+				"<plc_manager version=\"1\"><plc_station name=\"Old\">"
+				"<plc_device kind=\"cpu\" name=\"-K1\"/>"
+				"</plc_station></plc_manager>")));
+		const PlcManager old = PlcManager::fromXml(empty.documentElement());
+		QVERIFY(old.stations.first().devices.first().terminals.isEmpty());
+
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		PlcManager edited = project.plcManager();
+		PlcModule &edited_module = edited.stations.first().devices.first().modules.first();
+		edited_module.terminals = {input};
+		edited_module.channels.first().terminal_uuid = input.uuid;
+		project.setPlcManager(edited);
+		project.dataBase()->updateDB();
+		QString error;
+		QSqlQuery terminals = project.dataBase()->newQuery(
+					QStringLiteral("SELECT terminal_uuid, owner_kind, owner_uuid, number, name, kind "
+								   "FROM qet_plc_terminals WHERE owner_uuid = '%1'")
+							.arg(edited_module.uuid.toString()), &error);
+		QVERIFY2(error.isEmpty(), qPrintable(error));
+		QVERIFY(terminals.next());
+		QCOMPARE(terminals.value(0).toString(), input.uuid.toString());
+		QCOMPARE(terminals.value(1).toString(), QStringLiteral("module"));
+		QCOMPARE(terminals.value(2).toString(), edited_module.uuid.toString());
+		QCOMPARE(terminals.value(3).toString(), QStringLiteral("1"));
+		QCOMPARE(terminals.value(4).toString(), QStringLiteral("DI"));
+		QCOMPARE(terminals.value(5).toString(), QStringLiteral("io"));
+		QVERIFY(!terminals.next());
+		QSqlQuery linked = project.dataBase()->newQuery(
+					QStringLiteral("SELECT terminal_number, terminal_name, terminal_kind "
+								   "FROM qet_plc_channels WHERE channel_uuid = '%1'")
+							.arg(edited_module.channels.first().uuid.toString()), &error);
+		QVERIFY2(error.isEmpty(), qPrintable(error));
+		QVERIFY(linked.next());
+		QCOMPARE(linked.value(0).toString(), QStringLiteral("1"));
+		QCOMPARE(linked.value(1).toString(), QStringLiteral("DI"));
+		QCOMPARE(linked.value(2).toString(), QStringLiteral("io"));
+	}
+
 	void emptyModelWritesNoBlock()
 	{
 		PlcManager manager;

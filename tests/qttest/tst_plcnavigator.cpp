@@ -284,8 +284,9 @@ private slots:
 		QVERIFY(tree);
 		QVERIFY(table);
 		QVERIFY(status);
-		QCOMPARE(table->columnCount(), 11);
+		QCOMPARE(table->columnCount(), 12);
 		QCOMPARE(table->horizontalHeaderItem(10)->text(), QStringLiteral("Status"));
+		QCOMPARE(table->horizontalHeaderItem(11)->text(), QStringLiteral("Terminal"));
 		QCOMPARE(tree->topLevelItemCount(), 1);
 		QCOMPARE(tree->topLevelItem(0)->text(0), QStringLiteral("Station_1"));
 		QCOMPARE(tree->topLevelItem(0)->childCount(), 2);
@@ -755,7 +756,7 @@ private slots:
 		QHeaderView *header = table->horizontalHeader();
 		QVERIFY(header->sectionsMovable());
 		QCOMPARE(header->stretchLastSection(), false);
-		for (int column = 0 ; column < 11 ; ++column)
+		for (int column = 0 ; column < 12 ; ++column)
 			QCOMPARE(header->sectionResizeMode(column), QHeaderView::Interactive);
 		header->moveSection(header->visualIndex(2), 0);
 		header->resizeSection(1, 222);
@@ -775,6 +776,27 @@ private slots:
 		QCOMPARE(header2->sectionSize(1), 222);
 		QCOMPARE(table2->item(0, 0)->text(), QStringLiteral("Start_PB"));
 
+		QVariantList legacy_order;
+		for (int column = 10 ; column >= 0 ; --column)
+			legacy_order << column;
+		QVariantList legacy_widths;
+		for (int column = 0 ; column < 11 ; ++column)
+			legacy_widths << 80 + column;
+		settings.setValue(QStringLiteral("plc_navigator/channel_table/column_order"),
+						  legacy_order);
+		settings.setValue(QStringLiteral("plc_navigator/channel_table/column_widths"),
+						  legacy_widths);
+		settings.sync();
+		PlcNavigatorDockWidget migrated;
+		QTableWidget *migrated_table = migrated.findChild<QTableWidget *>(
+					QStringLiteral("plc_navigator_channels"));
+		QVERIFY(migrated_table);
+		QCOMPARE(migrated_table->horizontalHeader()->logicalIndex(0), 10);
+		QCOMPARE(migrated_table->horizontalHeader()->logicalIndex(10), 0);
+		QCOMPARE(migrated_table->horizontalHeader()->logicalIndex(11), 11);
+		QCOMPARE(migrated_table->horizontalHeader()->sectionSize(0), 80);
+		QCOMPARE(migrated_table->horizontalHeader()->sectionSize(11), 95);
+
 		QVariantList bad_order;
 		bad_order << 0 << 1;
 		settings.setValue(QStringLiteral("plc_navigator/channel_table/column_order"),
@@ -786,10 +808,72 @@ private slots:
 		QTableWidget *table3 = fallback.findChild<QTableWidget *>(
 					QStringLiteral("plc_navigator_channels"));
 		QVERIFY(table3);
-		for (int column = 0 ; column < 11 ; ++column) {
+		for (int column = 0 ; column < 12 ; ++column) {
 			QCOMPARE(table3->horizontalHeader()->logicalIndex(column), column);
 			QVERIFY(table3->horizontalHeader()->sectionSize(column) > 0);
 		}
+		settings.remove(QStringLiteral("plc_navigator"));
+		settings.sync();
+	}
+
+	void hardwareTerminalsInTreeTableAndTooltips()
+	{
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		PlcManager manager = project.plcManager();
+		PlcDevice &device = manager.stations.first().devices.first();
+		PlcTerminal power;
+		power.uuid = QUuid::createUuid();
+		power.connector = QStringLiteral("X80");
+		power.number = QStringLiteral("1");
+		power.name = QStringLiteral("L+");
+		power.kind = QStringLiteral("power");
+		device.terminals = {power};
+		PlcModule &module = device.modules.first();
+		PlcTerminal input;
+		input.uuid = QUuid::createUuid();
+		input.number = QStringLiteral("1");
+		input.name = QStringLiteral("DI");
+		input.kind = QStringLiteral("io");
+		PlcTerminal reserve;
+		reserve.uuid = QUuid::createUuid();
+		reserve.number = QStringLiteral("2");
+		reserve.name = QStringLiteral("Not used");
+		reserve.kind = QStringLiteral("reserve");
+		module.terminals = {input, reserve};
+		module.channels.first().terminal_uuid = input.uuid;
+		project.setPlcManager(manager);
+
+		PlcNavigatorDockWidget dock;
+		dock.show();
+		dock.setProject(&project);
+		dock.reload();
+		QTreeWidget *tree = dock.findChild<QTreeWidget *>(
+					QStringLiteral("plc_navigator_tree"));
+		QTableWidget *table = dock.findChild<QTableWidget *>(
+					QStringLiteral("plc_navigator_channels"));
+		QVERIFY(tree && table);
+		QCOMPARE(table->columnCount(), 12);
+		QCOMPARE(table->item(0, 11)->text(), QStringLiteral("1 (DI)"));
+		QVERIFY(hasTooltipRow(table->item(0, 11)->toolTip(),
+							  QStringLiteral("Terminal"), QStringLiteral("1 (DI)")));
+		QTreeWidgetItem *device_item = tree->topLevelItem(0)->child(0);
+		QTreeWidgetItem *module_item = device_item->child(0);
+		QTreeWidgetItem *channel_item = module_item->child(0);
+		QVERIFY(hasTooltipRow(device_item->toolTip(0), QStringLiteral("Terminals"),
+							  QStringLiteral("X80.1 (L+)")));
+		QVERIFY(hasTooltipRow(module_item->toolTip(0), QStringLiteral("Terminals"),
+							  QStringLiteral("1 (DI), 2 (Not used)")));
+		QVERIFY(hasTooltipRow(channel_item->toolTip(0), QStringLiteral("Terminal"),
+							  QStringLiteral("1 (DI)")));
+
+		PlcTreeColumnConfig config = PlcTreeColumnConfig::defaults();
+		config.fieldsRef(PlcTreeNodeKind::Channel, false) = {PlcTreeField::Terminal};
+		dock.setTreeColumnConfig(config);
+		QCOMPARE(tree->topLevelItem(0)->child(0)->child(0)->child(0)->text(0),
+				 QStringLiteral("1 (DI)"));
+		dock.setTreeColumnConfig(PlcTreeColumnConfig::defaults());
+		QSettings settings;
 		settings.remove(QStringLiteral("plc_navigator"));
 		settings.sync();
 	}

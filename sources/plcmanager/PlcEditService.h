@@ -44,6 +44,11 @@ class PlcEditService
 								int index = -1);
 		static QUuid addDevice(QETProject *project, const QUuid &station_uuid,
 							   const PlcDevice &device, int index = -1);
+		static QUuid addDeviceFromCatalog(QETProject *project,
+										  const QUuid &station_uuid,
+										  const PlcCatalog &catalog,
+										  const QUuid &catalog_device_uuid,
+										  int index = -1);
 		static QUuid addModule(QETProject *project, const QUuid &device_uuid,
 							   const PlcModule &module, int index = -1);
 		static QUuid addChannel(QETProject *project, const QUuid &module_uuid,

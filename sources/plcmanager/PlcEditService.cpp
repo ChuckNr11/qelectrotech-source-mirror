@@ -140,8 +140,12 @@ QSet<QUuid> collectUuids(const PlcManager &manager)
 		uuids.insert(station.uuid);
 		for (const PlcDevice &device : station.devices) {
 			uuids.insert(device.uuid);
+			for (const PlcTerminal &terminal : device.terminals)
+				uuids.insert(terminal.uuid);
 			for (const PlcModule &module : device.modules) {
 				uuids.insert(module.uuid);
+				for (const PlcTerminal &terminal : module.terminals)
+					uuids.insert(terminal.uuid);
 				for (const PlcChannel &channel : module.channels)
 					uuids.insert(channel.uuid);
 			}
@@ -173,13 +177,49 @@ bool prepareChannel(PlcChannel &channel, QSet<QUuid> &used)
 	return prepareUuid(channel.uuid, used);
 }
 
+bool terminalExists(const PlcModule &module, const QUuid &uuid)
+{
+	if (uuid.isNull())
+		return false;
+	for (const PlcTerminal &terminal : module.terminals)
+		if (terminal.uuid == uuid)
+			return true;
+	return false;
+}
+
+bool terminalUsedByOtherChannel(const PlcModule &module, const QUuid &terminal_uuid,
+								const QUuid &channel_uuid)
+{
+	if (terminal_uuid.isNull())
+		return false;
+	for (const PlcChannel &channel : module.channels)
+		if (channel.uuid != channel_uuid && channel.terminal_uuid == terminal_uuid)
+			return true;
+	return false;
+}
+
+void clearMissingTerminalRefs(PlcModule &module)
+{
+	for (PlcChannel &channel : module.channels)
+		if (!channel.terminal_uuid.isNull()
+				&& !terminalExists(module, channel.terminal_uuid))
+			channel.terminal_uuid = QUuid();
+}
+
 bool prepareModule(PlcModule &module, QSet<QUuid> &used)
 {
 	if (!prepareUuid(module.uuid, used))
 		return false;
-	for (PlcChannel &channel : module.channels)
+	for (PlcTerminal &terminal : module.terminals)
+		if (!prepareUuid(terminal.uuid, used))
+			return false;
+	for (PlcChannel &channel : module.channels) {
 		if (!prepareChannel(channel, used))
 			return false;
+		if (!channel.terminal_uuid.isNull()
+				&& !terminalExists(module, channel.terminal_uuid))
+			channel.terminal_uuid = QUuid();
+	}
 	return true;
 }
 
@@ -187,6 +227,9 @@ bool prepareDevice(PlcDevice &device, QSet<QUuid> &used)
 {
 	if (!prepareUuid(device.uuid, used))
 		return false;
+	for (PlcTerminal &terminal : device.terminals)
+		if (!prepareUuid(terminal.uuid, used))
+			return false;
 	for (PlcModule &module : device.modules)
 		if (!prepareModule(module, used))
 			return false;
@@ -273,6 +316,18 @@ QUuid PlcEditService::addDevice(QETProject *project, const QUuid &station_uuid,
 	return added.uuid;
 }
 
+QUuid PlcEditService::addDeviceFromCatalog(QETProject *project,
+										   const QUuid &station_uuid,
+										   const PlcCatalog &catalog,
+										   const QUuid &catalog_device_uuid,
+										   int index)
+{
+	const PlcCatalogDevice *source = catalog.device(catalog_device_uuid);
+	if (!source) return QUuid();
+	return addDevice(project, station_uuid,
+					 source->instantiate(catalog), index);
+}
+
 QUuid PlcEditService::addModule(QETProject *project, const QUuid &device_uuid,
 								const PlcModule &module, int index)
 {
@@ -291,6 +346,11 @@ QUuid PlcEditService::addChannel(QETProject *project, const QUuid &module_uuid,
 	QSet<QUuid> used = collectUuids(after);
 	if (!prepareChannel(added, used))
 		return QUuid();
+	if (!added.terminal_uuid.isNull()
+			&& (!terminalExists(*location.module, added.terminal_uuid)
+				|| terminalUsedByOtherChannel(*location.module, added.terminal_uuid,
+											 added.uuid)))
+		added.terminal_uuid = QUuid();
 	const int insertion = index < 0 ? location.module->channels.size()
 									: qBound(0, index, location.module->channels.size());
 	location.module->channels.insert(insertion, added);
@@ -342,6 +402,7 @@ bool PlcEditService::editModule(QETProject *project, const PlcModule &module)
 	ModuleLocation location = findModule(after, module.uuid);
 	if (!location.module) return false;
 	*location.module = module;
+	clearMissingTerminalRefs(*location.module);
 	return pushChange(project, before, after, tr("Edit module"));
 }
 
@@ -353,6 +414,12 @@ bool PlcEditService::editChannel(QETProject *project, const PlcChannel &channel)
 	ChannelLocation location = findChannel(after, channel.uuid);
 	if (!location.channel) return false;
 	*location.channel = channel;
+	if (!location.channel->terminal_uuid.isNull()
+			&& (!terminalExists(*location.module, location.channel->terminal_uuid)
+				|| terminalUsedByOtherChannel(*location.module,
+											  location.channel->terminal_uuid,
+											  location.channel->uuid)))
+		location.channel->terminal_uuid = QUuid();
 	return pushChange(project, before, after, tr("Edit channel"));
 }
 
@@ -369,6 +436,12 @@ bool PlcEditService::editChannels(QETProject *project,
 		if (!location.channel) continue;
 		if (*location.channel != channel) {
 			*location.channel = channel;
+			if (!location.channel->terminal_uuid.isNull()
+					&& (!terminalExists(*location.module, location.channel->terminal_uuid)
+						|| terminalUsedByOtherChannel(*location.module,
+													  location.channel->terminal_uuid,
+													  location.channel->uuid)))
+				location.channel->terminal_uuid = QUuid();
 			changed = true;
 		}
 	}
@@ -504,6 +577,7 @@ QUuid PlcEditService::duplicateChannel(QETProject *project, const QUuid &uuid,
 	ChannelLocation location = findChannel(after, uuid);
 	if (!location.channel) return QUuid();
 	PlcChannel copy = location.channel->copied();
+	copy.terminal_uuid = QUuid();
 	const int insertion = index < 0
 			? location.channel_index + 1
 			: qBound(0, index, location.module->channels.size());
@@ -596,6 +670,9 @@ bool PlcEditService::moveChannel(QETProject *project, const QUuid &uuid,
 		return pushChange(project, before, after, tr("Move channel"));
 	}
 	PlcChannel channel = source.module->channels.takeAt(source.channel_index);
+	if (!channel.terminal_uuid.isNull()
+			&& !terminalExists(*target.module, channel.terminal_uuid))
+		channel.terminal_uuid = QUuid();
 	const int insertion = index < 0 ? target.module->channels.size()
 									: qBound(0, index, target.module->channels.size());
 	target.module->channels.insert(insertion, channel);

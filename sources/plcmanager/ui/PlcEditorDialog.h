@@ -26,6 +26,7 @@
 
 class QComboBox;
 class QLineEdit;
+class QTableWidget;
 
 /**
 	Properties dialog for a station, device, module or channel. It edits
@@ -51,6 +52,7 @@ class PlcEditorDialog : public QDialog
 		void setDevice(const PlcDevice &device);
 		void setModule(const PlcModule &module);
 		void setChannel(const PlcChannel &channel);
+		void setChannelTerminals(const QList<PlcTerminal> &terminals);
 
 		PlcStation station() const;
 		PlcDevice device() const;
@@ -65,6 +67,11 @@ class PlcEditorDialog : public QDialog
 		QString text(const QString &key) const;
 		void setText(const QString &key, const QString &value);
 		void addChannelFields();
+		void addTerminalEditor();
+		void addTerminalRow(const PlcTerminal &terminal);
+		void removeSelectedTerminal();
+		QList<PlcTerminal> editedTerminals(
+				const QList<PlcTerminal> &originals) const;
 
 		Kind m_kind;
 		QHash<QString, QLineEdit *> m_edits;
@@ -73,6 +80,7 @@ class PlcEditorDialog : public QDialog
 		PlcDevice m_device;
 		PlcModule m_module;
 		PlcChannel m_channel;
+		QTableWidget *m_terminals = nullptr;
 };
 
 #endif // PLCEDITORDIALOG_H

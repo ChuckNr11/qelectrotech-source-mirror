@@ -130,6 +130,40 @@ QUuid uniqueUuid(const QDomElement &element, QSet<QUuid> &seen, const QString &w
 	return uuid;
 }
 
+QDomElement terminalToXml(const PlcTerminal &terminal, QDomDocument &document)
+{
+	QDomElement element = document.createElement(QStringLiteral("plc_terminal"));
+	element.setAttribute(QStringLiteral("uuid"), terminal.uuid.toString());
+	setString(element, QStringLiteral("connector"), terminal.connector);
+	setString(element, QStringLiteral("number"), terminal.number);
+	setString(element, QStringLiteral("name"), terminal.name);
+	setString(element, QStringLiteral("kind"), terminal.kind);
+	setString(element, QStringLiteral("description"), terminal.description);
+	setString(element, QStringLiteral("comment"), terminal.comment);
+	writeUnknownAttributes(element, terminal.unknown_attributes);
+	writeUnknownChildren(document, element, terminal.unknown_children);
+	return element;
+}
+
+PlcTerminal terminalFromXml(const QDomElement &element, QSet<QUuid> &seen)
+{
+	PlcTerminal terminal;
+	terminal.uuid = uniqueUuid(element, seen, QStringLiteral("plc_terminal"));
+	terminal.connector = element.attribute(QStringLiteral("connector"));
+	terminal.number = element.attribute(QStringLiteral("number"));
+	terminal.name = element.attribute(QStringLiteral("name"));
+	terminal.kind = element.attribute(QStringLiteral("kind"));
+	terminal.description = element.attribute(QStringLiteral("description"));
+	terminal.comment = element.attribute(QStringLiteral("comment"));
+	static const QSet<QString> known_attributes{
+		QStringLiteral("uuid"), QStringLiteral("connector"), QStringLiteral("number"),
+		QStringLiteral("name"), QStringLiteral("kind"), QStringLiteral("description"),
+		QStringLiteral("comment")};
+	readUnknownAttributes(element, known_attributes, terminal.unknown_attributes);
+	readUnknownChildren(element, {}, terminal.unknown_children);
+	return terminal;
+}
+
 QDomElement channelToXml(const PlcChannel &channel, QDomDocument &document)
 {
 	QDomElement element = document.createElement(QStringLiteral("plc_channel"));
@@ -150,6 +184,7 @@ QDomElement channelToXml(const PlcChannel &channel, QDomDocument &document)
 	setString(element, QStringLiteral("scale_factor"), channel.scale_factor);
 	setString(element, QStringLiteral("unit"), channel.unit);
 	setString(element, QStringLiteral("status"), channel.status);
+	setUuid(element, QStringLiteral("terminal_uuid"), channel.terminal_uuid);
 	writeUnknownAttributes(element, channel.unknown_attributes);
 	writeUnknownChildren(document, element, channel.unknown_children);
 	return element;
@@ -171,6 +206,8 @@ QDomElement moduleToXml(const PlcModule &module, QDomDocument &document)
 	setOptionalInt(element, QStringLiteral("catalog_version"), module.catalog_version);
 	setString(element, QStringLiteral("catalog_name"), module.catalog_name);
 	writeUnknownAttributes(element, module.unknown_attributes);
+	for (const PlcTerminal &terminal : module.terminals)
+		element.appendChild(terminalToXml(terminal, document));
 	for (const PlcChannel &channel : module.channels)
 		element.appendChild(channelToXml(channel, document));
 	writeUnknownChildren(document, element, module.unknown_children);
@@ -191,6 +228,8 @@ QDomElement deviceToXml(const PlcDevice &device, QDomDocument &document)
 	setString(element, QStringLiteral("comment"), device.comment);
 	setString(element, QStringLiteral("label"), device.label);
 	writeUnknownAttributes(element, device.unknown_attributes);
+	for (const PlcTerminal &terminal : device.terminals)
+		element.appendChild(terminalToXml(terminal, document));
 	for (const PlcModule &module : device.modules)
 		element.appendChild(moduleToXml(module, document));
 	writeUnknownChildren(document, element, device.unknown_children);
@@ -296,13 +335,14 @@ PlcChannel channelFromXml(const QDomElement &element, QSet<QUuid> &seen)
 	channel.scale_factor = element.attribute(QStringLiteral("scale_factor"));
 	channel.unit = element.attribute(QStringLiteral("unit"));
 	channel.status = element.attribute(QStringLiteral("status"));
+	channel.terminal_uuid = QUuid(element.attribute(QStringLiteral("terminal_uuid")));
 	static const QSet<QString> known_attributes{
 		QStringLiteral("uuid"), QStringLiteral("number"), QStringLiteral("io_type"),
 		QStringLiteral("signal_kind"), QStringLiteral("data_type"), QStringLiteral("address"),
 		QStringLiteral("address_offset"), QStringLiteral("address_length"), QStringLiteral("tag"),
 		QStringLiteral("function_text"), QStringLiteral("comment"), QStringLiteral("scale_min"),
 		QStringLiteral("scale_max"), QStringLiteral("scale_offset"), QStringLiteral("scale_factor"),
-		QStringLiteral("unit"), QStringLiteral("status")};
+		QStringLiteral("unit"), QStringLiteral("status"), QStringLiteral("terminal_uuid")};
 	readUnknownAttributes(element, known_attributes, channel.unknown_attributes);
 	readUnknownChildren(element, {}, channel.unknown_children);
 	return channel;
@@ -330,8 +370,12 @@ PlcModule moduleFromXml(const QDomElement &element, QSet<QUuid> &seen)
 		QStringLiteral("catalog_uuid"), QStringLiteral("catalog_module_uuid"),
 		QStringLiteral("catalog_version"), QStringLiteral("catalog_name")};
 	readUnknownAttributes(element, known_attributes, module.unknown_attributes);
-	static const QSet<QString> known_children{QStringLiteral("plc_channel")};
+	static const QSet<QString> known_children{
+		QStringLiteral("plc_terminal"), QStringLiteral("plc_channel")};
 	readUnknownChildren(element, known_children, module.unknown_children);
+	for (QDomElement child = element.firstChildElement(QStringLiteral("plc_terminal")) ;
+		 !child.isNull() ; child = child.nextSiblingElement(QStringLiteral("plc_terminal")))
+		module.terminals.append(terminalFromXml(child, seen));
 	for (QDomElement child = element.firstChildElement(QStringLiteral("plc_channel")) ;
 		 !child.isNull() ; child = child.nextSiblingElement(QStringLiteral("plc_channel")))
 		module.channels.append(channelFromXml(child, seen));
@@ -357,8 +401,12 @@ PlcDevice deviceFromXml(const QDomElement &element, QSet<QUuid> &seen)
 		QStringLiteral("address_owner_uuid"), QStringLiteral("parent_uuid"),
 		QStringLiteral("comment"), QStringLiteral("label")};
 	readUnknownAttributes(element, known_attributes, device.unknown_attributes);
-	static const QSet<QString> known_children{QStringLiteral("plc_module")};
+	static const QSet<QString> known_children{
+		QStringLiteral("plc_terminal"), QStringLiteral("plc_module")};
 	readUnknownChildren(element, known_children, device.unknown_children);
+	for (QDomElement child = element.firstChildElement(QStringLiteral("plc_terminal")) ;
+		 !child.isNull() ; child = child.nextSiblingElement(QStringLiteral("plc_terminal")))
+		device.terminals.append(terminalFromXml(child, seen));
 	for (QDomElement child = element.firstChildElement(QStringLiteral("plc_module")) ;
 		 !child.isNull() ; child = child.nextSiblingElement(QStringLiteral("plc_module")))
 		device.modules.append(moduleFromXml(child, seen));
@@ -470,6 +518,42 @@ PlcAddressSchemeConfig addressSchemeFromXml(const QDomElement &element, QSet<QUu
 
 } // namespace
 
+PlcTerminal PlcTerminal::copied() const
+{
+	PlcTerminal copy = *this;
+	copy.uuid = QUuid::createUuid();
+	return copy;
+}
+
+QString PlcTerminal::designation() const
+{
+	if (!connector.isEmpty() && !number.isEmpty())
+		return connector + QLatin1Char('.') + number;
+	if (!connector.isEmpty())
+		return connector;
+	if (!number.isEmpty())
+		return number;
+	return name;
+}
+
+QString PlcTerminal::displayText() const
+{
+	const QString id = designation();
+	if (!name.isEmpty() && name != id)
+		return id.isEmpty() ? name : QStringLiteral("%1 (%2)").arg(id, name);
+	return id;
+}
+
+bool PlcTerminal::operator==(const PlcTerminal &other) const
+{
+	return uuid == other.uuid && connector == other.connector
+			&& number == other.number && name == other.name
+			&& kind == other.kind && description == other.description
+			&& comment == other.comment
+			&& unknown_attributes == other.unknown_attributes
+			&& unknown_children == other.unknown_children;
+}
+
 PlcChannel PlcChannel::copied() const
 {
 	PlcChannel copy = *this;
@@ -515,6 +599,7 @@ bool PlcChannel::operator==(const PlcChannel &other) const
 			&& scale_min == other.scale_min && scale_max == other.scale_max
 			&& scale_offset == other.scale_offset && scale_factor == other.scale_factor
 			&& unit == other.unit && status == other.status
+			&& terminal_uuid == other.terminal_uuid
 			&& unknown_attributes == other.unknown_attributes
 			&& unknown_children == other.unknown_children;
 }
@@ -528,7 +613,8 @@ bool PlcModule::operator==(const PlcModule &other) const
 			&& catalog_uuid == other.catalog_uuid
 			&& catalog_module_uuid == other.catalog_module_uuid
 			&& catalog_version == other.catalog_version
-			&& catalog_name == other.catalog_name && channels == other.channels
+			&& catalog_name == other.catalog_name && terminals == other.terminals
+			&& channels == other.channels
 			&& unknown_attributes == other.unknown_attributes
 			&& unknown_children == other.unknown_children;
 }
@@ -540,7 +626,7 @@ bool PlcDevice::operator==(const PlcDevice &other) const
 			&& order_number == other.order_number
 			&& address_owner_uuid == other.address_owner_uuid
 			&& parent_uuid == other.parent_uuid && comment == other.comment
-			&& label == other.label
+			&& label == other.label && terminals == other.terminals
 			&& modules == other.modules
 			&& unknown_attributes == other.unknown_attributes
 			&& unknown_children == other.unknown_children;
@@ -693,8 +779,12 @@ PlcManager PlcManager::copied() const
 		renew(station.uuid);
 		for (const PlcDevice &device : station.devices) {
 			renew(device.uuid);
+			for (const PlcTerminal &terminal : device.terminals)
+				renew(terminal.uuid);
 			for (const PlcModule &module : device.modules) {
 				renew(module.uuid);
+				for (const PlcTerminal &terminal : module.terminals)
+					renew(terminal.uuid);
 				for (const PlcChannel &channel : module.channels)
 					renew(channel.uuid);
 			}
@@ -717,14 +807,27 @@ PlcManager PlcManager::copied() const
 			device.uuid = mapped(source_device.uuid);
 			device.address_owner_uuid = mapped(source_device.address_owner_uuid);
 			device.parent_uuid = mapped(source_device.parent_uuid);
+			device.terminals.clear();
+			for (const PlcTerminal &source_terminal : source_device.terminals) {
+				PlcTerminal terminal = source_terminal;
+				terminal.uuid = mapped(source_terminal.uuid);
+				device.terminals.append(terminal);
+			}
 			device.modules.clear();
 			for (const PlcModule &source_module : source_device.modules) {
 				PlcModule module = source_module;
 				module.uuid = mapped(source_module.uuid);
+				module.terminals.clear();
+				for (const PlcTerminal &source_terminal : source_module.terminals) {
+					PlcTerminal terminal = source_terminal;
+					terminal.uuid = mapped(source_terminal.uuid);
+					module.terminals.append(terminal);
+				}
 				module.channels.clear();
 				for (const PlcChannel &source_channel : source_module.channels) {
 					PlcChannel channel = source_channel;
 					channel.uuid = mapped(source_channel.uuid);
+					channel.terminal_uuid = mapped(source_channel.terminal_uuid);
 					module.channels.append(channel);
 				}
 				device.modules.append(module);
