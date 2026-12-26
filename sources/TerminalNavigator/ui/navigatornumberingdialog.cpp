@@ -27,8 +27,10 @@
 #include <QFormLayout>
 #include <QHeaderView>
 #include <QLineEdit>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QSettings>
+#include <QSet>
 #include <QSpinBox>
 #include <QTreeWidget>
 #include <QUndoStack>
@@ -196,9 +198,27 @@ QVector<TerminalNumbering::Entry> NavigatorNumberingDialog::preview() const
 	return TerminalNumbering::preview(scopeTargets(), options());
 }
 
+QVector<TerminalNumbering::LabelConflict> NavigatorNumberingDialog::labelConflicts() const
+{
+	QHash<RealTerminal *, QString> proposed_;
+	for (const auto &entry_ : preview()) {
+		if (!entry_.skipped && entry_.terminal) {
+			proposed_.insert(entry_.terminal.data(), entry_.new_label);
+		}
+	}
+	return TerminalNumbering::duplicateLabels(m_project, proposed_);
+}
+
 void NavigatorNumberingDialog::updatePreview()
 {
 	const auto entries_ = preview();
+	const auto conflicts_ = labelConflicts();
+	QSet<QString> conflict_keys_;
+	for (const auto &conflict_ : conflicts_) {
+		conflict_keys_.insert(
+			QString::number(reinterpret_cast<quintptr>(conflict_.strip))
+			+ QLatin1Char('|') + conflict_.label.toCaseFolded());
+	}
 	m_preview_tree->clear();
 	int changes_ = 0;
 	for (const auto &entry_ : entries_)
@@ -206,8 +226,15 @@ void NavigatorNumberingDialog::updatePreview()
 		auto *item_ = new QTreeWidgetItem(m_preview_tree);
 		item_->setText(0, entry_.old_label.isEmpty() ? tr("(no label)") : entry_.old_label);
 		item_->setText(1, entry_.new_label.isEmpty() ? tr("(no label)") : entry_.new_label);
+		TerminalStrip *strip_ = entry_.terminal ? entry_.terminal->parentStrip() : nullptr;
+		const QString conflict_key_ = strip_
+				? QString::number(reinterpret_cast<quintptr>(strip_))
+				  + QLatin1Char('|') + entry_.new_label.toCaseFolded()
+				: QString();
 		if (entry_.skipped) {
 			item_->setText(2, entry_.reason);
+		} else if (conflict_keys_.contains(conflict_key_)) {
+			item_->setText(2, tr("duplicate"));
 		} else if (entry_.new_label == entry_.old_label) {
 			item_->setText(2, tr("unchanged"));
 		} else {
@@ -216,7 +243,7 @@ void NavigatorNumberingDialog::updatePreview()
 		}
 	}
 	if (m_ok_button) {
-		m_ok_button->setEnabled(changes_ > 0);
+		m_ok_button->setEnabled(changes_ > 0 && conflicts_.isEmpty());
 	}
 }
 
@@ -224,6 +251,36 @@ void NavigatorNumberingDialog::accept()
 {
 	if (!m_project) {
 		QDialog::reject();
+		return;
+	}
+	const auto conflicts_ = labelConflicts();
+	if (!conflicts_.isEmpty()) {
+		QStringList lines_;
+		for (int i_ = 0 ; i_ < conflicts_.size() && i_ < 5 ; ++i_) {
+			const auto &conflict_ = conflicts_.at(i_);
+			lines_ << tr("\"%1\" in terminal group \"%2\"")
+						  .arg(conflict_.label,
+							   conflict_.strip ? conflict_.strip->name() : QString());
+		}
+		QString suggestion_;
+		const auto &first_ = conflicts_.first();
+		if (first_.strip) {
+			QString prefix_ = m_prefix_edit->text().trimmed();
+			if (prefix_.isEmpty()) {
+				const int colon_ = first_.label.lastIndexOf(QLatin1Char(':'));
+				if (colon_ >= 0) {
+					prefix_ = first_.label.left(colon_ + 1);
+				}
+			}
+			const QString free_ = TerminalNumbering::suggestedFreeLabel(first_.strip, prefix_);
+			if (!free_.isEmpty()) {
+				suggestion_ = QStringLiteral(" ") + tr("Next free label: %1").arg(free_);
+			}
+		}
+		QMessageBox::warning(
+			this, tr("Duplicate terminal label"),
+			tr("Numbering would create duplicate labels:") + QStringLiteral("\\n")
+				+ lines_.join(QLatin1Char('\\n')) + suggestion_);
 		return;
 	}
 	QSettings settings_;

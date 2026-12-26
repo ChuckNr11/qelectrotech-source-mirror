@@ -18,6 +18,7 @@
 #include "newterminaldialog.h"
 #include "terminalnavigatorpropertieswidget.h"
 
+#include <TerminalNavigator/terminalnumbering.h>
 #include <TerminalStrip/realterminal.h>
 #include <TerminalStrip/terminalstrip.h>
 #include <placesuggestions.h>
@@ -30,7 +31,9 @@
 #include <QGroupBox>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMessageBox>
 #include <QSet>
+#include <QSignalBlocker>
 #include <QSpinBox>
 #include <QVBoxLayout>
 
@@ -120,11 +123,13 @@ NewTerminalDialog::NewTerminalDialog(QETProject *project,
 	m_number_cb->setChecked(true);
 
 	m_prefix_edit = new QLineEdit(this);
+	m_prefix_edit->setObjectName(QStringLiteral("prefix_edit"));
 	m_prefix_edit->setText(group_.isEmpty() ? QStringLiteral("X1:")
 											: group_ + QLatin1Char(':'));
 	m_prefix_edit->setToolTip(tr("Prefix of the labels, for example \"X1:\" for X1:1, X1:2..."));
 
 	m_start_sb = new QSpinBox(this);
+	m_start_sb->setObjectName(QStringLiteral("start_number_spin"));
 	m_start_sb->setRange(0, 999999);
 	m_start_sb->setValue(1);
 
@@ -142,11 +147,20 @@ NewTerminalDialog::NewTerminalDialog(QETProject *project,
 
 	connect(m_count_sb, QOverload<int>::of(&QSpinBox::valueChanged),
 			this, &NewTerminalDialog::updatePreview);
+	connect(m_prefix_edit, &QLineEdit::textChanged,
+			this, &NewTerminalDialog::updateFirstNumber);
+	connect(m_installation_cb, &QComboBox::currentTextChanged,
+			this, &NewTerminalDialog::updateFirstNumber);
+	connect(m_location_cb, &QComboBox::currentTextChanged,
+			this, &NewTerminalDialog::updateFirstNumber);
+	connect(m_group_cb, &QComboBox::currentTextChanged,
+			this, &NewTerminalDialog::updateFirstNumber);
 	connect(m_number_cb, &QCheckBox::toggled, this, [this](bool on) {
 		m_prefix_edit->setEnabled(on);
 		m_start_sb->setEnabled(on);
 		m_step_sb->setEnabled(on);
 		m_digits_sb->setEnabled(on);
+		updateFirstNumber();
 		updatePreview();
 	});
 	connect(m_prefix_edit, &QLineEdit::textChanged,
@@ -193,6 +207,21 @@ NewTerminalDialog::NewTerminalDialog(QETProject *project,
 	layout_->addWidget(properties_box_);
 	layout_->addWidget(buttons_);
 
+	updateFirstNumber();
+	updatePreview();
+}
+
+void NewTerminalDialog::updateFirstNumber()
+{
+	if (!m_project) {
+		return;
+	}
+	const int next_ = TerminalNumbering::nextFreeNumber(
+		m_project, m_installation_cb->currentText(),
+		m_location_cb->currentText(), m_group_cb->currentText(),
+		m_prefix_edit->text());
+	const QSignalBlocker blocker_(m_start_sb);
+	m_start_sb->setValue(next_);
 	updatePreview();
 }
 
@@ -254,30 +283,86 @@ void NewTerminalDialog::accept()
 	m_group_name = m_group_cb->currentText().trimmed();
 
 	m_existing_strip.clear();
-	for (TerminalStrip *strip_ : m_project->terminalStrip()) {
-		if (strip_ && strip_->installation() == m_installation
-			&& strip_->location() == m_location
-			&& strip_->name() == m_group_name) {
-			m_existing_strip = strip_;
-			break;
-		}
-	}
+	m_existing_strip = TerminalNumbering::stripForPlace(
+		m_project, m_installation, m_location, m_group_name);
 
 	ElementData base_data_ = m_properties->apply(ElementData(),
 												 !m_number_cb->isChecked());
 	const int count_ = m_count_sb->value();
 	const int step_ = qMax(1, m_step_sb->value());
-	m_terminals.clear();
-	for (int i = 0 ; i < count_ ; ++i)
-	{
-		ElementData data_ = base_data_;
+	QStringList labels_;
+	labels_.reserve(count_);
+	for (int i = 0 ; i < count_ ; ++i) {
 		if (m_number_cb->isChecked()) {
 			QString number_ = QString::number(m_start_sb->value() + i * step_);
 			if (m_digits_sb->value() > 0) {
 				number_ = number_.rightJustified(m_digits_sb->value(), QLatin1Char('0'));
 			}
-			data_.m_informations.addValue(QStringLiteral("label"),
-										  m_prefix_edit->text() + number_);
+			labels_ << m_prefix_edit->text() + number_;
+		} else {
+			labels_ << base_data_.m_informations.value(QStringLiteral("label")).toString();
+		}
+	}
+
+		//No label of the group may be used twice
+	QSet<QString> existing_keys_;
+	if (m_existing_strip) {
+		for (const auto &real_ : m_existing_strip->realTerminals()) {
+			if (!real_) {
+				continue;
+			}
+			const QString label_ = real_->label().trimmed();
+			if (!label_.isEmpty()) {
+				existing_keys_.insert(label_.toCaseFolded());
+			}
+		}
+	}
+	QSet<QString> new_keys_;
+	QString duplicate_label_;
+	for (const QString &label_ : std::as_const(labels_)) {
+		const QString cleaned_ = label_.trimmed();
+		if (cleaned_.isEmpty()) {
+			continue;
+		}
+		const QString key_ = cleaned_.toCaseFolded();
+		if (existing_keys_.contains(key_) || new_keys_.contains(key_)) {
+			duplicate_label_ = cleaned_;
+			break;
+		}
+		new_keys_.insert(key_);
+	}
+	if (!duplicate_label_.isEmpty()) {
+		if (m_number_cb->isChecked() && m_existing_strip) {
+			const QString suggestion_ = TerminalNumbering::suggestedFreeLabel(
+				m_existing_strip, m_prefix_edit->text());
+			const int next_ = TerminalNumbering::nextFreeNumber(
+				m_project, m_installation, m_location, m_group_name,
+				m_prefix_edit->text());
+			{
+				const QSignalBlocker blocker_(m_start_sb);
+				m_start_sb->setValue(next_);
+			}
+			updatePreview();
+			QMessageBox::warning(
+				this, tr("Duplicate terminal label"),
+				tr("The label \"%1\" is already used in terminal group \"%2\". "
+				   "The first number was set to the next free value (%3).")
+					.arg(duplicate_label_, m_group_name, suggestion_));
+		} else {
+			QMessageBox::warning(
+				this, tr("Duplicate terminal label"),
+				tr("The label \"%1\" would be used more than once. "
+				   "Change the label or enable numbering.").arg(duplicate_label_));
+		}
+		return;
+	}
+
+	m_terminals.clear();
+	for (int i = 0 ; i < count_ ; ++i)
+	{
+		ElementData data_ = base_data_;
+		if (m_number_cb->isChecked()) {
+			data_.m_informations.addValue(QStringLiteral("label"), labels_.at(i));
 		}
 		m_terminals << RealTerminal::createSpare(data_);
 	}

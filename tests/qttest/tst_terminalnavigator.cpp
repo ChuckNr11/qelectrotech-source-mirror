@@ -54,6 +54,7 @@
 #include <QLineEdit>
 #include <QMimeData>
 #include <QScopedPointer>
+#include <QSpinBox>
 #include <QToolButton>
 #include <QTreeWidget>
 #include <QUndoStack>
@@ -848,6 +849,54 @@ class tst_terminalnavigator : public QObject
 		QCOMPARE(nav_.attribute(QStringLiteral("terminal_element")),
 				 chosen_.collectionPath());
 		project_->setTerminalNavigatorElement(QString());
+	}
+
+	void nextFreeNumberAndDuplicates()
+	{
+		Diagram *diagram_ = freshDiagram();
+		QVERIFY(diagram_);
+		QETProject *project_ = diagram_->project();
+		TerminalStrip *strip_ = makeStrip(project_, {QStringLiteral("X1:1"),
+													 QStringLiteral("X1:3"),
+													 QStringLiteral("X1:10")},
+										  QStringLiteral("X1"));
+		QVERIFY(strip_);
+		QCOMPARE(TerminalNumbering::stripForPlace(project_, QStringLiteral("Plant"),
+												  QStringLiteral("Loc"),
+												  QStringLiteral("X1")), strip_);
+		QCOMPARE(TerminalNumbering::nextFreeNumber(project_, QStringLiteral("Plant"),
+												   QStringLiteral("Loc"),
+												   QStringLiteral("X1"),
+												   QStringLiteral("X1:")), 11);
+		QCOMPARE(TerminalNumbering::nextFreeNumber(project_, QStringLiteral("Plant"),
+												   QStringLiteral("Loc"),
+												   QStringLiteral("Other"),
+												   QStringLiteral("X1:")), 1);
+		QCOMPARE(TerminalNumbering::suggestedFreeLabel(strip_, QStringLiteral("X1:")),
+				 QStringLiteral("X1:11"));
+
+		const auto reals_ = strip_->realTerminals();
+		QCOMPARE(reals_.size(), 3);
+		QHash<RealTerminal *, QString> proposed_;
+		proposed_.insert(reals_.at(1).data(), QStringLiteral("x1:1"));
+		const auto conflicts_ = TerminalNumbering::duplicateLabels(project_, proposed_);
+		QCOMPARE(conflicts_.size(), 1);
+		QCOMPARE(conflicts_.first().strip, strip_);
+		QCOMPARE(conflicts_.first().label.toCaseFolded(), QStringLiteral("x1:1").toCaseFolded());
+		QVERIFY(TerminalNumbering::duplicateLabels(
+					project_, QHash<RealTerminal *, QString>()).isEmpty());
+
+			//The new terminal dialog starts with the next free number
+		NewTerminalDialog dialog_(project_, nullptr, QStringLiteral("Plant"),
+								  QStringLiteral("Loc"), strip_);
+		auto *start_sb_ = dialog_.findChild<QSpinBox *>(QStringLiteral("start_number_spin"));
+		auto *prefix_edit_ = dialog_.findChild<QLineEdit *>(QStringLiteral("prefix_edit"));
+		QVERIFY(start_sb_ && prefix_edit_);
+		QCOMPARE(start_sb_->value(), 11);
+		prefix_edit_->setText(QStringLiteral("X2:"));
+		QCOMPARE(start_sb_->value(), 1);
+		prefix_edit_->setText(QStringLiteral("X1:"));
+		QCOMPARE(start_sb_->value(), 11);
 	}
 
 	void mimeRoundTrip()

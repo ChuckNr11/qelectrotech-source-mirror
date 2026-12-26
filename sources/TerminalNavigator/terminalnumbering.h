@@ -18,6 +18,7 @@
 #ifndef TERMINALNUMBERING_H
 #define TERMINALNUMBERING_H
 
+#include <QHash>
 #include <QSharedPointer>
 #include <QString>
 #include <QVector>
@@ -77,6 +78,38 @@ namespace TerminalNumbering
 	QVector<QSharedPointer<RealTerminal>> allTerminals(QETProject *project);
 		///The level terminals of one strip
 	QVector<QSharedPointer<RealTerminal>> stripTerminals(TerminalStrip *strip);
+
+		///One label used more than once in a terminal group
+	struct LabelConflict
+	{
+		TerminalStrip *strip = nullptr;
+		QString label;
+	};
+
+		///The terminal strip of @a project at @a installation, @a location
+		///named @a group_name, or nullptr
+	TerminalStrip *stripForPlace(QETProject *project,
+								 const QString &installation,
+								 const QString &location,
+								 const QString &group_name);
+		///The smallest number not used by a label starting with @a prefix
+		///in the terminal group at the given place (1 when none exists)
+	int nextFreeNumber(QETProject *project,
+					   const QString &installation,
+					   const QString &location,
+					   const QString &group_name,
+					   const QString &prefix);
+		///@a prefix followed by the next free number of @a strip
+	QString suggestedFreeLabel(TerminalStrip *strip, const QString &prefix);
+		///Labels used more than once in @a strip; @a proposed holds the
+		///effective labels of terminals whose label would change
+	QVector<LabelConflict> duplicateLabels(
+			TerminalStrip *strip,
+			const QHash<RealTerminal *, QString> &proposed = {});
+		///The same over every terminal group of @a project
+	QVector<LabelConflict> duplicateLabels(
+			QETProject *project,
+			const QHash<RealTerminal *, QString> &proposed = {});
 }
 
 #endif // TERMINALNUMBERING_H

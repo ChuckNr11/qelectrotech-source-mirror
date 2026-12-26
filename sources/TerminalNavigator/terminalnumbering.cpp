@@ -359,4 +359,135 @@ namespace TerminalNumbering
 		}
 		return terminals_;
 	}
+
+	namespace
+	{
+		bool numericTail(const QString &label, const QString &prefix, int *number)
+		{
+			if (prefix.isEmpty() || !label.startsWith(prefix)) {
+				return false;
+			}
+			const QString tail_ = label.mid(prefix.size());
+			if (tail_.isEmpty()) {
+				return false;
+			}
+			bool ok_ = false;
+			const int value_ = tail_.toInt(&ok_);
+			if (ok_ && number) {
+				*number = value_;
+			}
+			return ok_;
+		}
+	}
+
+	TerminalStrip *stripForPlace(QETProject *project,
+								 const QString &installation,
+								 const QString &location,
+								 const QString &group_name)
+	{
+		if (!project) {
+			return nullptr;
+		}
+		const QString install_ = installation.trimmed();
+		const QString location_ = location.trimmed();
+		const QString group_ = group_name.trimmed();
+		for (TerminalStrip *strip_ : project->terminalStrip()) {
+			if (strip_ && strip_->installation().trimmed() == install_
+				&& strip_->location().trimmed() == location_
+				&& strip_->name().trimmed() == group_) {
+				return strip_;
+			}
+		}
+		return nullptr;
+	}
+
+	int nextFreeNumber(QETProject *project,
+					   const QString &installation,
+					   const QString &location,
+					   const QString &group_name,
+					   const QString &prefix)
+	{
+		TerminalStrip *strip_ = stripForPlace(project, installation, location, group_name);
+		if (!strip_) {
+			return 1;
+		}
+		const QString prefix_ = prefix.trimmed();
+		int max_ = -1;
+		for (const auto &real_ : strip_->realTerminals()) {
+			if (!real_) {
+				continue;
+			}
+			int number_ = 0;
+			if (numericTail(real_->label().trimmed(), prefix_, &number_)) {
+				max_ = qMax(max_, number_);
+			}
+		}
+		return max_ < 0 ? 1 : max_ + 1;
+	}
+
+	QString suggestedFreeLabel(TerminalStrip *strip, const QString &prefix)
+	{
+		if (!strip) {
+			return QString();
+		}
+		int max_ = -1;
+		for (const auto &real_ : strip->realTerminals()) {
+			if (!real_) {
+				continue;
+			}
+			int number_ = 0;
+			if (numericTail(real_->label().trimmed(), prefix, &number_)) {
+				max_ = qMax(max_, number_);
+			}
+		}
+		return prefix + QString::number(max_ < 0 ? 1 : max_ + 1);
+	}
+
+	QVector<LabelConflict> duplicateLabels(
+			TerminalStrip *strip,
+			const QHash<RealTerminal *, QString> &proposed)
+	{
+		QVector<LabelConflict> conflicts_;
+		if (!strip) {
+			return conflicts_;
+		}
+		QHash<QString, int> counts_;
+		QHash<QString, QString> shown_;
+		for (const auto &real_ : strip->realTerminals())
+		{
+			if (!real_) {
+				continue;
+			}
+			const QString label_ = (proposed.contains(real_.data())
+									? proposed.value(real_.data())
+									: real_->label()).trimmed();
+			if (label_.isEmpty()) {
+				continue;
+			}
+			const QString key_ = label_.toCaseFolded();
+			if (!shown_.contains(key_)) {
+				shown_.insert(key_, label_);
+			}
+			const int count_ = counts_.value(key_, 0) + 1;
+			counts_.insert(key_, count_);
+			if (count_ == 2) {
+				conflicts_.append({strip, shown_.value(key_)});
+			}
+		}
+		return conflicts_;
+	}
+
+	QVector<LabelConflict> duplicateLabels(
+			QETProject *project,
+			const QHash<RealTerminal *, QString> &proposed)
+	{
+		QVector<LabelConflict> conflicts_;
+		if (!project) {
+			return conflicts_;
+		}
+		for (TerminalStrip *strip_ : project->terminalStrip()) {
+			conflicts_ += duplicateLabels(strip_, proposed);
+		}
+		return conflicts_;
+	}
 }

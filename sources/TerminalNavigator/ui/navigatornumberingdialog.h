@@ -60,6 +60,7 @@ class NavigatorNumberingDialog : public QDialog
 		QVector<QSharedPointer<RealTerminal>> scopeTargets() const;
 		TerminalNumbering::Options options() const;
 		QVector<TerminalNumbering::Entry> preview() const;
+		QVector<TerminalNumbering::LabelConflict> labelConflicts() const;
 
 	private:
 		QPointer<QETProject> m_project;

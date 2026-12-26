@@ -945,6 +945,63 @@ void TerminalNavigatorDockWidget::actionEditProperties()
 	if (dialog_.exec() != QDialog::Accepted) {
 		return;
 	}
+
+		//A label may not be used twice in the same terminal group
+	QHash<RealTerminal *, QString> proposed_labels_;
+	QSet<TerminalStrip *> affected_strips_;
+	for (const auto &real_ : terminals_)
+	{
+		if (!real_ || !real_->parentStrip()) {
+			continue;
+		}
+		const ElementData old_data_ = real_->isSpare()
+				? real_->spareData()
+				: (real_->element() ? real_->element()->elementData() : ElementData());
+		const ElementData new_data_ = dialog_.applyTo(old_data_);
+		const QString old_label_ = old_data_.m_informations.value(QStringLiteral("label")).toString();
+		const QString new_label_ = new_data_.m_informations.value(QStringLiteral("label")).toString();
+		if (old_label_ != new_label_) {
+			proposed_labels_.insert(real_.data(), new_label_);
+			affected_strips_.insert(real_->parentStrip());
+		}
+	}
+	if (!proposed_labels_.isEmpty())
+	{
+		QVector<TerminalNumbering::LabelConflict> conflicts_;
+		for (TerminalStrip *strip_ : std::as_const(affected_strips_)) {
+			conflicts_ += TerminalNumbering::duplicateLabels(strip_, proposed_labels_);
+		}
+		if (!conflicts_.isEmpty())
+		{
+			QStringList lines_;
+			for (int i_ = 0 ; i_ < conflicts_.size() && i_ < 5 ; ++i_) {
+				const auto &conflict_ = conflicts_.at(i_);
+				QString suggestion_;
+				if (conflict_.strip) {
+					QString prefix_ = conflict_.label;
+					const int colon_ = prefix_.lastIndexOf(QLatin1Char(':'));
+					prefix_ = colon_ >= 0 ? prefix_.left(colon_ + 1) : QString();
+					if (!prefix_.isEmpty()) {
+						suggestion_ = QStringLiteral(" (")
+								+ tr("next free: %1")
+									  .arg(TerminalNumbering::suggestedFreeLabel(
+										  conflict_.strip, prefix_))
+								+ QStringLiteral(")");
+					}
+				}
+				lines_ << tr("\"%1\" in terminal group \"%2\"%3")
+							  .arg(conflict_.label,
+								   conflict_.strip ? conflict_.strip->name() : QString(),
+								   suggestion_);
+			}
+			QMessageBox::warning(
+				this, tr("Duplicate terminal label"),
+				tr("The label is already used in the terminal group:") + QStringLiteral("\\n")
+					+ lines_.join(QLatin1Char('\\n')));
+			return;
+		}
+	}
+
 	auto *macro_ = new QUndoCommand(tr("Modify terminal properties"));
 	for (const auto &real_ : terminals_)
 	{

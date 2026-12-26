@@ -61,6 +61,7 @@ class NewTerminalDialog : public QDialog
 
 	private slots:
 		void updatePreview();
+		void updateFirstNumber();
 		void groupActivated(int index);
 
 	private:
