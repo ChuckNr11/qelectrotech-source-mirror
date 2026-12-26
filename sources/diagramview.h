@@ -312,6 +312,7 @@ class DiagramView : public PaletteGraphicsView
 		void handleCabinetLayoutDrop(QDropEvent *);
 		bool acceptsCabinetLayoutDrop();
 		void handleTextDrop(QDropEvent *);
+		void handleTerminalDrop(QDropEvent *);
 		void handleImageFilesDrop(QDropEvent *);
 		void scrollOnMovement(QKeyEvent *);
 		bool gestureEvent(QGestureEvent *event);

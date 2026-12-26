@@ -1,0 +1,362 @@
+/*
+	Copyright 2006-2026 The QElectroTech Team
+	This file is part of QElectroTech.
+
+	QElectroTech is free software: you can redistribute it and/or modify
+	it under the terms of the GNU General Public License as published by
+	the Free Software Foundation, either version 2 of the License, or
+	(at your option) any later version.
+
+	QElectroTech is distributed in the hope that it will be useful,
+	but WITHOUT ANY WARRANTY; without even the implied warranty of
+	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+	GNU General Public License for more details.
+
+	You should have received a copy of the GNU General Public License
+	along with QElectroTech.  If not, see <http://www.gnu.org/licenses/>.
+*/
+#include "terminalnumbering.h"
+
+#include <TerminalStrip/UndoCommand/addterminaltostripcommand.h>
+#include <TerminalStrip/physicalterminal.h>
+#include <TerminalStrip/realterminal.h>
+#include <TerminalStrip/terminalstrip.h>
+#include <diagram.h>
+#include <elementprovider.h>
+#include <positionorder.h>
+#include <qet.h>
+#include <qetgraphicsitem/element.h>
+#include <qetgraphicsitem/terminalelement.h>
+#include <qetproject.h>
+#include <undocommand/changeelementinformationcommand.h>
+
+#include <QCoreApplication>
+#include <QSet>
+#include <limits>
+
+#include <algorithm>
+
+namespace TerminalNumbering
+{
+	namespace
+	{
+		struct Candidate
+		{
+			QSharedPointer<RealTerminal> terminal;
+			Element *element = nullptr;
+			bool spare = false;
+			bool locked = false;
+			QString old_label;
+			QString prefix;
+			QString suffix;
+			QString new_prefix;
+			QString new_label;
+			bool unsupported_suffix = false;
+			int folio = std::numeric_limits<int>::max();
+			qreal x = 0;
+			qreal y = 0;
+			int order = 0;
+		};
+
+		QString translate(const char *text)
+		{
+			return QCoreApplication::translate("TerminalNumbering", text);
+		}
+
+		void splitLabel(const QString &label, QString &prefix, QString &suffix)
+		{
+			const QString trimmed_ = label.trimmed();
+			const int colon_ = trimmed_.lastIndexOf(QLatin1Char(':'));
+			if (colon_ < 0) {
+				prefix = trimmed_;
+				suffix.clear();
+			} else {
+				prefix = trimmed_.left(colon_);
+				suffix = trimmed_.mid(colon_ + 1);
+			}
+		}
+
+		bool isLocked(const ElementData &data)
+		{
+			return QET::infoFlagIsTrue(
+						data.m_informations.value(QStringLiteral("auto_num_locked")).toString());
+		}
+
+		QVector<Candidate> buildCandidates(
+				const QVector<QSharedPointer<RealTerminal>> &targets,
+				const Options &options)
+		{
+			QVector<Candidate> candidates_;
+			QSet<RealTerminal *> seen_;
+			int order_ = 0;
+			for (const auto &target_ : targets)
+			{
+				if (!target_) {
+					continue;
+				}
+					//A further drawing is numbered with the level it draws
+				const auto real_ = target_->isJoinedDrawing()
+						? target_->blockHead() : target_;
+				if (!real_ || real_->isJoinedDrawing()
+					|| seen_.contains(real_.data())) {
+					continue;
+				}
+				seen_.insert(real_.data());
+
+				Candidate candidate_;
+				candidate_.terminal = real_;
+				candidate_.spare = real_->isSpare();
+				candidate_.element = real_->element();
+				if (!candidate_.spare && !candidate_.element) {
+					continue;
+				}
+				const ElementData data_ = real_->terminalData();
+				candidate_.locked = isLocked(data_);
+
+				if (candidate_.spare) {
+					candidate_.old_label = real_->label();
+					candidate_.folio = std::numeric_limits<int>::max();
+				} else {
+					candidate_.old_label = candidate_.element->actualLabel();
+					if (candidate_.old_label.isEmpty()) {
+						candidate_.old_label = real_->label();
+					}
+					const Diagram *diagram_ = candidate_.element->diagram();
+					candidate_.folio = diagram_ ? diagram_->folioIndex()
+												: std::numeric_limits<int>::max();
+					candidate_.x = candidate_.element->pos().x();
+					candidate_.y = candidate_.element->pos().y();
+				}
+				candidate_.order = order_++;
+
+				splitLabel(candidate_.old_label,
+						   candidate_.prefix, candidate_.suffix);
+				QString wanted_prefix_ = options.prefix.trimmed();
+				if (wanted_prefix_.endsWith(QLatin1Char(':'))) {
+					wanted_prefix_.chop(1);
+				}
+				candidate_.new_prefix = wanted_prefix_.isEmpty()
+						? candidate_.prefix
+						: wanted_prefix_;
+				if (!candidate_.suffix.isEmpty())
+				{
+					bool is_number_ = false;
+					candidate_.suffix.toInt(&is_number_);
+					if (!is_number_) {
+						const bool all_letters_ = std::all_of(
+									candidate_.suffix.cbegin(),
+									candidate_.suffix.cend(),
+									[](QChar c) { return c.isLetter(); });
+						candidate_.unsupported_suffix = !(options.also_letters && all_letters_);
+					}
+				}
+				candidates_.append(candidate_);
+			}
+			return candidates_;
+		}
+
+		void sortCandidates(QVector<Candidate> &candidates, Order order)
+		{
+			std::stable_sort(candidates.begin(), candidates.end(),
+							 [order](const Candidate &a, const Candidate &b) {
+				if (order == Order::StripOrder) {
+					return a.order < b.order;
+				}
+				const int prefix_cmp_ = a.new_prefix.compare(b.new_prefix, Qt::CaseInsensitive);
+				if (prefix_cmp_ != 0) {
+					return prefix_cmp_ < 0;
+				}
+				if (a.folio != b.folio) {
+					return a.folio < b.folio;
+				}
+				const QPointF pa_(a.x, a.y), pb_(b.x, b.y);
+				if (order == Order::PlanX) {
+					return PositionOrder::roundedXThenY(pa_, pb_);
+				}
+				return PositionOrder::roundedYThenX(pa_, pb_);
+			});
+		}
+
+		void numberCandidates(QVector<Candidate> &candidates, const Options &options)
+		{
+			sortCandidates(candidates, options.order);
+			QHash<QString, int> counters_;
+			const int step_ = qMax(1, options.step);
+			const int start_ = qMax(0, options.start);
+			const int digits_ = qMax(0, options.digits);
+
+			for (Candidate &candidate_ : candidates)
+			{
+				candidate_.new_label = candidate_.old_label;
+				if (candidate_.locked) {
+					candidate_.unsupported_suffix = false;
+					continue;
+				}
+				const int count_ = counters_.value(candidate_.new_prefix, 0);
+				counters_[candidate_.new_prefix] = count_ + 1;
+				if (candidate_.unsupported_suffix) {
+					continue;
+				}
+				const int number_ = start_ + count_ * step_;
+				QString number_text_ = QString::number(number_);
+				if (digits_ > 0) {
+					number_text_ = number_text_.rightJustified(digits_, QLatin1Char('0'));
+				}
+				bool is_number_ = false;
+				if (!candidate_.suffix.isEmpty()) {
+					candidate_.suffix.toInt(&is_number_);
+				}
+				if (candidate_.suffix.isEmpty() || is_number_) {
+					candidate_.new_label = candidate_.new_prefix
+							+ QLatin1Char(':') + number_text_;
+				} else if (options.also_letters) {
+					candidate_.new_label = candidate_.new_prefix
+							+ QLatin1Char(':') + candidate_.suffix + number_text_;
+				}
+			}
+		}
+
+		QVector<Candidate> numberedCandidates(
+				const QVector<QSharedPointer<RealTerminal>> &targets,
+				const Options &options)
+		{
+			auto candidates_ = buildCandidates(targets, options);
+			numberCandidates(candidates_, options);
+			return candidates_;
+		}
+	}
+
+	QVector<Entry> preview(const QVector<QSharedPointer<RealTerminal>> &targets,
+						   const Options &options)
+	{
+		QVector<Entry> entries_;
+		const auto candidates_ = numberedCandidates(targets, options);
+		for (const auto &candidate_ : candidates_)
+		{
+			Entry entry_;
+			entry_.terminal = candidate_.terminal;
+			entry_.old_label = candidate_.old_label;
+			entry_.new_label = candidate_.new_label;
+			if (candidate_.locked) {
+				entry_.skipped = true;
+				entry_.reason = translate("locked");
+			} else if (candidate_.unsupported_suffix) {
+				entry_.skipped = true;
+				entry_.reason = translate("suffix kept");
+			}
+			entries_ << entry_;
+		}
+		return entries_;
+	}
+
+	QUndoCommand *buildCommand(QETProject *project,
+							   const QVector<QSharedPointer<RealTerminal>> &targets,
+							   const Options &options,
+							   QUndoCommand *parent)
+	{
+		Q_UNUSED(project)
+		auto *macro_ = new QUndoCommand(translate("Number terminals"), parent);
+		const auto candidates_ = numberedCandidates(targets, options);
+
+		for (const auto &candidate_ : candidates_)
+		{
+			if (candidate_.locked || candidate_.unsupported_suffix
+				|| candidate_.new_label == candidate_.old_label) {
+				continue;
+			}
+			const auto &real_ = candidate_.terminal;
+			if (!real_) {
+				continue;
+			}
+			if (real_->isSpare())
+			{
+				auto new_data_ = real_->spareData();
+				new_data_.m_informations.addValue(QStringLiteral("label"),
+												  candidate_.new_label);
+				new ChangeSpareTerminalDataCommand(real_, new_data_, macro_);
+				continue;
+			}
+			Element *element_ = real_->element();
+			if (!element_) {
+				continue;
+			}
+			const auto old_info_ = element_->elementInformations();
+			auto new_info_ = old_info_;
+			new_info_.addValue(QStringLiteral("label"), candidate_.new_label);
+			if (new_info_ != old_info_) {
+				new ChangeElementInformationCommand(element_, old_info_, new_info_, macro_);
+			}
+				//The further drawings of the level show its new label
+			for (const auto &drawing_ : real_->joinedDrawings())
+			{
+				Element *drawing_element_ = drawing_ ? drawing_->element() : nullptr;
+				if (!drawing_element_
+					|| drawing_element_->actualLabel() == candidate_.new_label) {
+					continue;
+				}
+				const auto old_drawing_ = drawing_element_->elementInformations();
+				auto new_drawing_ = old_drawing_;
+				new_drawing_.remove(QStringLiteral("formula"));
+				new_drawing_.addValue(QStringLiteral("label"), candidate_.new_label);
+				if (new_drawing_ != old_drawing_) {
+					new ChangeElementInformationCommand(drawing_element_,
+														old_drawing_, new_drawing_, macro_);
+				}
+			}
+		}
+
+		if (macro_->childCount() == 0) {
+			delete macro_;
+			return nullptr;
+		}
+		return macro_;
+	}
+
+	QVector<QSharedPointer<RealTerminal>> stripTerminals(TerminalStrip *strip)
+	{
+		return strip ? strip->realTerminals()
+					 : QVector<QSharedPointer<RealTerminal>>();
+	}
+
+	QVector<QSharedPointer<RealTerminal>> allTerminals(QETProject *project)
+	{
+		QVector<QSharedPointer<RealTerminal>> terminals_;
+		if (!project) {
+			return terminals_;
+		}
+		QSet<RealTerminal *> seen_;
+		for (TerminalStrip *strip_ : project->terminalStrip())
+		{
+			if (!strip_) {
+				continue;
+			}
+			for (const auto &real_ : strip_->realTerminals()) {
+				if (real_ && !seen_.contains(real_.data())) {
+					seen_.insert(real_.data());
+					terminals_ << real_;
+				}
+			}
+		}
+			//The free terminals drawn on folios, not in any strip
+		project->buildFoliosHolding(ElementData::Terminal, false);
+		for (Diagram *diagram_ : project->builtFolios())
+		{
+			if (!diagram_) {
+				continue;
+			}
+			for (Element *element_ : diagram_->elements())
+			{
+				auto *terminal_ = qobject_cast<TerminalElement *>(element_);
+				if (!terminal_ || terminal_->parentTerminalStrip()) {
+					continue;
+				}
+				const auto real_ = terminal_->realTerminal();
+				if (real_ && !seen_.contains(real_.data())) {
+					seen_.insert(real_.data());
+					terminals_ << real_;
+				}
+			}
+		}
+		return terminals_;
+	}
+}

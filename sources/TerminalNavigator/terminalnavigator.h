@@ -1,0 +1,89 @@
+/*
+	Copyright 2006-2026 The QElectroTech Team
+	This file is part of QElectroTech.
+
+	QElectroTech is free software: you can redistribute it and/or modify
+	it under the terms of the GNU General Public License as published by
+	the Free Software Foundation, either version 2 of the License, or
+	(at your option) any later version.
+
+	QElectroTech is distributed in the hope that it will be useful,
+	but WITHOUT ANY WARRANTY; without even the implied warranty of
+	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+	GNU General Public License for more details.
+
+	You should have received a copy of the GNU General Public License
+	along with QElectroTech.  If not, see <http://www.gnu.org/licenses/>.
+*/
+#ifndef TERMINALNAVIGATOR_H
+#define TERMINALNAVIGATOR_H
+
+#include <QList>
+#include <QPointF>
+#include <QSharedPointer>
+#include <QString>
+#include <QVector>
+
+class Diagram;
+class Element;
+class ElementsLocation;
+class PhysicalTerminal;
+class QETProject;
+class QMimeData;
+class QUndoCommand;
+class RealTerminal;
+class TerminalStrip;
+class ElementData;
+
+/**
+	@brief The TerminalNavigator namespace
+	Data helpers shared by the terminal navigator dock, its dialogs and
+	their undo commands. Nothing here stores data of its own: everything
+	is read from the project and written back through undo commands.
+*/
+namespace TerminalNavigator
+{
+		///Mime type of terminals dragged from the navigator to a folio
+	QString mimeType();
+	QMimeData *mimeDataForUuids(const QVector<QUuid> &uuids);
+	QVector<QUuid> uuidsFromMimeData(const QMimeData *mime_data);
+		///Human readable mime type of the navigator
+	QString mimeTypeName();
+
+		///Find a real terminal of any strip of @a project (levels and
+		///further drawings), null when there is none with @a uuid
+	QSharedPointer<RealTerminal> realTerminalForUuid(QETProject *project,
+													 const QUuid &uuid);
+		///Find the symbol of a free terminal with @a uuid
+	Element *freeTerminalElementForUuid(QETProject *project, const QUuid &uuid);
+
+		///All symbols (levels and further drawings) drawing @a block
+	QVector<Element *> drawingsOf(const QSharedPointer<PhysicalTerminal> &block);
+		///True when at least one level of @a block is drawn on a folio
+	bool hasDrawing(const QSharedPointer<PhysicalTerminal> &block);
+
+		///Ensure the project's embedded collection has the generic terminal
+		///symbol the navigator places reserve terminals with
+	ElementsLocation ensureTerminalSymbol(QETProject *project);
+
+		///Start the interactive placement of the terminal with \a uuid
+		///on \a diagram at \a pos: a reserve terminal is placed with its
+		///data, a drawn terminal gets another drawing joined to it
+	bool startTerminalPlacement(Diagram *diagram, const QUuid &uuid,
+								const QPointF &pos);
+
+		///Activate the folio of \a element, select it and center the view
+	void showElementOnFolio(Element *element);
+
+		///Copy the terminal data of \a data onto the element \a element
+		///without touching what the symbol itself draws
+	void applyDataToElement(Element *element, const ElementData &data);
+
+		///Build delete commands for \a elements, one per folio, as
+		///children of \a parent. The terminal strip side is left to the
+		///caller (no terminal is taken out of a strip by these commands)
+	QList<QUndoCommand *> deleteElementCommands(const QList<Element *> &elements,
+												QUndoCommand *parent);
+}
+
+#endif // TERMINALNAVIGATOR_H

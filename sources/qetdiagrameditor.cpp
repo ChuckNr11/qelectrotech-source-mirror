@@ -171,6 +171,7 @@
 #include "undocommand/rotatetextscommand.h"
 #include "diagram.h"
 #include "TerminalStrip/ui/terminalstripeditorwindow.h"
+#include "TerminalNavigator/ui/terminalnavigatordockwidget.h"
 #include "TerminalStrip/physicalterminal.h"
 #include "TerminalStrip/realterminal.h"
 #include "formatpainter.h"
@@ -399,6 +400,7 @@ QETDiagramEditor::QETDiagramEditor(const QStringList &files, QWidget *parent) :
 	setUpDeviceNavigatorDock();
 	setUpCheckPanelDock();
 	setUpCabinetLayoutDock();
+	setUpTerminalNavigatorDock();
 
 	setUpActions();
 	setUpToolBar();
@@ -686,6 +688,33 @@ void QETDiagramEditor::updateCabinetLayoutDock()
 	m_cabinet_layout_dock->setProject(currentProject());
 	DiagramView *dv = currentDiagramView();
 	m_cabinet_layout_dock->setActiveFolio(dv ? dv->diagram() : nullptr);
+}
+
+/**
+	@brief QETDiagramEditor::setUpTerminalNavigatorDock
+	The terminal navigator: a dock of its own, hidden until the Display
+	menu asks for it, working on the same project data as the terminal
+	block manager.
+*/
+void QETDiagramEditor::setUpTerminalNavigatorDock()
+{
+	m_terminal_navigator_dock = new TerminalNavigatorDockWidget(this);
+	m_terminal_navigator_dock->setAllowedAreas(Qt::LeftDockWidgetArea
+											   | Qt::RightDockWidgetArea);
+	m_terminal_navigator_dock->setFeatures(
+		QDockWidget::DockWidgetClosable
+		| QDockWidget::DockWidgetMovable
+		| QDockWidget::DockWidgetFloatable);
+	addDockWidget(Qt::LeftDockWidgetArea, m_terminal_navigator_dock);
+	tabifyDockWidget(qdw_pa, m_terminal_navigator_dock);
+	m_terminal_navigator_dock->hide();
+
+	connect(m_terminal_navigator_dock, &QDockWidget::visibilityChanged, this,
+			[this](bool visible) {
+		if (visible && m_terminal_navigator_dock) {
+			m_terminal_navigator_dock->setProject(currentProject());
+		}
+	});
 }
 
 /**
@@ -3213,6 +3242,9 @@ void QETDiagramEditor::setUpMenu()
 		m_cabinet_layout_dock->toggleViewAction()->setStatusTip(
 			tr("Show or hide the devices to drag onto a cabinet layout"));
 	}
+	if (m_terminal_navigator_dock) {
+		m_terminal_navigator_dock->toggleViewAction()->setStatusTip(tr("Show or hide the terminal navigator"));
+	}
 
 
 	// menu Affichage
@@ -3245,6 +3277,9 @@ void QETDiagramEditor::setUpMenu()
 	}
 	if (m_cabinet_layout_dock) {
 		menu_affichage -> addAction(m_cabinet_layout_dock->toggleViewAction());
+	}
+	if (m_terminal_navigator_dock) {
+		menu_affichage -> addAction(m_terminal_navigator_dock->toggleViewAction());
 	}
 	menu_affichage -> addSeparator();
 	menu_affichage -> addActions(m_zoom_actions_group.actions());
@@ -4106,6 +4141,9 @@ bool QETDiagramEditor::addProject(QETProject *project, bool update_panel)
 		}
 		if (m_check_panel_dock && m_check_panel_dock->isVisible()) {
 			m_check_panel_dock->setProject(project);
+		}
+		if (m_terminal_navigator_dock && m_terminal_navigator_dock->isVisible()) {
+			m_terminal_navigator_dock->setProject(project);
 		}
 	}
 
@@ -6437,6 +6475,9 @@ void QETDiagramEditor::subWindowActivated(QMdiSubWindow *subWindows)
 		m_check_panel_dock->setProject(currentProject());
 	}
 	updateCabinetLayoutDock();
+	if (m_terminal_navigator_dock && m_terminal_navigator_dock->isVisible()) {
+		m_terminal_navigator_dock->setProject(currentProject());
+	}
 	updateLiveCheck();
 }
 

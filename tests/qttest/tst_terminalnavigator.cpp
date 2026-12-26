@@ -1,0 +1,581 @@
+/*
+	Copyright 2006-2026 The QElectroTech Team
+	This file is part of QElectroTech.
+
+	QElectroTech is free software: you can redistribute it and/or modify
+	it under the terms of the GNU General Public License as published by
+	the Free Software Foundation, either version 2 of the License, or
+	(at your option) any later version.
+
+	QElectroTech is distributed in the hope that it will be useful,
+	but WITHOUT ANY WARRANTY; without even the implied warranty of
+	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+	GNU General Public License for more details.
+
+	You should have received a copy of the GNU General Public License
+	along with QElectroTech.  If not, see <http://www.gnu.org/licenses/>.
+*/
+#include "qetapptest.h"
+
+#include <TerminalNavigator/terminalnavigator.h>
+#include <TerminalNavigator/terminalnumbering.h>
+#include <TerminalNavigator/UndoCommand/createterminalcommand.h>
+#include <TerminalNavigator/UndoCommand/detachterminalcommand.h>
+#include <TerminalNavigator/UndoCommand/placeterminalcommand.h>
+#include <TerminalNavigator/UndoCommand/removeterminalcommand.h>
+#include <TerminalNavigator/ui/terminalnavigatordockwidget.h>
+#include <TerminalNavigator/ui/terminalnavigatorpropertieswidget.h>
+#include <TerminalStrip/UndoCommand/addterminaltostripcommand.h>
+#include <TerminalStrip/physicalterminal.h>
+#include <TerminalStrip/realterminal.h>
+#include <TerminalStrip/terminalstrip.h>
+#include <ElementsCollection/elementslocation.h>
+#include <ElementsCollection/xmlelementcollection.h>
+#include <diagram.h>
+#include <diagramevent/diagrameventaddmacro.h>
+#include <diagramevent/diagrameventinterface.h>
+#include <factory/elementfactory.h>
+#include <qetgraphicsitem/element.h>
+#include <qetgraphicsitem/terminalelement.h>
+#include <qetinformation.h>
+#include <qetproject.h>
+#include <projectview.h>
+
+#include <QComboBox>
+#include <QDomDocument>
+#include <QGraphicsSceneMouseEvent>
+#include <QLineEdit>
+#include <QMimeData>
+#include <QScopedPointer>
+#include <QTreeWidget>
+#include <QUndoStack>
+
+class tst_terminalnavigator : public QObject
+{
+	Q_OBJECT
+
+	Diagram *freshDiagram()
+	{
+		auto *editor_ = QetAppTest::editor();
+		if (!editor_) {
+			return nullptr;
+		}
+		editor_->newProject();
+		QCoreApplication::processEvents();
+		ProjectView *project_view_ = editor_->currentProjectView();
+		DiagramView *view_ = project_view_ ? project_view_->currentDiagram() : nullptr;
+		if (!view_) {
+			view_ = QetAppTest::view();
+		}
+		return view_ ? view_->diagram() : nullptr;
+	}
+
+	QSharedPointer<RealTerminal> spare(const QString &label,
+									   ElementData::TerminalForm form = ElementData::TFormFeedThrough2)
+	{
+		ElementData data_;
+		data_.setTerminalType(ElementData::TTGeneric);
+		data_.setTerminalFunction(ElementData::TFGeneric);
+		data_.setTerminalForm(form);
+		data_.m_informations.addValue(QStringLiteral("label"), label);
+		data_.m_informations.addValue(RealTerminal::sectionInfoKey(), QStringLiteral("2.5"));
+		data_.m_informations.addValue(RealTerminal::widthInfoKey(), QStringLiteral("5.2"));
+		return RealTerminal::createSpare(data_);
+	}
+
+	TerminalStrip *makeStrip(QETProject *project, const QStringList &labels,
+							 const QString &name = QStringLiteral("X1"))
+	{
+		QVector<QSharedPointer<RealTerminal>> spares_;
+		for (const auto &label_ : labels) {
+			spares_ << spare(label_);
+		}
+		auto *command_ = new CreateTerminalCommand(project, QStringLiteral("Plant"),
+												   QStringLiteral("Loc"), name, spares_);
+		project->undoStack()->push(command_);
+		return command_->terminalStrip();
+	}
+
+	Element *drawnTerminal(Diagram *diagram, const QString &label, const QPointF &pos)
+	{
+		auto *collection_ = diagram->project()->embeddedElementCollection();
+		const QString path_ = QStringLiteral("testterm.elmt");
+		if (!collection_->exist(QStringLiteral("import/") + path_)) {
+			QDomDocument definition_;
+			if (!definition_.setContent(QString(
+					R"(<definition type="element" link_type="terminal" uuid="{71111111-1111-4111-8111-111111111111}" width="20" height="40" hotspot_x="10" hotspot_y="20">
+<names><name lang="en">Test terminal</name></names>
+<kindInformations><kindInformation name="type">generic</kindInformation><kindInformation name="function">generic</kindInformation><kindInformation name="form">feed_through_2</kindInformation></kindInformations>
+<description><line x1="0" y1="-10" x2="0" y2="10"/>
+<terminal x="0" y="-20" orientation="n" uuid="{72222222-2222-4222-8222-222222222222}"/><terminal x="0" y="20" orientation="s" uuid="{73333333-3333-4333-8333-333333333333}"/>
+</description></definition>)"))) {
+				return nullptr;
+			}
+			if (!collection_->addElementDefinition(QStringLiteral("import"),
+												  QStringLiteral("testterm"),
+												  definition_.documentElement())) {
+				return nullptr;
+			}
+		}
+		int state_ = 0;
+		Element *element_ = ElementFactory::Instance()->createElement(
+			ElementsLocation(QStringLiteral("embed://import/testterm.elmt"), diagram->project()),
+			nullptr, &state_);
+		if (state_ || !element_) {
+			return nullptr;
+		}
+		diagram->addItem(element_);
+		element_->setPos(pos);
+		auto info_ = element_->elementInformations();
+		info_.addValue(QStringLiteral("label"), label);
+		element_->setElementInformations(info_);
+		return element_;
+	}
+
+	QSharedPointer<RealTerminal> bindDrawn(TerminalStrip *strip,
+										   const QSharedPointer<PhysicalTerminal> &block,
+										   const QSharedPointer<RealTerminal> &reserve,
+										   Element *element)
+	{
+		TerminalNavigator::applyDataToElement(element, reserve->spareData());
+		const auto drawn_ = qobject_cast<TerminalElement *>(element)->realTerminal();
+		strip->replaceRealTerminal(reserve, drawn_);
+		Q_UNUSED(block)
+		return drawn_;
+	}
+
+	static QTreeWidgetItem *findItem(QTreeWidget *tree, const QString &text)
+	{
+		QList<QTreeWidgetItem *> stack_;
+		for (int i = 0 ; i < tree->topLevelItemCount() ; ++i) {
+			stack_ << tree->topLevelItem(i);
+		}
+		while (!stack_.isEmpty()) {
+			QTreeWidgetItem *item_ = stack_.takeLast();
+			if (item_->text(0).contains(text)) {
+				return item_;
+			}
+			for (int i = 0 ; i < item_->childCount() ; ++i) {
+				stack_ << item_->child(i);
+			}
+		}
+		return nullptr;
+	}
+
+  private slots:
+	void initTestCase()
+	{
+		QVERIFY(QetAppTest::editor() || QetAppTest::view());
+		QVERIFY(QetAppTest::diagram());
+	}
+
+	void spareTerminalKeepsForm()
+	{
+		auto reserve_ = spare(QStringLiteral("X1:1"), ElementData::TFormFeedThrough4);
+		QCOMPARE(int(reserve_->terminalData().terminalForm()), int(ElementData::TFormFeedThrough4));
+		auto data_ = reserve_->spareData();
+		data_.setTerminalForm(ElementData::TFormPluggable);
+		reserve_->setSpareData(data_);
+		QCOMPARE(int(reserve_->terminalData().terminalForm()), int(ElementData::TFormPluggable));
+
+		QDomDocument document_;
+		const auto xml_ = reserve_->toXml(document_);
+		const auto reloaded_ = RealTerminal::spareFromXml(xml_);
+		QVERIFY(reloaded_);
+		QCOMPARE(int(reloaded_->terminalData().terminalForm()), int(ElementData::TFormPluggable));
+		QCOMPARE(reloaded_->label(), QStringLiteral("X1:1"));
+	}
+
+	void createTerminalCommandUndoRedo()
+	{
+		Diagram *diagram_ = freshDiagram();
+		QVERIFY(diagram_);
+		QETProject *project_ = diagram_->project();
+		const int stack_before_ = project_->undoStack()->count();
+		TerminalStrip *strip_ = makeStrip(project_, {QStringLiteral("X1:1"), QStringLiteral("X1:2")});
+		QVERIFY(strip_);
+		QCOMPARE(project_->terminalStrip().size(), 1);
+		QCOMPARE(strip_->physicalTerminalCount(), 2);
+		QVERIFY(strip_->physicalTerminal(0)->realTerminal(0)->isSpare());
+		QCOMPARE(project_->undoStack()->count(), stack_before_ + 1);
+
+		project_->undoStack()->undo();
+		QVERIFY(project_->terminalStrip().isEmpty());
+		project_->undoStack()->redo();
+		QCOMPARE(project_->terminalStrip().size(), 1);
+		QCOMPARE(project_->terminalStrip().first()->physicalTerminalCount(), 2);
+	}
+
+	void placeTerminalSwapsAndKeepsPlace()
+	{
+		Diagram *diagram_ = freshDiagram();
+		QVERIFY(diagram_);
+		QETProject *project_ = diagram_->project();
+		TerminalStrip *strip_ = makeStrip(project_, {QStringLiteral("X1:1"), QStringLiteral("X1:2")});
+		QVERIFY(strip_);
+		const auto block_ = strip_->physicalTerminal(0);
+		const auto reserve_ = block_->realTerminal(0);
+		const auto reserve_uuid_ = reserve_->elementUuid();
+		QVERIFY(strip_->setBridge(strip_->realTerminals()));
+
+		Element *element_ = drawnTerminal(diagram_, QStringLiteral("X1:1"), QPointF(100, 100));
+		QVERIFY(element_);
+		TerminalNavigator::applyDataToElement(element_, reserve_->spareData());
+		const auto drawn_ = qobject_cast<TerminalElement *>(element_)->realTerminal();
+		QVERIFY(drawn_);
+
+		auto *command_ = new PlaceTerminalCommand(strip_, reserve_, drawn_);
+		project_->undoStack()->push(command_);
+		QCOMPARE(strip_->physicalTerminal(0)->realTerminal(0), drawn_);
+		QVERIFY(!strip_->physicalTerminal(0)->realTerminal(0)->isSpare());
+		QVERIFY(!TerminalNavigator::realTerminalForUuid(project_, reserve_uuid_));
+		QVERIFY(strip_->isBridged(drawn_));
+		QCOMPARE(drawn_->label(), QStringLiteral("X1:1"));
+
+		project_->undoStack()->undo();
+		QCOMPARE(strip_->physicalTerminal(0)->realTerminal(0), reserve_);
+		QVERIFY(strip_->physicalTerminal(0)->realTerminal(0)->isSpare());
+		QVERIFY(strip_->isBridged(reserve_));
+		QVERIFY(TerminalNavigator::realTerminalForUuid(project_, reserve_uuid_));
+		QVERIFY(strip_->physicalTerminal(0)->realTerminals().contains(reserve_));
+
+		project_->undoStack()->redo();
+		QCOMPARE(strip_->physicalTerminal(0)->realTerminal(0), drawn_);
+		QVERIFY(strip_->isBridged(drawn_));
+	}
+
+	void detachKeepsReserveAndBridges()
+	{
+		Diagram *diagram_ = freshDiagram();
+		QVERIFY(diagram_);
+		QETProject *project_ = diagram_->project();
+		TerminalStrip *strip_ = makeStrip(project_, {QStringLiteral("X1:1"), QStringLiteral("X1:2")});
+		QVERIFY(strip_);
+		const auto block_ = strip_->physicalTerminal(0);
+		const auto reserve_ = block_->realTerminal(0);
+		QVERIFY(strip_->setBridge(strip_->realTerminals()));
+
+		Element *element_ = drawnTerminal(diagram_, QStringLiteral("X1:1"), QPointF(120, 120));
+		QVERIFY(element_);
+		const auto drawn_ = bindDrawn(strip_, block_, reserve_, element_);
+		QVERIFY(drawn_);
+		QVERIFY(strip_->isBridged(drawn_));
+		QVERIFY(TerminalNavigator::hasDrawing(block_));
+
+		auto *command_ = new DetachTerminalCommand(strip_, block_);
+		project_->undoStack()->push(command_);
+		const auto detached_ = strip_->physicalTerminal(0)->realTerminal(0);
+		QVERIFY(detached_);
+		QVERIFY(detached_->isSpare());
+		QCOMPARE(detached_->label(), QStringLiteral("X1:1"));
+		QCOMPARE(int(detached_->terminalData().terminalForm()), int(ElementData::TFormFeedThrough2));
+		QCOMPARE(detached_->terminalData().m_informations.value(RealTerminal::sectionInfoKey()).toString(),
+				 QStringLiteral("2.5"));
+		QVERIFY(!diagram_->elements().contains(element_));
+		QVERIFY(strip_->isBridged(detached_));
+		QVERIFY(!strip_->isBridged(drawn_));
+
+		project_->undoStack()->undo();
+		QCOMPARE(strip_->physicalTerminal(0)->realTerminal(0), drawn_);
+		QVERIFY(diagram_->elements().contains(element_));
+		QVERIFY(strip_->isBridged(drawn_));
+
+		project_->undoStack()->redo();
+		QVERIFY(strip_->physicalTerminal(0)->realTerminal(0)->isSpare());
+		QVERIFY(!diagram_->elements().contains(element_));
+	}
+
+	void removeDeletesCompletely()
+	{
+		Diagram *diagram_ = freshDiagram();
+		QVERIFY(diagram_);
+		QETProject *project_ = diagram_->project();
+		TerminalStrip *strip_ = makeStrip(project_, {QStringLiteral("X1:1"), QStringLiteral("X1:2")});
+		QVERIFY(strip_);
+		const auto block_ = strip_->physicalTerminal(0);
+		const auto reserve_ = block_->realTerminal(0);
+		Element *element_ = drawnTerminal(diagram_, QStringLiteral("X1:1"), QPointF(140, 140));
+		QVERIFY(element_);
+		const auto drawn_ = bindDrawn(strip_, block_, reserve_, element_);
+		QVERIFY(drawn_);
+
+		auto *command_ = new RemoveTerminalCommand(strip_, block_);
+		project_->undoStack()->push(command_);
+		QCOMPARE(strip_->physicalTerminalCount(), 1);
+		QVERIFY(!diagram_->elements().contains(element_));
+		QVERIFY(!strip_->realTerminals().contains(drawn_));
+		QVERIFY(!TerminalNavigator::realTerminalForUuid(project_, drawn_->elementUuid()));
+
+		project_->undoStack()->undo();
+		QCOMPARE(strip_->physicalTerminalCount(), 2);
+		QVERIFY(strip_->realTerminals().contains(drawn_));
+		QVERIFY(diagram_->elements().contains(element_));
+
+		project_->undoStack()->redo();
+		QCOMPARE(strip_->physicalTerminalCount(), 1);
+		QVERIFY(!diagram_->elements().contains(element_));
+	}
+
+	void numberingIncludesReserveAndSkipsLocked()
+	{
+		Diagram *diagram_ = freshDiagram();
+		QVERIFY(diagram_);
+		QETProject *project_ = diagram_->project();
+		TerminalStrip *strip_ = makeStrip(project_, {QStringLiteral("X1:5")});
+		QVERIFY(strip_);
+		const auto block0_ = strip_->physicalTerminal(0);
+		const auto reserve_ = block0_->realTerminal(0);
+
+			//Two more physical terminals: one drawn locked, one drawn free
+		Element *first_ = drawnTerminal(diagram_, QStringLiteral("X1:7"), QPointF(100, 100));
+		Element *second_ = drawnTerminal(diagram_, QStringLiteral("X1:3"), QPointF(200, 100));
+		QVERIFY(first_ && second_);
+		strip_->addTerminal(first_);
+		strip_->addTerminal(second_);
+		QCOMPARE(strip_->physicalTerminalCount(), 3);
+
+		auto info_ = first_->elementInformations();
+		info_.addValue(QStringLiteral("auto_num_locked"), QStringLiteral("true"));
+		first_->setElementInformations(info_);
+
+		TerminalNumbering::Options options_;
+		options_.start = 1;
+		options_.step = 1;
+		options_.digits = 2;
+		options_.order = TerminalNumbering::Order::PlanX;
+		const auto targets_ = strip_->realTerminals();
+		const auto preview_ = TerminalNumbering::preview(targets_, options_);
+		QCOMPARE(preview_.size(), 3);
+		int skipped_ = 0;
+		for (const auto &entry_ : preview_) {
+			if (entry_.skipped) {
+				++skipped_;
+			}
+		}
+		QCOMPARE(skipped_, 1);
+
+		auto *command_ = TerminalNumbering::buildCommand(project_, targets_, options_);
+		QVERIFY(command_);
+		project_->undoStack()->push(command_);
+		QCOMPARE(first_->actualLabel(), QStringLiteral("X1:7"));
+		QCOMPARE(second_->actualLabel(), QStringLiteral("X1:01"));
+		QCOMPARE(reserve_->label(), QStringLiteral("X1:02"));
+
+		project_->undoStack()->undo();
+		QCOMPARE(first_->actualLabel(), QStringLiteral("X1:7"));
+		QCOMPARE(second_->actualLabel(), QStringLiteral("X1:3"));
+		QCOMPARE(reserve_->label(), QStringLiteral("X1:5"));
+	}
+
+	void dockFollowsProjectChanges()
+	{
+		Diagram *diagram_ = freshDiagram();
+		QVERIFY(diagram_);
+		QETProject *project_ = diagram_->project();
+		TerminalStrip *strip_ = makeStrip(project_, {QStringLiteral("X1:1"), QStringLiteral("X1:2")});
+		QVERIFY(strip_);
+
+		TerminalNavigatorDockWidget dock_;
+		dock_.setProject(project_);
+		auto *tree_ = dock_.findChild<QTreeWidget *>();
+		QVERIFY(tree_);
+		QTRY_VERIFY(findItem(tree_, QStringLiteral("X1:1")) != nullptr);
+		QVERIFY(findItem(tree_, QStringLiteral("X1:2")));
+
+			//A new terminal in the same strip appears
+		QSharedPointer<RealTerminal> extra_ = spare(QStringLiteral("X1:3"));
+		project_->undoStack()->push(new AddSpareTerminalsCommand(strip_, -1, {extra_}));
+		QTRY_VERIFY(findItem(tree_, QStringLiteral("X1:3")) != nullptr);
+
+			//Changing a reserve terminal's label
+		auto data_ = extra_->spareData();
+		data_.m_informations.addValue(QStringLiteral("label"), QStringLiteral("X1:9"));
+		project_->undoStack()->push(new ChangeSpareTerminalDataCommand(extra_, data_));
+		QTRY_VERIFY(findItem(tree_, QStringLiteral("X1:9")) != nullptr);
+		QVERIFY(!findItem(tree_, QStringLiteral("X1:3")));
+
+			//Undo reaches the navigator
+		project_->undoStack()->undo();
+		QTRY_VERIFY(findItem(tree_, QStringLiteral("X1:3")) != nullptr);
+		QVERIFY(!findItem(tree_, QStringLiteral("X1:9")));
+
+			//Renaming the strip
+		strip_->setName(QStringLiteral("Y1"));
+		QTRY_VERIFY(findItem(tree_, QStringLiteral("Y1")) != nullptr);
+
+			//Removing a terminal from the strip through the navigator's command
+		const auto block_ = strip_->physicalTerminal(0);
+		project_->undoStack()->push(new RemoveTerminalCommand(strip_, block_));
+		QTRY_VERIFY(findItem(tree_, QStringLiteral("X1:1")) == nullptr);
+		QVERIFY(findItem(tree_, QStringLiteral("X1:2")));
+		project_->undoStack()->undo();
+		QTRY_VERIFY(findItem(tree_, QStringLiteral("X1:1")) != nullptr);
+
+		dock_.setProject(nullptr);
+	}
+
+	void propertiesWidgetAppliesExistingKeys()
+	{
+		ElementData base_;
+		base_.setTerminalForm(ElementData::TFormNone);
+		TerminalNavigatorPropertiesWidget widget_;
+		widget_.setData(spare(QStringLiteral("X1:1"))->spareData());
+
+		auto *form_cb_ = widget_.findChild<QComboBox *>(QStringLiteral("terminal_form"));
+		QVERIFY(form_cb_);
+		form_cb_->setCurrentIndex(form_cb_->findData(ElementData::TFormMultiLevel));
+		auto *label_edit_ = widget_.findChild<QLineEdit *>(QStringLiteral("label_edit"));
+		QVERIFY(label_edit_);
+		label_edit_->setText(QStringLiteral("X2:4"));
+		auto *catalog_cb_ = widget_.findChild<QComboBox *>(QStringLiteral("terminal_catalog_entry"));
+		QVERIFY(catalog_cb_);
+		const int catalog_index_ = catalog_cb_->findData(QStringLiteral("Phoenix Contact ST 4"));
+		QVERIFY(catalog_index_ >= 0);
+		catalog_cb_->setCurrentIndex(catalog_index_);
+			//Selecting a catalog product fills section, width and manufacturer
+		auto *manufacturer_cb_ = widget_.findChild<QComboBox *>(QStringLiteral("terminal_manufacturer"));
+		QVERIFY(manufacturer_cb_);
+		QCOMPARE(manufacturer_cb_->currentText(), QStringLiteral("Phoenix Contact"));
+
+		const auto result_ = widget_.apply(base_, true);
+		QCOMPARE(int(result_.terminalForm()), int(ElementData::TFormMultiLevel));
+		QCOMPARE(result_.m_informations.value(QStringLiteral("label")).toString(), QStringLiteral("X2:4"));
+		QCOMPARE(result_.m_informations.value(RealTerminal::catalogEntryInfoKey()).toString(),
+				 QStringLiteral("Phoenix Contact ST 4"));
+		QCOMPARE(result_.m_informations.value(QETInformation::ELMT_MANUFACTURER).toString(),
+				 QStringLiteral("Phoenix Contact"));
+		QVERIFY(result_.m_informations.value(RealTerminal::sectionInfoKey()).toDouble() > 0);
+		QVERIFY(result_.m_informations.value(RealTerminal::widthInfoKey()).toDouble() > 0);
+
+		const auto spare_ = RealTerminal::createSpare(result_);
+		QCOMPARE(int(spare_->terminalData().terminalForm()), int(ElementData::TFormMultiLevel));
+		QCOMPARE(spare_->label(), QStringLiteral("X2:4"));
+	}
+
+	void dropPlacementDrawsReserveTerminal()
+	{
+		Diagram *diagram_ = freshDiagram();
+		QVERIFY(diagram_);
+		QETProject *project_ = diagram_->project();
+		TerminalStrip *strip_ = makeStrip(project_, {QStringLiteral("X1:1")});
+		QVERIFY(strip_);
+		const auto reserve_ = strip_->physicalTerminal(0)->realTerminal(0);
+		QVERIFY(reserve_->isSpare());
+		const auto reserve_uuid_ = reserve_->elementUuid();
+		const QPointF pos_(160, 160);
+
+		QVERIFY(TerminalNavigator::startTerminalPlacement(diagram_, reserve_uuid_, pos_));
+		DiagramEventInterface *iface_ = diagram_->eventInterface();
+		QVERIFY(iface_);
+
+		QGraphicsSceneMouseEvent move_(QEvent::GraphicsSceneMouseMove);
+		move_.setScenePos(pos_);
+		move_.setButtons(Qt::NoButton);
+		iface_->mouseMoveEvent(&move_);
+
+		QGraphicsSceneMouseEvent release_(QEvent::GraphicsSceneMouseRelease);
+		release_.setScenePos(pos_);
+		release_.setButton(Qt::LeftButton);
+		release_.setButtons(Qt::LeftButton);
+		release_.setModifiers(Qt::NoModifier);
+		iface_->mouseReleaseEvent(&release_);
+		QCoreApplication::processEvents();
+
+		const auto placed_real_ = strip_->physicalTerminal(0)->realTerminal(0);
+		QVERIFY(placed_real_);
+		QVERIFY(placed_real_ != reserve_);
+		QVERIFY(!placed_real_->isSpare());
+		QVERIFY(!reserve_->physicalTerminal());
+		Element *placed_element_ = placed_real_->element();
+		QVERIFY(placed_element_);
+		QVERIFY(diagram_->elements().contains(placed_element_));
+		QCOMPARE(placed_real_->label(), QStringLiteral("X1:1"));
+		QCOMPARE(int(placed_real_->terminalData().terminalForm()), int(ElementData::TFormFeedThrough2));
+		QCOMPARE(placed_real_->terminalData().m_informations.value(RealTerminal::sectionInfoKey()).toString(),
+				 QStringLiteral("2.5"));
+		QVERIFY(!strip_->isBridged(placed_real_));
+
+		project_->undoStack()->undo();
+		QCOMPARE(strip_->physicalTerminal(0)->realTerminal(0), reserve_);
+		QVERIFY(strip_->physicalTerminal(0)->realTerminal(0)->isSpare());
+		QVERIFY(!diagram_->elements().contains(placed_element_));
+
+		project_->undoStack()->redo();
+		QCOMPARE(strip_->physicalTerminal(0)->realTerminal(0), placed_real_);
+		QVERIFY(!strip_->physicalTerminal(0)->realTerminal(0)->isSpare());
+		QVERIFY(diagram_->elements().contains(placed_element_));
+	}
+
+	void dropDrawnTerminalAddsAnotherDrawing()
+	{
+		Diagram *diagram_ = freshDiagram();
+		QVERIFY(diagram_);
+		QETProject *project_ = diagram_->project();
+		TerminalStrip *strip_ = makeStrip(project_, {QStringLiteral("X1:1")});
+		QVERIFY(strip_);
+		const auto block_ = strip_->physicalTerminal(0);
+		const auto reserve_ = block_->realTerminal(0);
+		Element *head_element_ = drawnTerminal(diagram_, QStringLiteral("X1:1"), QPointF(100, 100));
+		QVERIFY(head_element_);
+		const auto head_real_ = bindDrawn(strip_, block_, reserve_, head_element_);
+		QVERIFY(head_real_);
+		QCOMPARE(block_->realTerminalCount(), 1);
+		QVERIFY(block_->joinedDrawings().isEmpty());
+
+		const QPointF pos_(260, 100);
+		QVERIFY(TerminalNavigator::startTerminalPlacement(diagram_, head_real_->elementUuid(), pos_));
+		DiagramEventInterface *iface_ = diagram_->eventInterface();
+		QVERIFY(iface_);
+		QGraphicsSceneMouseEvent move_(QEvent::GraphicsSceneMouseMove);
+		move_.setScenePos(pos_);
+		move_.setButtons(Qt::NoButton);
+		iface_->mouseMoveEvent(&move_);
+		QGraphicsSceneMouseEvent release_(QEvent::GraphicsSceneMouseRelease);
+		release_.setScenePos(pos_);
+		release_.setButton(Qt::LeftButton);
+		release_.setButtons(Qt::LeftButton);
+		release_.setModifiers(Qt::NoModifier);
+		iface_->mouseReleaseEvent(&release_);
+		QCoreApplication::processEvents();
+
+		QCOMPARE(strip_->physicalTerminalCount(), 1);
+		QCOMPARE(block_->realTerminalCount(), 1);
+		QCOMPARE(block_->joinedDrawings().size(), 1);
+		const auto drawing_ = block_->joinedDrawings().first().drawing;
+		QVERIFY(drawing_);
+		QVERIFY(drawing_ != head_real_);
+		QVERIFY(drawing_->isJoinedDrawing());
+		QCOMPARE(drawing_->blockHead(), head_real_);
+		QVERIFY(drawing_->element());
+		QVERIFY(diagram_->elements().contains(drawing_->element()));
+		QCOMPARE(diagram_->elements().size(), 2);
+		QCOMPARE(drawing_->label(), QStringLiteral("X1:1"));
+		Element *drawing_element_ = drawing_->element();
+
+		project_->undoStack()->undo();
+		QCOMPARE(strip_->physicalTerminalCount(), 1);
+		QVERIFY(block_->joinedDrawings().isEmpty());
+		QVERIFY(!diagram_->elements().contains(drawing_element_));
+		QCOMPARE(diagram_->elements().size(), 1);
+
+		project_->undoStack()->redo();
+		QCOMPARE(block_->joinedDrawings().size(), 1);
+		QVERIFY(diagram_->elements().contains(drawing_element_));
+		QCOMPARE(diagram_->elements().size(), 2);
+	}
+
+	void mimeRoundTrip()
+	{
+		const QUuid uuid1_ = QUuid::createUuid();
+		const QUuid uuid2_ = QUuid::createUuid();
+		QScopedPointer<QMimeData> data_(TerminalNavigator::mimeDataForUuids({uuid1_, uuid2_}));
+		QVERIFY(data_->hasFormat(TerminalNavigator::mimeType()));
+		const auto read_ = TerminalNavigator::uuidsFromMimeData(data_.data());
+		QCOMPARE(read_.size(), 2);
+		QCOMPARE(read_.at(0), uuid1_);
+		QCOMPARE(read_.at(1), uuid2_);
+	}
+};
+
+QET_APP_TEST_MAIN(tst_terminalnavigator)
+#include "tst_terminalnavigator.moc"

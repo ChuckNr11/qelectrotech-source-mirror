@@ -91,6 +91,7 @@ set(QET_RES_FILES
   ${QET_DIR}/sources/TerminalStrip/ui/terminalstripeditorwindow.ui
   ${QET_DIR}/sources/TerminalStrip/ui/terminalstriplayouteditor.ui
   ${QET_DIR}/sources/TerminalStrip/ui/terminalstriptreedockwidget.ui
+  ${QET_DIR}/sources/TerminalNavigator/ui/terminalnavigatordockwidget.ui
   ${QET_DIR}/sources/ui/aboutqetdialog.ui
   ${QET_DIR}/sources/ui/devicenavigatordockwidget.ui
   ${QET_DIR}/sources/ui/devicenavigatorfilterdialog.ui
@@ -1007,6 +1008,28 @@ set(QET_SRC_FILES
   ${QET_DIR}/sources/titleblock/templatevisualcell.cpp
   ${QET_DIR}/sources/titleblock/templatevisualcell.h
 
+  ${QET_DIR}/sources/TerminalNavigator/terminalnavigator.cpp
+  ${QET_DIR}/sources/TerminalNavigator/terminalnavigator.h
+  ${QET_DIR}/sources/TerminalNavigator/terminalnumbering.cpp
+  ${QET_DIR}/sources/TerminalNavigator/terminalnumbering.h
+  ${QET_DIR}/sources/TerminalNavigator/ui/newterminaldialog.cpp
+  ${QET_DIR}/sources/TerminalNavigator/ui/newterminaldialog.h
+  ${QET_DIR}/sources/TerminalNavigator/ui/navigatornumberingdialog.cpp
+  ${QET_DIR}/sources/TerminalNavigator/ui/navigatornumberingdialog.h
+  ${QET_DIR}/sources/TerminalNavigator/ui/terminalnavigatordockwidget.cpp
+  ${QET_DIR}/sources/TerminalNavigator/ui/terminalnavigatordockwidget.h
+  ${QET_DIR}/sources/TerminalNavigator/ui/terminalnavigatorpropertieswidget.cpp
+  ${QET_DIR}/sources/TerminalNavigator/ui/terminalnavigatorpropertieswidget.h
+  ${QET_DIR}/sources/TerminalNavigator/ui/terminalpropertiesdialog.cpp
+  ${QET_DIR}/sources/TerminalNavigator/ui/terminalpropertiesdialog.h
+  ${QET_DIR}/sources/TerminalNavigator/UndoCommand/createterminalcommand.cpp
+  ${QET_DIR}/sources/TerminalNavigator/UndoCommand/createterminalcommand.h
+  ${QET_DIR}/sources/TerminalNavigator/UndoCommand/detachterminalcommand.cpp
+  ${QET_DIR}/sources/TerminalNavigator/UndoCommand/detachterminalcommand.h
+  ${QET_DIR}/sources/TerminalNavigator/UndoCommand/placeterminalcommand.cpp
+  ${QET_DIR}/sources/TerminalNavigator/UndoCommand/placeterminalcommand.h
+  ${QET_DIR}/sources/TerminalNavigator/UndoCommand/removeterminalcommand.cpp
+  ${QET_DIR}/sources/TerminalNavigator/UndoCommand/removeterminalcommand.h
   ${QET_DIR}/sources/TerminalStrip/physicalterminal.cpp
   ${QET_DIR}/sources/TerminalStrip/physicalterminal.h
   ${QET_DIR}/sources/TerminalStrip/realterminal.cpp
