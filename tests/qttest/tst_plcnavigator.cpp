@@ -198,6 +198,8 @@ private slots:
 		QLabel *status = dock.findChild<QLabel *>(
 					QStringLiteral("plc_navigator_status"));
 		QVERIFY(tree && table && status);
+		QVERIFY(dock.findChild<QToolButton *>(
+					QStringLiteral("plc_navigator_templates")));
 		QVERIFY(!dock.statusText().contains(QStringLiteral("warning")));
 
 		PlcManager edited = project.plcManager();

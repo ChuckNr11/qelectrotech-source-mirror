@@ -24,17 +24,23 @@
 #include "plcmanager/PlcBoundElement.h"
 #include "plcmanager/PlcDisplayRenderer.h"
 #include "plcmanager/PlcDisplayTemplate.h"
+#include "plcmanager/ui/PlcDisplayTemplateDialog.h"
 #include "qetgraphicsitem/conductor.h"
 #include "qetgraphicsitem/element.h"
 #include "qetgraphicsitem/terminal.h"
 #include "qetproject.h"
 
+#include <QCheckBox>
+#include <QComboBox>
 #include <QDir>
 #include <QDomDocument>
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
 #include <QPainter>
+#include <QPushButton>
+#include <QSpinBox>
+#include <QTableWidget>
 #include <QPicture>
 #include <QTemporaryDir>
 #include <QUuid>
@@ -566,6 +572,85 @@ private slots:
 		QVERIFY(summary_texts.contains(QStringLiteral("Modules: 3")));
 		QVERIFY(summary_texts.contains(QStringLiteral("Channels: 16")));
 		QVERIFY(summary_texts.contains(QStringLiteral("Terminals: 27")));
+	}
+
+	void templateDialogEditsAndPreviews()
+	{
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		const PlcStation &station = project.plcManager().stations.first();
+		const PlcDevice &device = station.devices.first();
+		const PlcDisplayModule display =
+				PlcDisplayRenderer::fromModel(station, device, device.modules.first());
+		const PlcDisplayRack rack = PlcDisplayRenderer::rackFromModel(station, device);
+		const PlcDisplayTemplate card =
+				PlcDisplayTemplate::builtInTemplate(QStringLiteral("module_card"));
+		PlcDisplayTemplateDialog dialog(card, display, rack);
+		QVERIFY(dialog.findChild<QLineEdit *>(
+					QStringLiteral("plc_display_template_name")));
+		auto *id_edit = dialog.findChild<QLineEdit *>(
+					QStringLiteral("plc_display_template_id"));
+		auto *name_edit = dialog.findChild<QLineEdit *>(
+					QStringLiteral("plc_display_template_name"));
+		auto *kind_combo = dialog.findChild<QComboBox *>(
+					QStringLiteral("plc_display_template_kind"));
+		auto *width = dialog.findChild<QSpinBox *>(
+					QStringLiteral("plc_display_param_width"));
+		auto *unused = dialog.findChild<QCheckBox *>(
+					QStringLiteral("plc_display_param_show_unused"));
+		auto *bindings = dialog.findChild<QTableWidget *>(
+					QStringLiteral("plc_display_bindings"));
+		auto *add = dialog.findChild<QPushButton *>(
+					QStringLiteral("plc_display_binding_add"));
+		auto *remove = dialog.findChild<QPushButton *>(
+					QStringLiteral("plc_display_binding_remove"));
+		auto *down = dialog.findChild<QPushButton *>(
+					QStringLiteral("plc_display_binding_down"));
+		auto *preview = dialog.findChild<QLabel *>(
+					QStringLiteral("plc_display_preview"));
+		QVERIFY(id_edit && name_edit && kind_combo && width && unused
+				&& bindings && add && remove && down && preview);
+		QCOMPARE(id_edit->text(), card.id);
+		QCOMPARE(name_edit->text(), card.name);
+		QCOMPARE(bindings->rowCount(), card.bindings.size());
+		QVERIFY(!preview->pixmap().isNull());
+		const QSize initial_preview = preview->pixmap().size();
+
+		name_edit->setText(QStringLiteral("Edited card"));
+		width->setValue(360);
+		unused->setChecked(false);
+		bindings->item(0, 1)->setText(QStringLiteral("%{module.name}!"));
+		bindings->setCurrentCell(0, 0);
+		down->click();
+		add->click();
+		QCOMPARE(bindings->rowCount(), card.bindings.size() + 1);
+		bindings->item(bindings->rowCount() - 1, 0)->setText(QStringLiteral("line"));
+		bindings->item(bindings->rowCount() - 1, 1)->setText(QStringLiteral("Extra"));
+		const PlcDisplayTemplate updated = dialog.displayTemplate();
+		QCOMPARE(updated.name, QStringLiteral("Edited card"));
+		QCOMPARE(updated.intParameter(QStringLiteral("width"), 0), 360);
+		QCOMPARE(updated.boolParameter(QStringLiteral("show_unused"), true), false);
+		QCOMPARE(updated.bindings.size(), card.bindings.size() + 1);
+		QCOMPARE(updated.bindings.at(1).source, QStringLiteral("%{module.name}!"));
+		QCOMPARE(updated.bindings.last().target, QStringLiteral("line"));
+		QCOMPARE(updated.bindings.last().source, QStringLiteral("Extra"));
+		QVERIFY(!preview->pixmap().isNull());
+		QVERIFY(preview->pixmap().size() != initial_preview
+				|| preview->pixmap().size().width() > 0);
+
+		bindings->selectRow(bindings->rowCount() - 1);
+		remove->click();
+		QCOMPARE(bindings->rowCount(), card.bindings.size());
+
+		const int summary_index = kind_combo->findData(QStringLiteral("summary"));
+		QVERIFY(summary_index >= 0);
+		kind_combo->setCurrentIndex(summary_index);
+		QCOMPARE(dialog.displayTemplate().kind, QStringLiteral("summary"));
+		QVERIFY(!preview->pixmap().isNull());
+
+		const int card_index = kind_combo->findData(QStringLiteral("module_card"));
+		kind_combo->setCurrentIndex(card_index);
+		QVERIFY(!preview->pixmap().isNull());
 	}
 
 	void fixtureLoadsAndKeepsItsData()

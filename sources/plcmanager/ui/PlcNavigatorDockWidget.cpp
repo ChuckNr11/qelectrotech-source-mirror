@@ -17,10 +17,13 @@
 	along with QElectroTech.  If not, see <http://www.gnu.org/licenses/>.
 */
 #include "PlcNavigatorDockWidget.h"
+#include "PlcDisplayTemplateDialog.h"
 #include "PlcEditorDialog.h"
 #include "PlcTreeColumnsDialog.h"
 #include "../PlcBoundElement.h"
 #include "../PlcCatalog.h"
+#include "../PlcDisplayRenderer.h"
+#include "../PlcDisplayTemplate.h"
 #include "../PlcEditService.h"
 #include "../../diagram.h"
 #include "../../diagramview.h"
@@ -131,6 +134,11 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 	m_columns_button->setText(tr("Columns..."));
 	m_columns_button->setToolTip(tr("Configure the tree columns"));
 	edit_layout->addWidget(m_columns_button);
+	m_templates_button = new QToolButton(contents);
+	m_templates_button->setObjectName(QStringLiteral("plc_navigator_templates"));
+	m_templates_button->setText(tr("Templates..."));
+	m_templates_button->setToolTip(tr("Edit PLC display templates"));
+	edit_layout->addWidget(m_templates_button);
 	edit_layout->addStretch(1);
 	layout->addLayout(edit_layout);
 
@@ -230,6 +238,8 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 			this, &PlcNavigatorDockWidget::onTableVisibilityToggled);
 	connect(m_columns_button, &QToolButton::clicked,
 			this, &PlcNavigatorDockWidget::configureTreeColumns);
+	connect(m_templates_button, &QToolButton::clicked,
+			this, &PlcNavigatorDockWidget::editDisplayTemplates);
 
 	restoreTreeColumnWidths();
 	updateStatus();
@@ -299,6 +309,84 @@ void PlcNavigatorDockWidget::configureTreeColumns()
 	PlcTreeColumnsDialog dialog(m_tree_columns, this);
 	if (dialog.exec() == QDialog::Accepted)
 		setTreeColumnConfig(dialog.config());
+}
+
+void PlcNavigatorDockWidget::editDisplayTemplates()
+{
+	PlcDisplayTemplateLibrary library;
+	QStringList errors;
+	library.reload(&errors);
+	QList<PlcDisplayTemplate> choices = library.allTemplates();
+	if (choices.isEmpty())
+		choices = PlcDisplayTemplate::builtInTemplates();
+	QStringList labels;
+	for (const PlcDisplayTemplate &item : choices)
+		labels << tr("%1 — %2 [%3]")
+				  .arg(item.name, item.kind,
+					   item.id.startsWith(QStringLiteral("builtin_"))
+					   ? tr("built-in") : tr("user"));
+	bool ok = false;
+	const QString chosen = QInputDialog::getItem(
+				this, tr("PLC display templates"), tr("Template:"),
+				labels, 0, false, &ok);
+	if (!ok) return;
+	const int index = labels.indexOf(chosen);
+	if (index < 0 || index >= choices.size()) return;
+	const PlcDisplayTemplate source = choices.at(index);
+
+	PlcDisplayModule sample_module;
+	PlcDisplayRack sample_rack;
+	if (m_project) {
+		const PlcManager &manager = m_project->plcManager();
+		const QUuid selected_module = contextModuleUuid();
+		const PlcStation *sample_station = nullptr;
+		const PlcDevice *sample_device = nullptr;
+		const PlcModule *sample_model_module = nullptr;
+		for (const PlcStation &station : manager.stations) {
+			for (const PlcDevice &device : station.devices) {
+				for (const PlcModule &module : device.modules) {
+					if (!sample_station
+							|| (!selected_module.isNull()
+								&& module.uuid == selected_module
+								&& sample_model_module
+								&& sample_model_module->uuid != selected_module)) {
+						sample_station = &station;
+						sample_device = &device;
+						sample_model_module = &module;
+					}
+				}
+			}
+		}
+		if (sample_station && sample_device) {
+			sample_rack = PlcDisplayRenderer::rackFromModel(
+						*sample_station, *sample_device);
+			if (sample_model_module)
+				sample_module = PlcDisplayRenderer::fromModel(
+							*sample_station, *sample_device, *sample_model_module);
+		}
+	}
+	PlcDisplayTemplateDialog dialog(source, sample_module, sample_rack, this);
+	if (dialog.exec() != QDialog::Accepted) return;
+	PlcDisplayTemplate updated = dialog.displayTemplate();
+	bool builtin = false;
+	for (const PlcDisplayTemplate &item : PlcDisplayTemplate::builtInTemplates())
+		if (item.uuid == updated.uuid && item.uuid == source.uuid)
+			builtin = true;
+	if (builtin) {
+		const PlcDisplayTemplate original = PlcDisplayTemplate::builtInTemplate(updated.kind);
+		updated.uuid = QUuid::createUuid();
+		if (updated.id.startsWith(QStringLiteral("builtin_")))
+			updated.id = updated.kind + QStringLiteral("_custom");
+		if (!original.isNull() && updated.name == original.name)
+			updated.name += tr(" (custom)");
+	}
+	QString error;
+	if (!library.saveTemplate(updated, &error)) {
+		QMessageBox::warning(this, tr("PLC display template"), error);
+		return;
+	}
+	QMessageBox::information(this, tr("PLC display template"),
+							 tr("Saved template \"%1\".").arg(updated.name));
 }
 
 void PlcNavigatorDockWidget::restoreTreeColumnWidths()
