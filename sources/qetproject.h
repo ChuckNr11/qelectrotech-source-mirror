@@ -579,6 +579,10 @@ class QETProject : public QObject
 			/// by default
 		bool terminalStripBridgesShown() const { return m_terminal_strip_bridges; }
 		void setTerminalStripBridgesShown(bool shown);
+			/// Collection path of the element the terminal navigator
+			/// places for terminals, empty for the built-in default
+		QString terminalNavigatorElement() const { return m_terminal_navigator_element; }
+		void setTerminalNavigatorElement(const QString &path);
 			/// Terminals joined by a bridge -- of the terminal strip editor
 			/// or drawn on a folio -- are one potential, as if a wire ran
 			/// between them: one wire number, and edits made to the whole
@@ -802,6 +806,7 @@ class QETProject : public QObject
 		void readDeviceTypesXml(QDomDocument &xml_project);
 		void readDrawingLayersXml(QDomDocument &xml_project);
 		void readTerminalLabelSplitXml(QDomDocument &xml_project);
+		void readTerminalNavigatorXml(QDomDocument &xml_project);
 		void readWiringRulesXml(QDomDocument &xml_project);
 		void readDefinitionMarkStyleXml(QDomDocument &xml_project);
 
@@ -835,6 +840,7 @@ class QETProject : public QObject
 		void writeDeviceTypesXml(QDomElement &);
 		void writeDrawingLayersXml(QDomElement &);
 		void writeTerminalLabelSplitXml(QDomElement &);
+		void writeTerminalNavigatorXml(QDomElement &) const;
 		void writeWiringRulesXml(QDomElement &);
 		void writeDefinitionMarkStyleXml(QDomElement &);
 		void addDiagram(Diagram *diagram, int pos = -1);
@@ -1039,6 +1045,7 @@ class QETProject : public QObject
 		WiringRules::Settings m_wiring_rules;
 	bool m_terminal_strip_labels = false;
 	bool m_terminal_strip_bridges = false;
+	QString m_terminal_navigator_element;
 	bool m_bridges_join_potential = false;
 	bool m_terminals_join_by_label = false;
 	bool m_terminal_sides = false;

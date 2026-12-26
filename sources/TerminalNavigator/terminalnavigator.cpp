@@ -18,10 +18,13 @@
 #include "terminalnavigator.h"
 
 #include <TerminalNavigator/UndoCommand/placeterminalcommand.h>
+#include <TerminalStrip/UndoCommand/addterminaltostripcommand.h>
+#include <TerminalStrip/UndoCommand/changeterminalstripdata.h>
 #include <TerminalStrip/UndoCommand/jointerminalscommand.h>
 #include <TerminalStrip/physicalterminal.h>
 #include <TerminalStrip/realterminal.h>
 #include <TerminalStrip/terminalstrip.h>
+#include <TerminalStrip/terminalstripdata.h>
 #include <ElementsCollection/elementslocation.h>
 #include <ElementsCollection/xmlelementcollection.h>
 #include <diagram.h>
@@ -43,6 +46,8 @@
 #include <QGraphicsView>
 #include <QPixmap>
 #include <QPushButton>
+#include <QSettings>
+#include <QUndoStack>
 #include <bordertitleblock.h>
 
 namespace TerminalNavigator
@@ -172,6 +177,46 @@ namespace TerminalNavigator
 		return false;
 	}
 
+	namespace
+	{
+		const QString old_default_element_uuid_ =
+				QStringLiteral("{a48e4c1e-6f1b-4a4e-9f4d-7e7f1c2a0101}");
+
+		QDomDocument defaultTerminalElementDocument()
+		{
+			QDomDocument document_;
+			document_.setContent(QStringLiteral(
+				R"(<definition version="0.100.0" type="element" link_type="terminal" uuid="{a48e4c1e-6f1b-4a4e-9f4d-7e7f1c2a0101}" width="30" height="40" hotspot_x="10" hotspot_y="20">
+<names><name lang="en">Terminal</name><name lang="de">Klemme</name></names>
+<kindInformations><kindInformation name="type">generic</kindInformation><kindInformation name="function">generic</kindInformation></kindInformations>
+<description>
+<line x1="0" y1="-10" x2="0" y2="-3.5" end1="none" end2="none" length1="1.5" length2="1.5" style="line-style:normal;line-weight:normal;filling:none;color:black"/>
+<line x1="0" y1="10" x2="0" y2="3.5" end1="none" end2="none" length1="1.5" length2="1.5" style="line-style:normal;line-weight:normal;filling:none;color:black"/>
+<ellipse x="-5" y="-5" width="10" height="10" style="line-style:normal;line-weight:normal;filling:none;color:black" antialias="true"/>
+<dynamic_text x="7" y="-4" z="5" text_width="-1" Halignment="AlignLeft" Valignment="AlignTop" frame="false" rotation="0" keep_visual_rotation="false" text_from="ElementInfo" uuid="{a48e4c1e-6f1b-4a4e-9f4d-7e7f1c2a0104}" font="Liberation Sans,9,-1,5,50,0,0,0,0,0,Regular">
+<text></text>
+<info_name>label</info_name>
+</dynamic_text>
+<terminal x="0" y="-10" orientation="n" uuid="{a48e4c1e-6f1b-4a4e-9f4d-7e7f1c2a0102}"/>
+<terminal x="0" y="10" orientation="s" uuid="{a48e4c1e-6f1b-4a4e-9f4d-7e7f1c2a0103}"/>
+</description></definition>)"));
+			return document_;
+		}
+
+		ElementsLocation locationFromStoredPath(QETProject *project,
+												const QString &path)
+		{
+			const QString cleaned_ = path.trimmed();
+			if (cleaned_.isEmpty()) {
+				return ElementsLocation();
+			}
+			if (cleaned_.startsWith(QLatin1String("embed://"))) {
+				return ElementsLocation(cleaned_, project);
+			}
+			return ElementsLocation(cleaned_);
+		}
+	}
+
 	ElementsLocation ensureTerminalSymbol(QETProject *project)
 	{
 		if (!project) {
@@ -182,27 +227,128 @@ namespace TerminalNavigator
 			return ElementsLocation();
 		}
 		const QString path_ = QStringLiteral("import/terminal.elmt");
+		const QDomDocument new_definition_ = defaultTerminalElementDocument();
+		bool updated_ = false;
 		if (!collection->exist(path_)) {
-			QDomDocument document_;
-			const QString xml_ = QStringLiteral(
-				R"(<definition version="0.100.0" type="element" link_type="terminal" uuid="{a48e4c1e-6f1b-4a4e-9f4d-7e7f1c2a0101}" width="20" height="40" hotspot_x="10" hotspot_y="20">
-<names><name lang="en">Terminal</name><name lang="de">Klemme</name></names>
-<kindInformations><kindInformation name="type">generic</kindInformation><kindInformation name="function">generic</kindInformation></kindInformations>
-<description>
-<line x1="0" y1="-10" x2="0" y2="10" style="line-style:normal;line-weight:normal;filling:none;color:black"/>
-<terminal x="0" y="-20" orientation="n" uuid="{a48e4c1e-6f1b-4a4e-9f4d-7e7f1c2a0102}"/>
-<terminal x="0" y="20" orientation="s" uuid="{a48e4c1e-6f1b-4a4e-9f4d-7e7f1c2a0103}"/>
-</description></definition>)");
-			if (!document_.setContent(xml_)) {
-				return ElementsLocation();
-			}
-			if (!collection->addElementDefinition(QStringLiteral("import"),
-												  QStringLiteral("terminal"),
-												  document_.documentElement())) {
-				return ElementsLocation();
+			updated_ = collection->addElementDefinition(
+				QStringLiteral("import"), QStringLiteral("terminal"),
+				new_definition_.documentElement());
+		} else {
+				//A symbol written by an earlier version of the navigator only
+				//had a line; give it the real terminal shape. A definition
+				//the user made itself (another uuid) is left alone.
+			const ElementsLocation existing_(
+				QStringLiteral("embed://import/terminal.elmt"), project);
+			if (existing_.xml().attribute(QStringLiteral("uuid"))
+					== old_default_element_uuid_) {
+				updated_ = collection->replaceElementDefinition(
+					path_, new_definition_.documentElement());
+				if (!updated_) {
+					updated_ = true;
+				}
+			} else {
+				updated_ = true;
 			}
 		}
+		if (!updated_) {
+			return ElementsLocation();
+		}
 		return ElementsLocation(QStringLiteral("embed://import/terminal.elmt"), project);
+	}
+
+	bool isTerminalElementLocation(const ElementsLocation &location)
+	{
+		return location.isElement() && location.exist()
+				&& location.xml().attribute(QStringLiteral("link_type"))
+						== QLatin1String("terminal");
+	}
+
+	QString globalTerminalElementPath()
+	{
+		return QSettings().value(QStringLiteral("terminalnavigator/terminal_element"))
+				.toString().trimmed();
+	}
+
+	void setGlobalTerminalElementPath(const QString &path)
+	{
+		QSettings settings_;
+		const QString cleaned_ = path.trimmed();
+		if (cleaned_.isEmpty()) {
+			settings_.remove(QStringLiteral("terminalnavigator/terminal_element"));
+		} else {
+			settings_.setValue(QStringLiteral("terminalnavigator/terminal_element"), cleaned_);
+		}
+	}
+
+	ElementsLocation terminalSymbolFor(QETProject *project)
+	{
+		if (!project) {
+			return ElementsLocation();
+		}
+		const QStringList stored_paths_{project->terminalNavigatorElement(),
+										globalTerminalElementPath()};
+		for (const QString &path_ : stored_paths_) {
+			const ElementsLocation location_ = locationFromStoredPath(project, path_);
+			if (isTerminalElementLocation(location_)) {
+				return location_;
+			}
+		}
+		return ensureTerminalSymbol(project);
+	}
+
+	void renameInstallation(QETProject *project, const QString &old_name,
+							const QString &new_name)
+	{
+		if (!project || project->isReadOnly()) {
+			return;
+		}
+		const QString new_cleaned_ = new_name.trimmed();
+		if (old_name.trimmed() == new_cleaned_) {
+			return;
+		}
+		auto *macro_ = new QUndoCommand(
+			QCoreApplication::translate("TerminalNavigator", "Rename installation"));
+		for (TerminalStrip *strip_ : project->terminalStrip()) {
+			if (!strip_ || strip_->installation() != old_name) {
+				continue;
+			}
+			TerminalStripData data_ = strip_->data();
+			data_.setInstallation(new_cleaned_);
+			new ChangeTerminalStripData(strip_, data_, macro_);
+		}
+		if (macro_->childCount() > 0) {
+			project->undoStack()->push(macro_);
+		} else {
+			delete macro_;
+		}
+	}
+
+	void renameLocation(QETProject *project, const QString &installation,
+						const QString &old_name, const QString &new_name)
+	{
+		if (!project || project->isReadOnly()) {
+			return;
+		}
+		const QString new_cleaned_ = new_name.trimmed();
+		if (old_name.trimmed() == new_cleaned_) {
+			return;
+		}
+		auto *macro_ = new QUndoCommand(
+			QCoreApplication::translate("TerminalNavigator", "Rename location"));
+		for (TerminalStrip *strip_ : project->terminalStrip()) {
+			if (!strip_ || strip_->installation() != installation
+				|| strip_->location() != old_name) {
+				continue;
+			}
+			TerminalStripData data_ = strip_->data();
+			data_.setLocation(new_cleaned_);
+			new ChangeTerminalStripData(strip_, data_, macro_);
+		}
+		if (macro_->childCount() > 0) {
+			project->undoStack()->push(macro_);
+		} else {
+			delete macro_;
+		}
 	}
 
 	void applyDataToElement(Element *element, const ElementData &data)
@@ -296,7 +442,7 @@ namespace TerminalNavigator
 			}
 		}
 
-		ElementsLocation symbol_ = ensureTerminalSymbol(project_);
+		ElementsLocation symbol_ = terminalSymbolFor(project_);
 		if (!symbol_.isElement() || !symbol_.exist()) {
 			return false;
 		}

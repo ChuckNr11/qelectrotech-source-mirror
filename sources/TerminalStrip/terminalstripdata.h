@@ -59,6 +59,20 @@ class TerminalStripData : public PropertiesInterface
 		static QString kindToXml(Kind kind);
 		static Kind kindFromXml(const QString &value);
 
+			///Setters for the fields edited by the terminal navigator;
+			///a TerminalStrip copies them back with setData(), which
+			///emits dataChanged like every other strip change
+		void setInstallation(const QString &installation) { m_installation = installation; }
+		void setLocation(const QString &location) { m_location = location; }
+		void setName(const QString &name) { m_name = name; }
+		void setComment(const QString &comment) { m_comment = comment; }
+		void setDescription(const QString &description) { m_description = description; }
+		QString installation() const { return m_installation; }
+		QString location() const { return m_location; }
+		QString name() const { return m_name; }
+		QString comment() const { return m_comment; }
+		QString description() const { return m_description; }
+
 	private :
 		static QDomElement infoToXml(QDomDocument &xml_doc, const QString &name, const QString &value);
 

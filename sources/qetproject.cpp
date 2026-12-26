@@ -3160,6 +3160,22 @@ void QETProject::setLiveAutoConnect(bool on)
 }
 
 /**
+	@brief QETProject::setTerminalNavigatorElement
+	Set the collection path of the element the terminal navigator places
+	for terminals; an empty path goes back to the built-in default.
+*/
+void QETProject::setTerminalNavigatorElement(const QString &path)
+{
+	const QString cleaned_ = path.trimmed();
+	if (cleaned_ == m_terminal_navigator_element) {
+		return;
+	}
+	m_terminal_navigator_element = cleaned_;
+	storeSettings();
+	setModified(true);
+}
+
+/**
 	@brief QETProject::setTerminalStripLabelsShown
 	Show the label of each terminal strip at its first terminal on every
 	folio, or not; the folios built so far show it at once.
@@ -3459,6 +3475,7 @@ QDomDocument QETProject::toXml(QHash<int, QByteArray> *kept_folios, QStringList 
 	writePotentialTypesXml(project_root);
 	writeRevisionsXml(project_root);
 	writeTerminalLabelSplitXml(project_root);
+	writeTerminalNavigatorXml(project_root);
 	writeWiringRulesXml(project_root);
 	writeDefinitionMarkStyleXml(project_root);
 	writeChainedReportsXml(project_root);
@@ -4813,6 +4830,7 @@ void QETProject::readProjectXml(QDomDocument &xml_project)
 	readPotentialTypesXml(xml_project);
 	readRevisionsXml(xml_project);
 	readTerminalLabelSplitXml(xml_project);
+	readTerminalNavigatorXml(xml_project);
 	readWiringRulesXml(xml_project);
 	readDefinitionMarkStyleXml(xml_project);
 	readChainedReportsXml(xml_project);
@@ -6694,6 +6712,37 @@ void QETProject::writeContactIdsXml(QDomElement &xml_element)
 }
 
 /**
+	@brief QETProject::readTerminalNavigatorXml
+	Read the <terminal_navigator> element of the project, if any.
+*/
+void QETProject::readTerminalNavigatorXml(QDomDocument &xml_project)
+{
+	const QDomElement nav_ = xml_project.documentElement()
+			.firstChildElement(QStringLiteral("terminal_navigator"));
+	if (!nav_.isNull()) {
+		m_terminal_navigator_element =
+				nav_.attribute(QStringLiteral("terminal_element")).trimmed();
+	}
+}
+
+/**
+	@brief QETProject::writeTerminalNavigatorXml
+	Export the terminal navigator's chosen terminal element, as a
+	<terminal_navigator> child of \a xml_element. Written only when set,
+	so a project without it saves exactly as before.
+*/
+void QETProject::writeTerminalNavigatorXml(QDomElement &xml_element) const
+{
+	if (m_terminal_navigator_element.isEmpty()) {
+		return;
+	}
+	QDomElement nav_ = xml_element.ownerDocument()
+			.createElement(QStringLiteral("terminal_navigator"));
+	nav_.setAttribute(QStringLiteral("terminal_element"), m_terminal_navigator_element);
+	xml_element.appendChild(nav_);
+}
+
+/**
 	@brief QETProject::writeTerminalLabelSplitXml
 	Export whether the terminals draw their label split, as a
 	<terminal_labelling> child of \a xml_element. Written only when on,
@@ -7236,6 +7285,7 @@ void QETProject::storeSettings()
 	writePotentialTypesXml(root);
 	writeRevisionsXml(root);
 	writeTerminalLabelSplitXml(root);
+	writeTerminalNavigatorXml(root);
 	writeWiringRulesXml(root);
 	writeDefinitionMarkStyleXml(root);
 	writeChainedReportsXml(root);

@@ -27,7 +27,9 @@
 #include <TerminalNavigator/ui/terminalnavigatordockwidget.h>
 #include <TerminalNavigator/ui/terminalnavigatorpropertieswidget.h>
 #include <TerminalNavigator/ui/newterminaldialog.h>
+#include <TerminalNavigator/ui/terminalstripeditdialog.h>
 #include <TerminalStrip/UndoCommand/addterminaltostripcommand.h>
+#include <TerminalStrip/UndoCommand/changeterminalstripdata.h>
 #include <TerminalStrip/physicalterminal.h>
 #include <TerminalStrip/realterminal.h>
 #include <TerminalStrip/terminalstrip.h>
@@ -751,6 +753,101 @@ class tst_terminalnavigator : public QObject
 		QVERIFY(strip_inst_cb_ && strip_loc_cb_);
 		QCOMPARE(strip_inst_cb_->currentText(), QStringLiteral("OtherPlant"));
 		QCOMPARE(strip_loc_cb_->currentText(), QStringLiteral("OtherLoc"));
+	}
+
+	void editsInstallationLocationAndStripFields()
+	{
+		Diagram *diagram_ = freshDiagram();
+		QVERIFY(diagram_);
+		QETProject *project_ = diagram_->project();
+		TerminalStrip *strip1_ = makeStrip(project_, {QStringLiteral("X1:1")},
+										   QStringLiteral("X1"));
+		TerminalStrip *strip2_ = makeStrip(project_, {QStringLiteral("X2:1")},
+										   QStringLiteral("X2"));
+		QVERIFY(strip1_ && strip2_);
+		QCOMPARE(strip1_->installation(), QStringLiteral("Plant"));
+		QCOMPARE(strip2_->installation(), QStringLiteral("Plant"));
+
+		TerminalNavigator::renameInstallation(project_, QStringLiteral("Plant"),
+											  QStringLiteral("NewPlant"));
+		QCOMPARE(strip1_->installation(), QStringLiteral("NewPlant"));
+		QCOMPARE(strip2_->installation(), QStringLiteral("NewPlant"));
+		project_->undoStack()->undo();
+		QCOMPARE(strip1_->installation(), QStringLiteral("Plant"));
+		QCOMPARE(strip2_->installation(), QStringLiteral("Plant"));
+		project_->undoStack()->redo();
+		QCOMPARE(strip1_->installation(), QStringLiteral("NewPlant"));
+
+		TerminalNavigator::renameLocation(project_, QStringLiteral("NewPlant"),
+										  QStringLiteral("Loc"),
+										  QStringLiteral("NewLoc"));
+		QCOMPARE(strip1_->location(), QStringLiteral("NewLoc"));
+		QCOMPARE(strip2_->location(), QStringLiteral("NewLoc"));
+		project_->undoStack()->undo();
+		QCOMPARE(strip1_->location(), QStringLiteral("Loc"));
+
+		TerminalStripEditDialog dialog_(strip1_->data());
+		auto *name_edit_ = dialog_.findChild<QLineEdit *>(QStringLiteral("strip_name"));
+		auto *location_edit_ = dialog_.findChild<QLineEdit *>(QStringLiteral("strip_location"));
+		auto *comment_edit_ = dialog_.findChild<QLineEdit *>(QStringLiteral("strip_comment"));
+		QVERIFY(name_edit_ && location_edit_ && comment_edit_);
+		name_edit_->setText(QStringLiteral("Y1"));
+		location_edit_->setText(QStringLiteral("Elsewhere"));
+		comment_edit_->setText(QStringLiteral("Note"));
+		const TerminalStripData new_data_ = dialog_.applyTo(strip1_->data());
+		project_->undoStack()->push(new ChangeTerminalStripData(strip1_, new_data_));
+		QCOMPARE(strip1_->name(), QStringLiteral("Y1"));
+		QCOMPARE(strip1_->location(), QStringLiteral("Elsewhere"));
+		QCOMPARE(strip1_->comment(), QStringLiteral("Note"));
+		project_->undoStack()->undo();
+		QCOMPARE(strip1_->name(), QStringLiteral("X1"));
+		QCOMPARE(strip1_->location(), QStringLiteral("Loc"));
+	}
+
+	void terminalSymbolDefaultsAndChoice()
+	{
+		Diagram *diagram_ = freshDiagram();
+		QVERIFY(diagram_);
+		QETProject *project_ = diagram_->project();
+
+		const ElementsLocation default_symbol_ = TerminalNavigator::ensureTerminalSymbol(project_);
+		QVERIFY(TerminalNavigator::isTerminalElementLocation(default_symbol_));
+		const QDomElement definition_ = default_symbol_.xml();
+		const QDomElement description_ = definition_.firstChildElement(QStringLiteral("description"));
+		QVERIFY(!description_.firstChildElement(QStringLiteral("ellipse")).isNull());
+		QVERIFY(!description_.firstChildElement(QStringLiteral("dynamic_text")).isNull());
+		QVERIFY(!description_.firstChildElement(QStringLiteral("terminal")).isNull());
+		QCOMPARE(TerminalNavigator::terminalSymbolFor(project_).collectionPath(),
+				 default_symbol_.collectionPath());
+
+			//Choosing a terminal element of the project overrides the default
+		Element *term_ = drawnTerminal(diagram_, QStringLiteral("X1:1"), QPointF(100, 100));
+		QVERIFY(term_);
+		const ElementsLocation chosen_(QStringLiteral("embed://import/testterm.elmt"), project_);
+		QVERIFY(TerminalNavigator::isTerminalElementLocation(chosen_));
+		project_->setTerminalNavigatorElement(chosen_.collectionPath());
+		QCOMPARE(project_->terminalNavigatorElement(), chosen_.collectionPath());
+		QCOMPARE(TerminalNavigator::terminalSymbolFor(project_).collectionPath(),
+				 chosen_.collectionPath());
+
+			//A global default is used when the project chose none
+		project_->setTerminalNavigatorElement(QString());
+		TerminalNavigator::setGlobalTerminalElementPath(chosen_.collectionPath());
+		QCOMPARE(TerminalNavigator::globalTerminalElementPath(), chosen_.collectionPath());
+		QCOMPARE(TerminalNavigator::terminalSymbolFor(project_).collectionPath(),
+				 chosen_.collectionPath());
+		TerminalNavigator::setGlobalTerminalElementPath(QString());
+		QCOMPARE(TerminalNavigator::terminalSymbolFor(project_).collectionPath(),
+				 default_symbol_.collectionPath());
+
+			//The chosen element survives the project XML
+		project_->setTerminalNavigatorElement(chosen_.collectionPath());
+		const QDomDocument document_ = project_->toXml();
+		const QDomElement nav_ = document_.documentElement()
+				.firstChildElement(QStringLiteral("terminal_navigator"));
+		QCOMPARE(nav_.attribute(QStringLiteral("terminal_element")),
+				 chosen_.collectionPath());
+		project_->setTerminalNavigatorElement(QString());
 	}
 
 	void mimeRoundTrip()

@@ -29,6 +29,7 @@ class Element;
 class Diagram;
 class PhysicalTerminal;
 class QETProject;
+class QETElementEditor;
 class QTreeWidgetItem;
 class RealTerminal;
 class TerminalStrip;
@@ -116,6 +117,13 @@ class TerminalNavigatorDockWidget : public QDockWidget
 		void actionDeleteFromDrawing();
 		void actionDeleteTerminal();
 		void actionAddToGroup();
+		void actionEditInstallation(QTreeWidgetItem *item);
+		void actionEditLocation(QTreeWidgetItem *item);
+		void actionEditStrip(QTreeWidgetItem *item);
+		void actionChooseTerminalElement();
+		void actionNewTerminalElement();
+		void actionResetTerminalElement();
+		void connectElementEditor(QETElementEditor *editor);
 
 		void addToolbar();
 		void addWatchers();

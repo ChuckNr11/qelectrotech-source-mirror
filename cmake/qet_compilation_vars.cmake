@@ -1026,6 +1026,8 @@ set(QET_SRC_FILES
   ${QET_DIR}/sources/TerminalNavigator/ui/terminalnavigatorpropertieswidget.h
   ${QET_DIR}/sources/TerminalNavigator/ui/terminalpropertiesdialog.cpp
   ${QET_DIR}/sources/TerminalNavigator/ui/terminalpropertiesdialog.h
+  ${QET_DIR}/sources/TerminalNavigator/ui/terminalstripeditdialog.cpp
+  ${QET_DIR}/sources/TerminalNavigator/ui/terminalstripeditdialog.h
   ${QET_DIR}/sources/TerminalNavigator/UndoCommand/createterminalcommand.cpp
   ${QET_DIR}/sources/TerminalNavigator/UndoCommand/createterminalcommand.h
   ${QET_DIR}/sources/TerminalNavigator/UndoCommand/detachterminalcommand.cpp

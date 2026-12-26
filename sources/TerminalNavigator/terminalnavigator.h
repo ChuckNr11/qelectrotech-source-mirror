@@ -62,9 +62,27 @@ namespace TerminalNavigator
 		///True when at least one level of @a block is drawn on a folio
 	bool hasDrawing(const QSharedPointer<PhysicalTerminal> &block);
 
-		///Ensure the project's embedded collection has the generic terminal
-		///symbol the navigator places reserve terminals with
+		///Ensure the project's embedded collection has the default terminal
+		///symbol the navigator places terminals with
 	ElementsLocation ensureTerminalSymbol(QETProject *project);
+		///True when @a location names a terminal element (link_type terminal)
+	bool isTerminalElementLocation(const ElementsLocation &location);
+		///Collection path the user chose for all projects, empty if none
+	QString globalTerminalElementPath();
+		///Set or clear the collection path used as global default
+	void setGlobalTerminalElementPath(const QString &path);
+		///The element the navigator places for terminals in @a project:
+		///project choice, then global default, then the built-in symbol
+	ElementsLocation terminalSymbolFor(QETProject *project);
+
+		///Rename the installation of every terminal strip of @a project
+		///whose installation is @a old_name, as one undoable step
+	void renameInstallation(QETProject *project, const QString &old_name,
+							const QString &new_name);
+		///Rename the location of every terminal strip of @a project under
+		///@a installation whose location is @a old_name, as one undoable step
+	void renameLocation(QETProject *project, const QString &installation,
+						const QString &old_name, const QString &new_name);
 
 		///Start the interactive placement of the terminal with \a uuid
 		///on \a diagram at \a pos: a reserve terminal is placed with its

@@ -20,6 +20,7 @@
 #include "newterminaldialog.h"
 #include "navigatornumberingdialog.h"
 #include "terminalpropertiesdialog.h"
+#include "terminalstripeditdialog.h"
 
 #include <TerminalNavigator/terminalicons.h>
 #include <TerminalNavigator/terminalnavigator.h>
@@ -28,6 +29,7 @@
 #include <TerminalNavigator/UndoCommand/detachterminalcommand.h>
 #include <TerminalNavigator/UndoCommand/removeterminalcommand.h>
 #include <TerminalStrip/UndoCommand/addterminaltostripcommand.h>
+#include <TerminalStrip/UndoCommand/changeterminalstripdata.h>
 #include <TerminalStrip/physicalterminal.h>
 #include <TerminalStrip/realterminal.h>
 #include <TerminalStrip/terminalcolor.h>
@@ -37,7 +39,10 @@
 #include <bordertitleblock.h>
 #include <diagram.h>
 #include <diagramview.h>
+#include <editor/ui/qetelementeditor.h>
+#include <elementdialog.h>
 #include <elementprovider.h>
+#include <newelementwizard.h>
 #include <projectview.h>
 #include <qet.h>
 #include <qetapp.h>
@@ -56,6 +61,7 @@
 #include <QHBoxLayout>
 #include <QInputDialog>
 #include <QLocale>
+#include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
 #include <QMimeData>
@@ -99,6 +105,18 @@ TerminalNavigatorDockWidget::TerminalNavigatorDockWidget(QWidget *parent) :
 			ui->m_tree_view->setCurrentItem(item_);
 		}
 		const int type_ = item_->data(0, TypeRole).toInt();
+		if (type_ == InstallationItem) {
+			actionEditInstallation(item_);
+			return;
+		}
+		if (type_ == LocationItem) {
+			actionEditLocation(item_);
+			return;
+		}
+		if (type_ == StripItem) {
+			actionEditStrip(item_);
+			return;
+		}
 		if (type_ == FreeTerminalItem) {
 			actionShowOnFolio();
 			return;
@@ -1102,6 +1120,162 @@ void TerminalNavigatorDockWidget::actionAddToGroup()
 	m_project->undoStack()->push(new AddTerminalToStripCommand(terminals_, strips_.at(index_)));
 }
 
+void TerminalNavigatorDockWidget::actionEditInstallation(QTreeWidgetItem *item_)
+{
+	if (!m_project || m_project->isReadOnly() || !item_) {
+		return;
+	}
+	const QString old_name_ = item_->data(0, RawRole).toString();
+	bool accepted_ = false;
+	const QString new_name_ = QInputDialog::getText(
+		this, tr("Edit installation"), tr("Installation:"),
+		QLineEdit::Normal, old_name_, &accepted_).trimmed();
+	if (!accepted_ || new_name_ == old_name_.trimmed()) {
+		return;
+	}
+	TerminalNavigator::renameInstallation(m_project, old_name_, new_name_);
+}
+
+void TerminalNavigatorDockWidget::actionEditLocation(QTreeWidgetItem *item_)
+{
+	if (!m_project || m_project->isReadOnly() || !item_) {
+		return;
+	}
+	const QString installation_ = item_->parent()
+			? item_->parent()->data(0, RawRole).toString() : QString();
+	const QString old_name_ = item_->data(0, RawRole).toString();
+	bool accepted_ = false;
+	const QString new_name_ = QInputDialog::getText(
+		this, tr("Edit location"), tr("Location:"),
+		QLineEdit::Normal, old_name_, &accepted_).trimmed();
+	if (!accepted_ || new_name_ == old_name_.trimmed()) {
+		return;
+	}
+	TerminalNavigator::renameLocation(m_project, installation_, old_name_, new_name_);
+}
+
+void TerminalNavigatorDockWidget::actionEditStrip(QTreeWidgetItem *item_)
+{
+	if (!m_project || m_project->isReadOnly() || !item_) {
+		return;
+	}
+	TerminalStrip *strip_ = stripForUuid(item_->data(0, UuidRole).toUuid());
+	if (!strip_) {
+		return;
+	}
+	const TerminalStripData old_data_ = strip_->data();
+	TerminalStripEditDialog dialog_(old_data_, this);
+	if (dialog_.exec() != QDialog::Accepted) {
+		return;
+	}
+	const TerminalStripData new_data_ = dialog_.applyTo(old_data_);
+	if (new_data_.name() == old_data_.name()
+		&& new_data_.installation() == old_data_.installation()
+		&& new_data_.location() == old_data_.location()
+		&& new_data_.comment() == old_data_.comment()
+		&& new_data_.description() == old_data_.description()) {
+		return;
+	}
+	m_project->undoStack()->push(new ChangeTerminalStripData(strip_, new_data_));
+}
+
+void TerminalNavigatorDockWidget::actionChooseTerminalElement()
+{
+	if (!m_project || m_project->isReadOnly()) {
+		return;
+	}
+	ElementDialog::Fit fit_;
+	fit_.link_type = QStringLiteral("terminal");
+	const ElementsLocation chosen_ = ElementDialog::getReplacementLocation(fit_, this);
+	if (chosen_.isNull()) {
+		return;
+	}
+	if (!TerminalNavigator::isTerminalElementLocation(chosen_)) {
+		QMessageBox::warning(
+			this, tr("Terminal element"),
+			tr("\"%1\" is not a terminal element. Please choose a symbol whose "
+			   "link type is terminal.").arg(chosen_.name()));
+		return;
+	}
+
+	QMessageBox box_(QMessageBox::Question, tr("Terminal element"),
+					 tr("Use \"%1\" when placing terminals?").arg(chosen_.name()),
+					 QMessageBox::NoButton, this);
+	auto *project_button_ = box_.addButton(
+		tr("This project"), QMessageBox::AcceptRole);
+	auto *global_button_ = box_.addButton(
+		tr("This project and as global default"), QMessageBox::AcceptRole);
+	auto *cancel_button_ = box_.addButton(QMessageBox::Cancel);
+	box_.setDefaultButton(project_button_);
+	box_.setEscapeButton(cancel_button_);
+	box_.exec();
+
+	const QString path_ = chosen_.collectionPath();
+	if (box_.clickedButton() == project_button_) {
+		m_project->setTerminalNavigatorElement(path_);
+	} else if (box_.clickedButton() == global_button_) {
+		m_project->setTerminalNavigatorElement(path_);
+		TerminalNavigator::setGlobalTerminalElementPath(path_);
+	}
+}
+
+void TerminalNavigatorDockWidget::connectElementEditor(QETElementEditor *editor_)
+{
+	if (!editor_) {
+		return;
+	}
+	connect(editor_, &QETElementEditor::saveToLocation, this,
+			[this](const ElementsLocation &location_) {
+		if (!m_project || location_.isNull()) {
+			return;
+		}
+		if (!TerminalNavigator::isTerminalElementLocation(location_)) {
+			QMessageBox::warning(
+				this, tr("Terminal element"),
+				tr("\"%1\" is not a terminal element (link type terminal) and "
+				   "cannot be used to place terminals.").arg(location_.name()));
+			return;
+		}
+		m_project->setTerminalNavigatorElement(location_.collectionPath());
+		QMessageBox::information(
+			this, tr("Terminal element"),
+			tr("\"%1\" is now used when placing terminals in this project.")
+				.arg(location_.name()));
+	});
+}
+
+void TerminalNavigatorDockWidget::actionNewTerminalElement()
+{
+	if (!m_project || m_project->isReadOnly()) {
+		return;
+	}
+	for (QETElementEditor *editor_ : QETApp::instance()->elementEditors()) {
+		connectElementEditor(editor_);
+	}
+
+	NewElementWizard wizard_(this);
+	const ElementsLocation custom_dir_(
+		QStringLiteral("custom://10_electric/10_allpole/130_terminals_terminal_strips"));
+	if (custom_dir_.isDirectory() && custom_dir_.exist()) {
+		wizard_.preselectedLocation(custom_dir_);
+	}
+	wizard_.exec();
+
+		//The wizard opened a new element editor: catch its first save
+	for (QETElementEditor *editor_ : QETApp::instance()->elementEditors()) {
+		connectElementEditor(editor_);
+	}
+}
+
+void TerminalNavigatorDockWidget::actionResetTerminalElement()
+{
+	if (!m_project || m_project->isReadOnly()) {
+		return;
+	}
+	m_project->setTerminalNavigatorElement(QString());
+	TerminalNavigator::setGlobalTerminalElementPath(QString());
+}
+
 void TerminalNavigatorDockWidget::actionDeleteTerminal()
 {
 	if (!m_project || m_project->isReadOnly()) {
@@ -1181,6 +1355,26 @@ void TerminalNavigatorDockWidget::showContextMenu(const QPoint &pos)
 		});
 	}
 
+	if (editable_ && clicked_)
+	{
+		if (clicked_type_ == InstallationItem) {
+			auto *edit_action_ = menu_.addAction(tr("Edit installation..."));
+			connect(edit_action_, &QAction::triggered, this, [this, clicked_] {
+				actionEditInstallation(clicked_);
+			});
+		} else if (clicked_type_ == LocationItem) {
+			auto *edit_action_ = menu_.addAction(tr("Edit location..."));
+			connect(edit_action_, &QAction::triggered, this, [this, clicked_] {
+				actionEditLocation(clicked_);
+			});
+		} else if (clicked_type_ == StripItem) {
+			auto *edit_action_ = menu_.addAction(tr("Edit terminal group..."));
+			connect(edit_action_, &QAction::triggered, this, [this, clicked_] {
+				actionEditStrip(clicked_);
+			});
+		}
+	}
+
 	if (clicked_) {
 		const bool has_children_ = clicked_->childCount() > 0;
 		const bool expanded_ = clicked_->isExpanded();
@@ -1213,6 +1407,29 @@ void TerminalNavigatorDockWidget::showContextMenu(const QPoint &pos)
 			actionNumbering(clicked_);
 		});
 	}
+	if (editable_) {
+		menu_.addSeparator();
+		const QString current_element_ = m_project->terminalNavigatorElement();
+		auto *choose_action_ = menu_.addAction(tr("Terminal element..."));
+		choose_action_->setToolTip(
+			tr("Choose the terminal element used when placing terminals"));
+		if (!current_element_.isEmpty()) {
+			choose_action_->setStatusTip(tr("Current: %1").arg(current_element_));
+		}
+		connect(choose_action_, &QAction::triggered, this,
+				&TerminalNavigatorDockWidget::actionChooseTerminalElement);
+		auto *new_action_ = menu_.addAction(tr("New terminal element..."));
+		new_action_->setToolTip(
+			tr("Open the element assistant to define a new terminal element"));
+		connect(new_action_, &QAction::triggered, this,
+				&TerminalNavigatorDockWidget::actionNewTerminalElement);
+		auto *reset_action_ = menu_.addAction(tr("Reset terminal element"));
+		reset_action_->setToolTip(
+			tr("Forget the chosen terminal element and use the built-in terminal symbol"));
+		connect(reset_action_, &QAction::triggered, this,
+				&TerminalNavigatorDockWidget::actionResetTerminalElement);
+	}
+
 	if (editable_ && !selectedTerminals().isEmpty()) {
 		auto *properties_action_ = menu_.addAction(tr("Properties..."));
 		connect(properties_action_, &QAction::triggered, this,
