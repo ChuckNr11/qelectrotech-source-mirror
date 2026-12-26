@@ -55,19 +55,22 @@ namespace
 	{
 		const QPalette palette_ = QApplication::palette();
 		const QColor text_ = palette_.color(QPalette::WindowText);
-		const QColor fallback_ = palette_.color(QPalette::Highlight);
+		QColor fallback_ = palette_.color(QPalette::Mid);
+		if (!fallback_.isValid()) {
+			fallback_ = QColor(140, 140, 140);
+		}
 		const QColor fill_ = main.isValid() ? main : fallback_;
 		const QColor outline_ = reserve ? fill_ : text_;
 
 		QPen pin_pen_(outline_, 1.4, reserve ? Qt::DashLine : Qt::SolidLine);
 		pin_pen_.setCapStyle(Qt::RoundCap);
 		painter_.setPen(pin_pen_);
-		painter_.drawLine(QPointF(8, 1.5), QPointF(8, 4));
-		painter_.drawLine(QPointF(8, 12), QPointF(8, 14.5));
+		painter_.drawLine(QPointF(8, 1.5), QPointF(8, 3.5));
+		painter_.drawLine(QPointF(8, 12.5), QPointF(8, 14.5));
 
-		const QRectF body_(3, 4, 10, 8);
+		const QRectF body_(3.5, 3.5, 9, 9);
 		QPainterPath path_;
-		path_.addRoundedRect(body_, 1.5, 1.5);
+		path_.addEllipse(body_);
 
 		if (!reserve) {
 			painter_.fillPath(path_, fill_);
@@ -75,8 +78,8 @@ namespace
 				painter_.save();
 				painter_.setClipPath(path_);
 				QPolygonF wedge_;
-				wedge_ << QPointF(13, 4) << QPointF(13, 12)
-					   << QPointF(3, 12) << QPointF(3, 8);
+				wedge_ << QPointF(12.5, 3.5) << QPointF(12.5, 12.5)
+					   << QPointF(3.5, 12.5) << QPointF(3.5, 8);
 				painter_.setPen(Qt::NoPen);
 				painter_.setBrush(stripe);
 				painter_.drawPolygon(wedge_);
@@ -112,16 +115,22 @@ namespace
 		}
 	}
 
-	void drawPlusMinus(QPainter &painter_, const QPalette &palette_, bool plus)
+	void drawTriangle(QPainter &painter_, const QPalette &palette_, bool point_down)
 	{
 		const QColor text_ = palette_.color(QPalette::WindowText);
-		QPen pen_(text_, 1.6);
-		pen_.setCapStyle(Qt::RoundCap);
+		QPen pen_(text_, 1.4);
+		pen_.setJoinStyle(Qt::MiterJoin);
 		painter_.setPen(pen_);
-		painter_.drawLine(QPointF(3, 8), QPointF(13, 8));
-		if (plus) {
-			painter_.drawLine(QPointF(8, 3), QPointF(8, 13));
+		painter_.setBrush(Qt::NoBrush);
+		QPolygonF triangle_;
+		if (point_down) {
+			triangle_ << QPointF(3.5, 4.5) << QPointF(12.5, 4.5)
+					  << QPointF(8, 11.5);
+		} else {
+			triangle_ << QPointF(3.5, 11.5) << QPointF(12.5, 11.5)
+					  << QPointF(8, 4.5);
 		}
+		painter_.drawPolygon(triangle_);
 	}
 }
 
@@ -167,15 +176,17 @@ namespace TerminalIcons
 
 	QIcon expand()
 	{
+			//Unfold: hollow triangle with the point down
 		return makeIcon([](QPainter &painter_) {
-			drawPlusMinus(painter_, QApplication::palette(), true);
+			drawTriangle(painter_, QApplication::palette(), true);
 		});
 	}
 
 	QIcon collapse()
 	{
+			//Fold: hollow triangle with the point up
 		return makeIcon([](QPainter &painter_) {
-			drawPlusMinus(painter_, QApplication::palette(), false);
+			drawTriangle(painter_, QApplication::palette(), false);
 		});
 	}
 }

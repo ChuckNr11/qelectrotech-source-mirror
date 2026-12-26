@@ -595,6 +595,7 @@ class tst_terminalnavigator : public QObject
 		QCOMPARE(item_->text(0), QStringLiteral("X1:1"));
 		QVERIFY(!item_->text(0).contains(QStringLiteral("(spare)")));
 		QVERIFY(item_->toolTip(0).contains(QStringLiteral("<table")));
+		QVERIFY(!item_->toolTip(0).contains(QStringLiteral("border=")));
 		QVERIFY(item_->toolTip(0).contains(QStringLiteral("X1:1")));
 		QVERIFY(item_->toolTip(0).contains(QStringLiteral("Reserve terminal")));
 
@@ -621,6 +622,27 @@ class tst_terminalnavigator : public QObject
 													  QColor(), false)
 				.pixmap(16, 16).toImage();
 		QVERIFY(drawn_ != image_);
+
+			//Without a colour the symbol uses a neutral palette tone, not blue
+		const QImage neutral_ = TerminalIcons::terminal(QColor(), QColor(), false)
+				.pixmap(16, 16).toImage();
+		QVERIFY(!neutral_.isNull());
+		for (int y_ = 0 ; y_ < neutral_.height() ; ++y_) {
+			for (int x_ = 0 ; x_ < neutral_.width() ; ++x_) {
+				const QColor color_ = neutral_.pixelColor(x_, y_);
+				if (color_.alpha() == 0) {
+					continue;
+				}
+				QVERIFY2(!(color_.blue() > color_.red() + 40
+						   && color_.blue() > color_.green() + 40),
+						 "uncoloured terminal icon must not fall back to highlight blue");
+			}
+		}
+
+		const QImage unfold_icon_ = TerminalIcons::expand().pixmap(16, 16).toImage();
+		const QImage fold_icon_ = TerminalIcons::collapse().pixmap(16, 16).toImage();
+		QVERIFY(!unfold_icon_.isNull() && !fold_icon_.isNull());
+		QVERIFY(unfold_icon_ != fold_icon_);
 
 			//The toolbar buttons have visible text and icons
 		auto *unfold_button_ = dock_.findChild<QToolButton *>(QStringLiteral("m_unfold_button"));

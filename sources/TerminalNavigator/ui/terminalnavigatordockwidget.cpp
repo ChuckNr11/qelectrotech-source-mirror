@@ -427,7 +427,7 @@ QString TerminalNavigatorDockWidget::levelTooltip(TerminalStrip *strip,
 		return QString();
 	}
 	QString html_;
-	html_ += QStringLiteral("<table cellspacing=\"0\" cellpadding=\"3\" border=\"1\">");
+	html_ += QStringLiteral("<table cellspacing=\"0\" cellpadding=\"1\">");
 	const QString dash_ = QStringLiteral("&mdash;");
 	const auto addRow_ = [&html_, &dash_](const QString &key, const QString &value,
 										  bool raw_value = false) {
@@ -1183,9 +1183,10 @@ void TerminalNavigatorDockWidget::showContextMenu(const QPoint &pos)
 
 	if (clicked_) {
 		const bool has_children_ = clicked_->childCount() > 0;
+		const bool expanded_ = clicked_->isExpanded();
 		auto *unfold_action_ = menu_.addAction(TerminalIcons::expand(),
 											   tr("Unfold below"));
-		unfold_action_->setEnabled(has_children_);
+		unfold_action_->setEnabled(has_children_ && !expanded_);
 		unfold_action_->setToolTip(
 			tr("Unfold this item and everything below it"));
 		connect(unfold_action_, &QAction::triggered, this, [this, clicked_] {
@@ -1193,7 +1194,7 @@ void TerminalNavigatorDockWidget::showContextMenu(const QPoint &pos)
 		});
 		auto *fold_action_ = menu_.addAction(TerminalIcons::collapse(),
 											 tr("Fold below"));
-		fold_action_->setEnabled(has_children_);
+		fold_action_->setEnabled(has_children_ && expanded_);
 		fold_action_->setToolTip(
 			tr("Fold this item and everything below it"));
 		connect(fold_action_, &QAction::triggered, this, [this, clicked_] {
