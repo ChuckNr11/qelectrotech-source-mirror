@@ -121,6 +121,14 @@ class TerminalStrip : public QObject
 		QVector<QSharedPointer<PhysicalTerminal>> insertSpareTerminals(int pos, const QVector<QSharedPointer<RealTerminal>> &spare_terminals);
 		void insertTerminals(int pos, const QVector<QSharedPointer<PhysicalTerminal>> &phy_t_vector);
 
+				///Replace the terminal @p old_t of this strip by @p new_t,
+			///keeping its place: same physical terminal, same level,
+			///same stage, and every bridge @p old_t was in names
+			///@p new_t from now on. @p old_t leaves its block and
+			///@p new_t must not belong to any block yet.
+			///Used to turn a spare terminal into a drawn one and back.
+		bool replaceRealTerminal(const QSharedPointer<RealTerminal> &old_t,
+								 const QSharedPointer<RealTerminal> &new_t);
 		int pos(const QSharedPointer<PhysicalTerminal> &terminal) const;
 		int physicalTerminalCount() const;
 		QSharedPointer<PhysicalTerminal> physicalTerminal(int index) const;

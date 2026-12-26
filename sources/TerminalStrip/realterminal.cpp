@@ -606,6 +606,7 @@ QSharedPointer<RealTerminal> RealTerminal::createSpare(const ElementData &data, 
 	raw_->m_spare_data.m_type = ElementData::Terminal;
 	raw_->m_spare_data.setTerminalType(data.terminalType());
 	raw_->m_spare_data.setTerminalFunction(data.terminalFunction());
+	raw_->m_spare_data.setTerminalForm(data.terminalForm());
 	raw_->m_spare_data.setTerminalLED(data.terminalLed());
 	raw_->m_spare_data.m_informations = data.m_informations;
 	return raw_->sharedRef();
@@ -629,6 +630,8 @@ QSharedPointer<RealTerminal> RealTerminal::spareFromXml(const QDomElement &xml_e
 							  xml_element.attribute(QStringLiteral("type"))));
 	data_.setTerminalFunction(ElementData::terminalFunctionFromString(
 								  xml_element.attribute(QStringLiteral("function"))));
+	data_.setTerminalForm(ElementData::terminalFormFromString(
+							  xml_element.attribute(QStringLiteral("form"))));
 	data_.setTerminalLED(QET::infoFlagIsTrue(xml_element.attribute(QStringLiteral("led"))));
 	data_.m_informations.fromXml(xml_element.firstChildElement(QStringLiteral("informations")),
 								 QStringLiteral("information"));
@@ -667,6 +670,7 @@ void RealTerminal::setSpareData(const ElementData &data)
 	}
 	m_spare_data.setTerminalType(data.terminalType());
 	m_spare_data.setTerminalFunction(data.terminalFunction());
+	m_spare_data.setTerminalForm(data.terminalForm());
 	m_spare_data.setTerminalLED(data.terminalLed());
 	m_spare_data.m_informations = data.m_informations;
 
@@ -755,6 +759,7 @@ QDomElement RealTerminal::toXml(QDomDocument &parent_document) const
 		root_elmt.setAttribute(QStringLiteral("spare_uuid"), m_spare_uuid.toString());
 		root_elmt.setAttribute(QStringLiteral("type"), ElementData::terminalTypeToString(m_spare_data.terminalType()));
 		root_elmt.setAttribute(QStringLiteral("function"), ElementData::terminalFunctionToString(m_spare_data.terminalFunction()));
+		root_elmt.setAttribute(QStringLiteral("form"), ElementData::terminalFormToString(m_spare_data.terminalForm()));
 		if (m_spare_data.terminalLed()) {
 			root_elmt.setAttribute(QStringLiteral("led"), QStringLiteral("true"));
 		}
