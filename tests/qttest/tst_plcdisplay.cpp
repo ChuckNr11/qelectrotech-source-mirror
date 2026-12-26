@@ -23,19 +23,24 @@
 #include "factory/elementpicturefactory.h"
 #include "plcmanager/PlcBoundElement.h"
 #include "plcmanager/PlcDisplayRenderer.h"
+#include "plcmanager/PlcDisplayTemplate.h"
 #include "qetgraphicsitem/conductor.h"
 #include "qetgraphicsitem/element.h"
 #include "qetgraphicsitem/terminal.h"
 #include "qetproject.h"
 
+#include <QDir>
 #include <QDomDocument>
 #include <QFile>
+#include <QFileInfo>
 #include <QImage>
 #include <QPainter>
 #include <QPicture>
 #include <QTemporaryDir>
 #include <QUuid>
 #include <QtTest>
+
+#include <utility>
 
 namespace {
 
@@ -277,6 +282,290 @@ private slots:
 		folio->addItem(wire);
 		QVERIFY(output->conductors().contains(wire));
 		QVERIFY(input->conductors().contains(wire));
+	}
+
+	void builtInDisplayTemplatesAndXml()
+	{
+		const QStringList kinds = PlcDisplayTemplate::kinds();
+		QCOMPARE(kinds, QStringList({QStringLiteral("table"),
+									 QStringLiteral("module_card"),
+									 QStringLiteral("rack_overview"),
+									 QStringLiteral("channel_exploded"),
+									 QStringLiteral("summary")}));
+		QSet<QUuid> uuids;
+		for (const QString &kind : kinds) {
+			const PlcDisplayTemplate item = PlcDisplayTemplate::builtInTemplate(kind);
+			QVERIFY(!item.isNull());
+			QCOMPARE(item.kind, kind);
+			QCOMPARE(item.version, 1);
+			QVERIFY(!item.id.isEmpty());
+			QVERIFY(!item.name.isEmpty());
+			QVERIFY(!item.bindings.isEmpty());
+			QVERIFY(!uuids.contains(item.uuid));
+			uuids.insert(item.uuid);
+		}
+		QCOMPARE(PlcDisplayTemplate::builtInTemplates().size(), 5);
+		QVERIFY(PlcDisplayTemplate::builtInTemplate(QStringLiteral("unknown")).isNull());
+
+		PlcDisplayTemplate custom =
+				PlcDisplayTemplate::builtInTemplate(QStringLiteral("module_card"));
+		custom.id = QStringLiteral("custom_card");
+		custom.comment = QStringLiteral("Custom template");
+		custom.parameters.insert(QStringLiteral("width"), QStringLiteral("320"));
+		custom.bindings[0].format = QStringLiteral("upper");
+		custom.unknown_attributes.insert(QStringLiteral("vendor"), QStringLiteral("ACME"));
+		custom.unknown_children.append(QStringLiteral("<plc_vendor_template/>"));
+		QDomDocument document;
+		const QDomElement xml = custom.toXml(document);
+		QVERIFY(!xml.isNull());
+		document.appendChild(xml);
+		QString error;
+		const PlcDisplayTemplate reread =
+				PlcDisplayTemplate::fromXml(xml, &error);
+		QVERIFY2(error.isEmpty(), qPrintable(error));
+		QCOMPARE(reread, custom);
+		QCOMPARE(reread.unknown_attributes.value(QStringLiteral("vendor")),
+				 QStringLiteral("ACME"));
+		QVERIFY(!reread.unknown_children.isEmpty());
+
+		const PlcDisplayTemplate copy = custom.copied();
+		QVERIFY(copy.uuid != custom.uuid);
+		QVERIFY(copy.id != custom.id);
+		QVERIFY(copy.name != custom.name);
+		QVERIFY(copy.bindings == custom.bindings);
+		QVERIFY(PlcDisplayTemplate().toXml(document).isNull());
+		QVERIFY(PlcDisplayTemplate::fromXml(QDomElement()).isNull());
+	}
+
+	void displayTemplateLibraryPersistence()
+	{
+		QTemporaryDir dir;
+		QVERIFY(dir.isValid());
+		const QString library_dir = dir.filePath(QStringLiteral("plcdisplays"));
+		PlcDisplayTemplateLibrary library(library_dir);
+		QVERIFY(PlcDisplayTemplateLibrary::defaultDirectory().endsWith(
+					QStringLiteral("/plcdisplays")));
+		QStringList errors;
+		QVERIFY(library.reload(&errors));
+		QVERIFY(errors.isEmpty());
+		QVERIFY(library.templates().isEmpty());
+		QCOMPARE(library.allTemplates().size(), 5);
+		QVERIFY(library.pathOf(QUuid::createUuid()).isEmpty());
+
+		PlcDisplayTemplate custom =
+				PlcDisplayTemplate::builtInTemplate(QStringLiteral("module_card"));
+		custom = custom.copied(QStringLiteral("my_card"));
+		custom.name = QStringLiteral("My card");
+		custom.parameters.insert(QStringLiteral("width"), QStringLiteral("310"));
+		const QUuid built_in_uuid =
+				PlcDisplayTemplate::builtInTemplate(QStringLiteral("table")).uuid;
+		QString error;
+		QVERIFY(!library.saveTemplate(
+					PlcDisplayTemplate::builtInTemplate(QStringLiteral("table")), &error));
+		QVERIFY(!error.isEmpty());
+
+		error.clear();
+		QVERIFY2(library.saveTemplate(custom, &error), qPrintable(error));
+		QVERIFY(QFileInfo::exists(library.pathOf(custom.uuid)));
+		QVERIFY(library.pathOf(custom.uuid).endsWith(QStringLiteral(".qetplcdisp")));
+		QVERIFY(library.reload(&errors));
+		QVERIFY2(errors.isEmpty(), qPrintable(errors.join(QStringLiteral("; "))));
+		QCOMPARE(library.templates().size(), 1);
+		QCOMPARE(library.templates().first(), custom);
+		QCOMPARE(library.allTemplates().size(), 6);
+		QCOMPARE(library.find(custom.uuid), custom);
+		QCOMPARE(library.templateForKind(QStringLiteral("module_card")), custom);
+		QCOMPARE(library.find(built_in_uuid).kind, QStringLiteral("table"));
+
+		const QString exported = dir.filePath(QStringLiteral("exported.qetplcdisp"));
+		QVERIFY2(library.exportTemplate(custom.uuid, exported, &error),
+				 qPrintable(error));
+		QCOMPARE(PlcDisplayTemplate::readFromFile(exported, &error), custom);
+		QVERIFY(!library.exportTemplate(QUuid::createUuid(), exported, &error));
+
+		PlcDisplayTemplateLibrary other(dir.filePath(QStringLiteral("other")));
+		error.clear();
+		QVERIFY2(other.importTemplate(exported, &error), qPrintable(error));
+		QCOMPARE(other.templates().size(), 1);
+		QVERIFY(other.reload(&errors));
+		QVERIFY(errors.isEmpty());
+		QCOMPARE(other.templates().first(), custom);
+		QVERIFY(!other.importTemplate(exported, &error));
+
+		const QString bad_path = dir.filePath(QStringLiteral("bad.qetplcdisp"));
+		QFile bad(bad_path);
+		QVERIFY(bad.open(QIODevice::WriteOnly));
+		bad.write("<not-a-template/>");
+		bad.close();
+		error.clear();
+		QVERIFY(!other.importTemplate(bad_path, &error));
+		QVERIFY(!error.isEmpty());
+
+		QFile broken(QDir(library_dir).filePath(QStringLiteral("broken.qetplcdisp")));
+		QVERIFY(broken.open(QIODevice::WriteOnly));
+		broken.write("not xml");
+		broken.close();
+		errors.clear();
+		QVERIFY(library.reload(&errors));
+		QCOMPARE(library.templates().size(), 1);
+		QCOMPARE(errors.size(), 1);
+		QVERIFY(errors.first().contains(QStringLiteral("broken.qetplcdisp")));
+	}
+
+	void modelDisplayDataUsesPhysicalTerminals()
+	{
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		const PlcStation &station = project.plcManager().stations.first();
+		const PlcDevice &device = station.devices.first();
+		const PlcModule &module = device.modules.first();
+		const PlcDisplayModule display =
+				PlcDisplayRenderer::fromModel(station, device, module);
+		QCOMPARE(display.module_uuid, module.uuid);
+		QCOMPARE(display.title, QStringLiteral("DI 16x24VDC"));
+		QCOMPARE(display.stationName, QStringLiteral("Station_1"));
+		QCOMPARE(display.stationPlant, QString());
+		QCOMPARE(display.deviceName, QStringLiteral("-K1"));
+		QCOMPARE(display.deviceLabel, QStringLiteral("-K1"));
+		QCOMPARE(display.channels.size(), 6);
+		QCOMPARE(display.terminals.size(), 20);
+		QCOMPARE(display.channels.first().terminal_uuid,
+				 module.channels.first().terminal_uuid);
+		QVERIFY(!display.channels.first().terminal_uuid.isNull());
+
+		const PlcDisplayTemplate card_template =
+				PlcDisplayTemplate::builtInTemplate(QStringLiteral("module_card"));
+		const QUuid definition_uuid = QUuid::createUuid();
+		QDomDocument document = PlcDisplayRenderer::definition(
+					card_template, display, definition_uuid);
+		QDomElement definition = document.documentElement();
+		QCOMPARE(definition.tagName(), QStringLiteral("definition"));
+		QCOMPARE(countElements(definition, QStringLiteral("terminal")), 20);
+		auto find_terminal = [&definition](const QString &name) {
+			QDomElement description =
+					definition.firstChildElement(QStringLiteral("description"));
+			for (QDomElement terminal =
+					 description.firstChildElement(QStringLiteral("terminal"));
+				 !terminal.isNull();
+				 terminal = terminal.nextSiblingElement(QStringLiteral("terminal")))
+				if (terminal.attribute(QStringLiteral("name")) == name)
+					return terminal;
+			return QDomElement();
+		};
+		const QDomElement pin1 = find_terminal(QStringLiteral("1"));
+		QVERIFY(!pin1.isNull());
+		QCOMPARE(pin1.attribute(QStringLiteral("orientation")), QStringLiteral("w"));
+		QVERIFY(!QUuid(pin1.attribute(QStringLiteral("uuid"))).isNull());
+		QVERIFY(!find_terminal(QStringLiteral("9")).isNull());
+		const QDomElement pin19 = find_terminal(QStringLiteral("19"));
+		QVERIFY(!pin19.isNull());
+		QCOMPARE(pin19.attribute(QStringLiteral("direction")),
+				 QStringLiteral("bidirectional"));
+		QStringList texts;
+		QDomElement description =
+				definition.firstChildElement(QStringLiteral("description"));
+		for (QDomElement text = description.firstChildElement(QStringLiteral("text"));
+			 !text.isNull(); text = text.nextSiblingElement(QStringLiteral("text")))
+			texts << text.attribute(QStringLiteral("text"));
+		QVERIFY(texts.join(QLatin1Char('\n')).contains(QStringLiteral("1 (DI)")));
+		QVERIFY(texts.join(QLatin1Char('\n')).contains(QStringLiteral("19 (L+)")));
+		QVERIFY(texts.join(QLatin1Char('\n')).contains(QStringLiteral("%I0.0")));
+
+		PlcDisplayModule reordered = display;
+		std::swap(reordered.terminals[0], reordered.terminals[1]);
+		const QDomDocument reordered_document = PlcDisplayRenderer::definition(
+					card_template, reordered, definition_uuid);
+		const QDomElement reordered_definition = reordered_document.documentElement();
+		QDomElement reordered_description =
+				reordered_definition.firstChildElement(QStringLiteral("description"));
+		QString reordered_pin1_uuid;
+		for (QDomElement terminal =
+			 reordered_description.firstChildElement(QStringLiteral("terminal"));
+			 !terminal.isNull();
+			 terminal = terminal.nextSiblingElement(QStringLiteral("terminal")))
+			if (terminal.attribute(QStringLiteral("name")) == QLatin1String("1"))
+				reordered_pin1_uuid = terminal.attribute(QStringLiteral("uuid"));
+		QCOMPARE(reordered_pin1_uuid, pin1.attribute(QStringLiteral("uuid")));
+
+		PlcDisplayTemplate without_unused = card_template;
+		without_unused.parameters.insert(QStringLiteral("show_unused"), QStringLiteral("false"));
+		const QDomDocument filtered = PlcDisplayRenderer::definition(
+					without_unused, display, definition_uuid);
+		QCOMPARE(countElements(filtered.documentElement(), QStringLiteral("terminal")), 18);
+
+		PlcDisplayTemplate upper = card_template;
+		upper.bindings.clear();
+		PlcDisplayTemplateBinding title;
+		title.target = QStringLiteral("title");
+		title.source = QStringLiteral("%{module.name}");
+		title.format = QStringLiteral("upper");
+		upper.bindings = {title};
+		const QDomDocument upper_doc = PlcDisplayRenderer::definition(
+					upper, display, definition_uuid);
+		const QDomElement first_text = upper_doc.documentElement()
+				.firstChildElement(QStringLiteral("description"))
+				.firstChildElement(QStringLiteral("text"));
+		QCOMPARE(first_text.attribute(QStringLiteral("text")),
+				 QStringLiteral("DI 16X24VDC"));
+	}
+
+	void rendererBuildsAllDisplayKinds()
+	{
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		const PlcStation &station = project.plcManager().stations.first();
+		const PlcDevice &device = station.devices.first();
+		const PlcDisplayModule display =
+				PlcDisplayRenderer::fromModel(station, device, device.modules.first());
+		const PlcDisplayRack rack = PlcDisplayRenderer::rackFromModel(station, device);
+		QCOMPARE(rack.modules.size(), 3);
+		QCOMPARE(rack.deviceTerminals.size(), 7);
+		const QUuid uuid = QUuid::createUuid();
+		for (const QString &kind : PlcDisplayTemplate::kinds()) {
+			const PlcDisplayTemplate item = PlcDisplayTemplate::builtInTemplate(kind);
+			QDomDocument document;
+			if (kind == QLatin1String("rack_overview"))
+				document = PlcDisplayRenderer::rackOverviewDefinition(item, rack, uuid);
+			else if (kind == QLatin1String("summary"))
+				document = PlcDisplayRenderer::summaryDefinition(item, rack, uuid);
+			else
+				document = PlcDisplayRenderer::definition(item, display, uuid);
+			QVERIFY2(!document.documentElement().isNull(), qPrintable(kind));
+			QCOMPARE(document.documentElement().tagName(), QStringLiteral("definition"));
+			QVERIFY(document.documentElement().attribute(QStringLiteral("width")).toInt() > 0);
+			QVERIFY(document.documentElement().attribute(QStringLiteral("height")).toInt() > 0);
+			QCOMPARE(document.documentElement()
+					 .firstChildElement(QStringLiteral("kindInformations"))
+					 .firstChildElement(QStringLiteral("kindInformation"))
+					 .text(),
+					 kind);
+		}
+
+		const PlcDisplayTemplate table =
+				PlcDisplayTemplate::builtInTemplate(QStringLiteral("table"));
+		QCOMPARE(countElements(
+					PlcDisplayRenderer::definition(table, display, uuid)
+						.documentElement(), QStringLiteral("terminal")), 0);
+		const PlcDisplayTemplate exploded =
+				PlcDisplayTemplate::builtInTemplate(QStringLiteral("channel_exploded"));
+		QCOMPARE(countElements(
+					PlcDisplayRenderer::definition(exploded, display, uuid)
+						.documentElement(), QStringLiteral("terminal")), 1);
+		const PlcDisplayTemplate summary =
+				PlcDisplayTemplate::builtInTemplate(QStringLiteral("summary"));
+		const QDomDocument summary_document =
+				PlcDisplayRenderer::summaryDefinition(summary, rack, uuid);
+		QStringList summary_texts;
+		QDomElement summary_description = summary_document.documentElement()
+				.firstChildElement(QStringLiteral("description"));
+		for (QDomElement text =
+			 summary_description.firstChildElement(QStringLiteral("text"));
+			 !text.isNull(); text = text.nextSiblingElement(QStringLiteral("text")))
+			summary_texts << text.attribute(QStringLiteral("text"));
+		QVERIFY(summary_texts.contains(QStringLiteral("Stations: 1")));
+		QVERIFY(summary_texts.contains(QStringLiteral("Modules: 3")));
+		QVERIFY(summary_texts.contains(QStringLiteral("Channels: 16")));
+		QVERIFY(summary_texts.contains(QStringLiteral("Terminals: 27")));
 	}
 
 	void fixtureLoadsAndKeepsItsData()

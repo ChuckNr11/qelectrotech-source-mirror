@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 /*
 	Copyright 2006-2026 The QElectroTech Team
 	This file is part of QElectroTech.
@@ -18,7 +19,11 @@
 #ifndef PLCDISPLAYRENDERER_H
 #define PLCDISPLAYRENDERER_H
 
+#include "PlcDisplayTemplate.h"
+#include "PlcModel.h"
+
 #include <QDomDocument>
+#include <QList>
 #include <QString>
 #include <QUuid>
 #include <QVector>
@@ -37,9 +42,11 @@ enum class PlcDisplaySignalKind {
 	Analog
 };
 
-/// One channel row of the P0 module-card rendering spike.
+/// One channel row of a PLC display.
 struct PlcDisplayChannel
 {
+	QUuid channel_uuid;
+	QUuid terminal_uuid;
 	int number = 0;
 	PlcDisplayDirection direction = PlcDisplayDirection::Input;
 	PlcDisplaySignalKind signalKind = PlcDisplaySignalKind::Digital;
@@ -50,29 +57,85 @@ struct PlcDisplayChannel
 	QString comment;
 };
 
-/// The data the P0 module-card rendering spike draws.
+/**
+	The data one display renders for a module, including its station/device
+	context and its physical terminals. It can be filled directly or from
+	the project model with PlcDisplayRenderer::fromModel().
+*/
 struct PlcDisplayModule
 {
+	QUuid module_uuid;
 	QString title;
 	QString type;
 	QString manufacturer;
 	QString orderNumber;
 	QString position;
+	QString stationName;
+	QString stationPlant;
+	QString stationLocation;
+	QString deviceKind;
+	QString deviceName;
+	QString deviceLabel;
+	QString deviceType;
+	QString deviceOrderNumber;
 	QVector<PlcDisplayChannel> channels;
+	QList<PlcTerminal> terminals;
+};
+
+/**
+	A device/rack context for overview and summary templates: station and
+	device fields plus all display modules of the device.
+*/
+struct PlcDisplayRack
+{
+	QString stationName;
+	QString stationPlant;
+	QString stationLocation;
+	QString deviceKind;
+	QString deviceName;
+	QString deviceLabel;
+	QString deviceType;
+	QString deviceOrderNumber;
+	QList<PlcTerminal> deviceTerminals;
+	QList<PlcDisplayModule> modules;
 };
 
 /**
 	@brief The PlcDisplayRenderer class
-	Turns PLC display data into a regular QElectroTech element definition.
-	The P0 implementation draws one module card and creates one real
-	terminal per channel. Later template versions refine the same path.
+	Turns PLC model/display data and a declarative PlcDisplayTemplate into
+	regular QElectroTech element definitions. The template supplies layout
+	parameters and placeholder bindings; terminals are real QET terminals
+	with stable UUIDs derived from model terminal UUIDs.
 */
 class PlcDisplayRenderer
 {
 	public:
+		static PlcDisplayModule fromModel(const PlcStation &station,
+										  const PlcDevice &device,
+										  const PlcModule &module);
+		static PlcDisplayRack rackFromModel(const PlcStation &station,
+											const PlcDevice &device);
+
 		static QDomDocument moduleCardDefinition(
 				const PlcDisplayModule &module,
 				const QUuid &definitionUuid = QUuid());
+		static QDomDocument moduleCardDefinition(
+				const PlcDisplayModule &module,
+				const PlcDisplayTemplate &display_template,
+				const QUuid &definitionUuid = QUuid());
+		static QDomDocument definition(
+				const PlcDisplayTemplate &display_template,
+				const PlcDisplayModule &module,
+				const QUuid &definitionUuid = QUuid());
+		static QDomDocument rackOverviewDefinition(
+				const PlcDisplayTemplate &display_template,
+				const PlcDisplayRack &rack,
+				const QUuid &definitionUuid = QUuid());
+		static QDomDocument summaryDefinition(
+				const PlcDisplayTemplate &display_template,
+				const PlcDisplayRack &rack,
+				const QUuid &definitionUuid = QUuid());
+
 		static QDomElement exportElmt(
 				const PlcDisplayModule &module,
 				const QString &filePath,
