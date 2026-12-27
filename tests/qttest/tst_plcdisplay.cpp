@@ -1081,6 +1081,69 @@ private slots:
 				 QList<QUuid>({preselected}));
 	}
 
+	void exportModelElmtCoversAllKinds()
+	{
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		const PlcManager &manager = project.plcManager();
+		const PlcStation &station = manager.stations.first();
+		const PlcDevice &device = station.devices.first();
+		const PlcModule &module = device.modules.first();
+		const PlcChannel &channel = module.channels.first();
+		QTemporaryDir dir;
+		QVERIFY(dir.isValid());
+		struct Target {
+			QUuid uuid;
+			const char *kind;
+		};
+		const QList<Target> targets = {
+			{station.uuid, "summary"},
+			{device.uuid, "rack_overview"},
+			{module.uuid, "module_card"},
+			{module.uuid, "table"},
+			{channel.uuid, "channel_exploded"}
+		};
+		for (int i = 0 ; i < targets.size() ; ++i) {
+			const Target &target = targets.at(i);
+			const PlcDisplayTemplate display_template =
+					PlcDisplayTemplate::builtInTemplate(
+						QString::fromLatin1(target.kind));
+			QVERIFY(!display_template.isNull());
+			const QString path = dir.filePath(
+					QStringLiteral("%1_%2.elmt").arg(i)
+					.arg(QString::fromLatin1(target.kind)));
+			QString error;
+			const QDomElement exported = PlcDisplayRenderer::exportModelElmt(
+					manager, target.uuid, QString::fromLatin1(target.kind),
+					display_template, path, QUuid(), &error);
+			QVERIFY2(!exported.isNull(), qPrintable(error));
+			QVERIFY(error.isEmpty());
+			QFile file(path);
+			QVERIFY(file.open(QIODevice::ReadOnly | QIODevice::Text));
+			QDomDocument document;
+			QVERIFY(document.setContent(&file));
+			const QDomElement definition = document.documentElement();
+			QCOMPARE(definition.tagName(), QStringLiteral("definition"));
+			QCOMPARE(definition.firstChildElement(QStringLiteral("kindInformations"))
+					 .firstChildElement(QStringLiteral("kindInformation"))
+					 .text(), QString::fromLatin1(target.kind));
+		}
+		QString error;
+		QVERIFY(PlcDisplayRenderer::exportModelElmt(
+					manager, module.uuid, QStringLiteral("module_card"),
+					PlcDisplayTemplate::builtInTemplate(
+						QStringLiteral("module_card")),
+					dir.filePath(QStringLiteral("unused.elmt")),
+					QUuid(), &error).isNull() == false);
+		QVERIFY(PlcDisplayRenderer::exportModelElmt(
+					manager, station.uuid, QStringLiteral("module_card"),
+					PlcDisplayTemplate::builtInTemplate(
+						QStringLiteral("module_card")),
+					dir.filePath(QStringLiteral("invalid.elmt")),
+					QUuid(), &error).isNull());
+		QVERIFY(!error.isEmpty());
+	}
+
 	void modelChangeRefreshesPlacedDisplayAndKeepsConductors()
 	{
 		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));

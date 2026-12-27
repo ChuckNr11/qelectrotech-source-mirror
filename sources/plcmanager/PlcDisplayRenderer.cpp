@@ -465,6 +465,42 @@ QString fallbackTerminalRowText(const PlcDisplayChannel &channel)
 }
 
 
+QDomElement writeDefinitionFile(const QDomDocument &definition,
+								const QString &filePath,
+								QString *errorMessage)
+{
+	if (definition.documentElement().isNull()) {
+		if (errorMessage)
+			*errorMessage = QCoreApplication::translate(
+						"PlcDisplayRenderer", "empty PLC display definition");
+		return QDomElement();
+	}
+	QByteArray xml = definition.toByteArray(2);
+	if (!xml.startsWith("<?xml"))
+		xml.prepend("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
+	if (!xml.endsWith('\n'))
+		xml.append('\n');
+
+	QSaveFile file(filePath);
+	if (!file.open(QIODevice::WriteOnly)) {
+		if (errorMessage)
+			*errorMessage = file.errorString();
+		return QDomElement();
+	}
+	if (file.write(xml) != xml.size()) {
+		if (errorMessage)
+			*errorMessage = file.errorString();
+		file.cancelWriting();
+		return QDomElement();
+	}
+	if (!file.commit()) {
+		if (errorMessage)
+			*errorMessage = file.errorString();
+		return QDomElement();
+	}
+	return definition.documentElement();
+}
+
 } // namespace
 
 PlcDisplayModule PlcDisplayRenderer::fromModel(const PlcStation &station,
@@ -983,37 +1019,23 @@ QDomElement PlcDisplayRenderer::exportElmt(
 		const QUuid &definitionUuid,
 		QString *errorMessage)
 {
-	const QDomDocument definition = moduleCardDefinition(module, definitionUuid);
-	if (definition.documentElement().isNull()) {
-		if (errorMessage)
-			*errorMessage = QCoreApplication::translate(
-						"PlcDisplayRenderer", "empty PLC display definition");
-		return QDomElement();
-	}
-	QByteArray xml = definition.toByteArray(2);
-	if (!xml.startsWith("<?xml"))
-		xml.prepend("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-	if (!xml.endsWith('\n'))
-		xml.append('\n');
+	return writeDefinitionFile(
+				moduleCardDefinition(module, definitionUuid),
+				filePath, errorMessage);
+}
 
-	QSaveFile file(filePath);
-	if (!file.open(QIODevice::WriteOnly)) {
-		if (errorMessage)
-			*errorMessage = file.errorString();
-		return QDomElement();
-	}
-	if (file.write(xml) != xml.size()) {
-		if (errorMessage)
-			*errorMessage = file.errorString();
-		file.cancelWriting();
-		return QDomElement();
-	}
-	if (!file.commit()) {
-		if (errorMessage)
-			*errorMessage = file.errorString();
-		return QDomElement();
-	}
-	return definition.documentElement();
+QDomElement PlcDisplayRenderer::exportModelElmt(
+		const PlcManager &manager,
+		const QUuid &model_uuid,
+		const QString &kind,
+		const PlcDisplayTemplate &display_template,
+		const QString &filePath,
+		const QUuid &definitionUuid,
+		QString *errorMessage)
+{
+	const QDomDocument definition = definitionForModel(
+				manager, model_uuid, kind, display_template, definitionUuid);
+	return writeDefinitionFile(definition, filePath, errorMessage);
 }
 
 /**

@@ -35,6 +35,7 @@
 #include <QAction>
 #include <QComboBox>
 #include <QEvent>
+#include <QFileDialog>
 #include <QGraphicsItem>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -44,6 +45,7 @@
 #include <QMenu>
 #include <QMimeData>
 #include <QMessageBox>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QStyle>
 #include <QTableWidget>
@@ -487,6 +489,60 @@ void PlcNavigatorDockWidget::distributeChannels()
 	}
 	afterChange(channels.first());
 	jumpToModelObject(channels.first());
+}
+
+void PlcNavigatorDockWidget::exportSelectedElmt()
+{
+	if (!m_project)
+		return;
+	const QUuid uuid = selectedModelUuid();
+	if (uuid.isNull())
+		return;
+	const PlcManager &manager = m_project->plcManager();
+	QString kind;
+	QString name;
+	if (const PlcChannel *channel = manager.channel(uuid)) {
+		kind = QStringLiteral("channel_exploded");
+		name = !channel->tag.trimmed().isEmpty() ? channel->tag.trimmed()
+				: !channel->address.trimmed().isEmpty() ? channel->address.trimmed()
+				: tr("channel_%1").arg(channel->number);
+	} else if (const PlcModule *module = manager.module(uuid)) {
+		kind = QStringLiteral("module_card");
+		name = !module->name.trimmed().isEmpty() ? module->name.trimmed()
+				: module->type.trimmed();
+	} else if (const PlcDevice *device = manager.device(uuid)) {
+		kind = QStringLiteral("rack_overview");
+		name = device->effectiveLabel().trimmed();
+		if (name.isEmpty())
+			name = device->name.trimmed();
+	} else if (const PlcStation *station = manager.station(uuid)) {
+		kind = QStringLiteral("summary");
+		name = station->name.trimmed();
+	} else {
+		return;
+	}
+	const PlcDisplayTemplate display_template =
+			PlcDisplayTemplate::builtInTemplate(kind);
+	if (display_template.isNull())
+		return;
+	QString suggestion = name;
+	suggestion.replace(QRegularExpression(QStringLiteral("[^\\w.-]+")),
+					   QStringLiteral("_"));
+	if (suggestion.isEmpty())
+		suggestion = kind;
+	suggestion += QStringLiteral(".elmt");
+	QString path = QFileDialog::getSaveFileName(
+				this, tr("Export PLC display as .elmt"), suggestion,
+				tr("QElectroTech element (*.elmt)"));
+	if (path.isEmpty())
+		return;
+	if (!path.endsWith(QStringLiteral(".elmt"), Qt::CaseInsensitive))
+		path += QStringLiteral(".elmt");
+	QString error;
+	const QDomElement exported = PlcDisplayRenderer::exportModelElmt(
+				manager, uuid, kind, display_template, path, QUuid(), &error);
+	if (exported.isNull())
+		QMessageBox::warning(this, tr("Export PLC display"), error);
 }
 
 void PlcNavigatorDockWidget::restoreTreeColumnWidths()
@@ -2140,6 +2196,8 @@ void PlcNavigatorDockWidget::onTreeContextMenu(const QPoint &pos)
 			|| selectedKind() == SelectedKind::Channel)
 		menu.addAction(tr("Distribute channels..."), this,
 					   &PlcNavigatorDockWidget::distributeChannels);
+	menu.addAction(tr("Export as .elmt..."), this,
+				   &PlcNavigatorDockWidget::exportSelectedElmt);
 	menu.addAction(tr("Duplicate"), this, &PlcNavigatorDockWidget::duplicateSelected);
 	menu.addAction(tr("Delete"), this, &PlcNavigatorDockWidget::deleteSelected);
 	menu.addSeparator();
@@ -2189,6 +2247,8 @@ void PlcNavigatorDockWidget::onTableContextMenu(const QPoint &pos)
 	menu.addAction(tr("Place channel..."), this, &PlcNavigatorDockWidget::placeSelected);
 	menu.addAction(tr("Distribute channels..."), this,
 				   &PlcNavigatorDockWidget::distributeChannels);
+	menu.addAction(tr("Export channel as .elmt..."), this,
+				   &PlcNavigatorDockWidget::exportSelectedElmt);
 	menu.addAction(tr("Rename channel..."), this, &PlcNavigatorDockWidget::renameSelected);
 	menu.addAction(tr("Duplicate channel"), this, &PlcNavigatorDockWidget::duplicateSelected);
 	menu.addAction(selected_count > 1 ? tr("Delete channels") : tr("Delete channel"),

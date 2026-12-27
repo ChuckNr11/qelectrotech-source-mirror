@@ -153,6 +153,14 @@ class PlcDisplayRenderer
 				const QString &filePath,
 				const QUuid &definitionUuid = QUuid(),
 				QString *errorMessage = nullptr);
+		static QDomElement exportModelElmt(
+				const PlcManager &manager,
+				const QUuid &model_uuid,
+				const QString &kind,
+				const PlcDisplayTemplate &display_template,
+				const QString &filePath,
+				const QUuid &definitionUuid = QUuid(),
+				QString *errorMessage = nullptr);
 		static PlcBoundElement *createBoundModuleCard(
 				QETProject *project,
 				const PlcDisplayModule &module,
