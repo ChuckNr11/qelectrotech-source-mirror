@@ -155,6 +155,11 @@ class PlcEditService
 		static bool generateTags(
 				QETProject *project, const QList<QUuid> &channel_uuids,
 				bool overwrite_existing, QString *error = nullptr);
+		/// Apply address and tag suggestions together as one undo step.
+		static bool applyAddressing(
+				QETProject *project, const QList<QUuid> &channel_uuids,
+				bool only_empty, PlcAddressAllocationMode mode,
+				bool generate_tags, QString *error = nullptr);
 };
 
 #endif // PLCEDITSERVICE_H

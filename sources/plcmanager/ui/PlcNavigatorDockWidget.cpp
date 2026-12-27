@@ -18,6 +18,7 @@
 */
 #include "PlcNavigatorDockWidget.h"
 #include "PlcDisplayTemplateLibraryDialog.h"
+#include "PlcAddressingDialog.h"
 #include "PlcDistributeDialog.h"
 #include "PlcPlacementDialog.h"
 #include "PlcEditorDialog.h"
@@ -543,6 +544,46 @@ void PlcNavigatorDockWidget::exportSelectedElmt()
 				manager, uuid, kind, display_template, path, QUuid(), &error);
 	if (exported.isNull())
 		QMessageBox::warning(this, tr("Export PLC display"), error);
+}
+
+void PlcNavigatorDockWidget::autoAddressSelected()
+{
+	if (!m_project)
+		return;
+	const SelectedKind kind = selectedKind();
+	const QUuid selected = selectedModelUuid();
+	QList<QUuid> channels;
+	const PlcManager &manager = m_project->plcManager();
+	if (kind == SelectedKind::Channel) {
+		channels = selectedChannelUuids();
+		if (!selected.isNull() && !channels.contains(selected))
+			channels.prepend(selected);
+	} else if (kind == SelectedKind::Module) {
+		if (const PlcModule *module = manager.module(selected))
+			for (const PlcChannel &channel : module->channels)
+				channels << channel.uuid;
+	} else if (kind == SelectedKind::Device) {
+		if (const PlcDevice *device = manager.device(selected))
+			for (const PlcModule &module : device->modules)
+				for (const PlcChannel &channel : module.channels)
+					channels << channel.uuid;
+	} else if (kind == SelectedKind::Station) {
+		if (const PlcStation *station = manager.station(selected))
+			for (const PlcDevice &device : station->devices)
+				for (const PlcModule &module : device.modules)
+					for (const PlcChannel &channel : module.channels)
+						channels << channel.uuid;
+	}
+	if (channels.isEmpty()) {
+		QMessageBox::information(this, tr("Auto-address channels"),
+								 tr("Select a station, device, module or channel first."));
+		return;
+	}
+	PlcAddressingDialog dialog(m_project, channels, this);
+	if (dialog.exec() != QDialog::Accepted)
+		return;
+	const QUuid select_uuid = channels.first();
+	afterChange(select_uuid);
 }
 
 void PlcNavigatorDockWidget::restoreTreeColumnWidths()
@@ -2198,6 +2239,8 @@ void PlcNavigatorDockWidget::onTreeContextMenu(const QPoint &pos)
 					   &PlcNavigatorDockWidget::distributeChannels);
 	menu.addAction(tr("Export as .elmt..."), this,
 				   &PlcNavigatorDockWidget::exportSelectedElmt);
+	menu.addAction(tr("Auto-address / tags..."), this,
+				   &PlcNavigatorDockWidget::autoAddressSelected);
 	menu.addAction(tr("Duplicate"), this, &PlcNavigatorDockWidget::duplicateSelected);
 	menu.addAction(tr("Delete"), this, &PlcNavigatorDockWidget::deleteSelected);
 	menu.addSeparator();
@@ -2249,6 +2292,8 @@ void PlcNavigatorDockWidget::onTableContextMenu(const QPoint &pos)
 				   &PlcNavigatorDockWidget::distributeChannels);
 	menu.addAction(tr("Export channel as .elmt..."), this,
 				   &PlcNavigatorDockWidget::exportSelectedElmt);
+	menu.addAction(tr("Auto-address / tags..."), this,
+				   &PlcNavigatorDockWidget::autoAddressSelected);
 	menu.addAction(tr("Rename channel..."), this, &PlcNavigatorDockWidget::renameSelected);
 	menu.addAction(tr("Duplicate channel"), this, &PlcNavigatorDockWidget::duplicateSelected);
 	menu.addAction(selected_count > 1 ? tr("Delete channels") : tr("Delete channel"),

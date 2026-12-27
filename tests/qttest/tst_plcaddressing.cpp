@@ -19,10 +19,15 @@
 #include "qetapptest.h"
 #include "plcmanager/PlcAddressing.h"
 #include "plcmanager/PlcEditService.h"
+#include "plcmanager/ui/PlcAddressingDialog.h"
 #include "qetproject.h"
 #include "qetresult.h"
 
+#include <QCheckBox>
+#include <QComboBox>
 #include <QDomDocument>
+#include <QPushButton>
+#include <QTableWidget>
 #include <QtTest>
 
 class tst_plcaddressing : public QObject
@@ -195,6 +200,68 @@ private slots:
 		QCOMPARE(PlcAddressing::suggestTag(
 					 QStringLiteral(""), QStringLiteral("Pump Main"), {}),
 				 QStringLiteral("Pump_Main"));
+	}
+
+	void addressingDialogPreviewsAndApplies()
+	{
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		const PlcModule &module = project.plcManager().stations.first()
+				.devices.first().modules.first();
+		const QUuid uuid = module.channels.at(0).uuid;
+		PlcManager manager = project.plcManager();
+		for (PlcStation &station : manager.stations)
+			for (PlcDevice &device : station.devices)
+				for (PlcModule &candidate : device.modules)
+					for (PlcChannel &channel : candidate.channels)
+						if (channel.uuid == uuid) {
+							channel.address.clear();
+							channel.address_offset.reset();
+							channel.address_length.reset();
+							channel.tag.clear();
+							channel.function_text = QStringLiteral("New Sensor");
+						}
+		project.setPlcManager(manager);
+		project.undoStack()->clear();
+
+		PlcAddressingDialog dialog(&project, {uuid});
+		auto *table = dialog.findChild<QTableWidget *>(
+					QStringLiteral("plc_addressing_preview"));
+		auto *only_empty = dialog.findChild<QCheckBox *>(
+					QStringLiteral("plc_addressing_only_empty"));
+		auto *mode = dialog.findChild<QComboBox *>(
+					QStringLiteral("plc_addressing_mode"));
+		auto *apply = dialog.findChild<QPushButton *>(
+					QStringLiteral("plc_addressing_apply"));
+		QVERIFY(table && only_empty && mode && apply);
+		QVERIFY(only_empty->isChecked());
+		QCOMPARE(dialog.mode(), PlcAddressAllocationMode::FirstFree);
+		QCOMPARE(table->rowCount(), 1);
+		QCOMPARE(table->item(0, 2)->text(), QStringLiteral("%I0.0"));
+		QCOMPARE(table->item(0, 4)->text(), QStringLiteral("New_Sensor"));
+		QVERIFY(apply->isEnabled());
+
+		mode->setCurrentIndex(1);
+		QCOMPARE(dialog.mode(), PlcAddressAllocationMode::Append);
+		QCOMPARE(table->item(0, 2)->text(), QStringLiteral("%I72.0"));
+		mode->setCurrentIndex(0);
+
+		QTest::mouseClick(apply, Qt::LeftButton);
+		QCOMPARE(dialog.result(), int(QDialog::Accepted));
+		const PlcChannel *updated = project.plcManager().channel(uuid);
+		QVERIFY(updated);
+		QCOMPARE(updated->address, QStringLiteral("%I0.0"));
+		QCOMPARE(updated->tag, QStringLiteral("New_Sensor"));
+		QCOMPARE(project.undoStack()->undoText(),
+				 QStringLiteral("Auto-address and tag channels"));
+		project.undoStack()->undo();
+		updated = project.plcManager().channel(uuid);
+		QVERIFY(updated->address.isEmpty());
+		QVERIFY(updated->tag.isEmpty());
+		project.undoStack()->redo();
+		updated = project.plcManager().channel(uuid);
+		QCOMPARE(updated->address, QStringLiteral("%I0.0"));
+		QCOMPARE(updated->tag, QStringLiteral("New_Sensor"));
 	}
 
 	void autoAddressFillsGapsAndAppends()

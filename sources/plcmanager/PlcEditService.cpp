@@ -1371,3 +1371,59 @@ bool PlcEditService::generateTags(
 		return false;
 	return pushChange(project, before, after, tr("Generate tags"));
 }
+
+bool PlcEditService::applyAddressing(
+		QETProject *project, const QList<QUuid> &channel_uuids,
+		bool only_empty, PlcAddressAllocationMode mode,
+		bool generate_tags, QString *error)
+{
+	setError(error, QString());
+	QString preview_error;
+	const QList<PlcAddressProposal> addresses = previewAutoAddress(
+				project, channel_uuids, only_empty, mode, &preview_error);
+	if (!preview_error.isEmpty()) {
+		setError(error, preview_error);
+		return false;
+	}
+	QList<PlcTagProposal> tags;
+	if (generate_tags) {
+		tags = previewTags(project, channel_uuids, !only_empty, &preview_error);
+		if (!preview_error.isEmpty()) {
+			setError(error, preview_error);
+			return false;
+		}
+	}
+	if (addresses.isEmpty() && tags.isEmpty())
+		return false;
+	const PlcManager before = project->plcManager();
+	PlcManager after = before;
+	bool addresses_changed = false;
+	for (const PlcAddressProposal &proposal : addresses) {
+		ChannelLocation location = findChannel(after, proposal.channel_uuid);
+		if (!location.channel)
+			continue;
+		if (location.channel->address == proposal.address
+				&& location.channel->address_offset == proposal.address_offset
+				&& location.channel->address_length == proposal.address_length)
+			continue;
+		location.channel->address = proposal.address;
+		location.channel->address_offset = proposal.address_offset;
+		location.channel->address_length = proposal.address_length;
+		addresses_changed = true;
+	}
+	bool tags_changed = false;
+	for (const PlcTagProposal &proposal : tags) {
+		ChannelLocation location = findChannel(after, proposal.channel_uuid);
+		if (!location.channel || location.channel->tag == proposal.proposed_tag)
+			continue;
+		location.channel->tag = proposal.proposed_tag;
+		tags_changed = true;
+	}
+	if (!addresses_changed && !tags_changed)
+		return false;
+	const QString text = addresses_changed && tags_changed
+			? tr("Auto-address and tag channels")
+			: addresses_changed ? tr("Auto-address channels")
+			: tr("Generate tags");
+	return pushChange(project, before, after, text);
+}

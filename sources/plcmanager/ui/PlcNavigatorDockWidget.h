@@ -113,6 +113,7 @@ class PlcNavigatorDockWidget : public QDockWidget
 		void placeSelected();
 		void distributeChannels();
 		void exportSelectedElmt();
+		void autoAddressSelected();
 		void addStation();
 		void addDevice();
 		void addDeviceFromCatalog();
