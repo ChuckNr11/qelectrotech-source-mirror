@@ -19,9 +19,13 @@
 #include "qetapptest.h"
 #include "container/qetzip.h"
 #include "plcmanager/PlcIoImport.h"
+#include "plcmanager/ui/PlcIoImportDialog.h"
 #include "qetproject.h"
 
+#include <QComboBox>
 #include <QFile>
+#include <QPushButton>
+#include <QTableWidget>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -331,6 +335,49 @@ private slots:
 		QCOMPARE(preview.rows.first().state, PlcIoImportState::Unchanged);
 		QCOMPARE(preview.rows.first().channel.tag, QStringLiteral("Start_PB"));
 		QCOMPARE(preview.rows.first().channel.io_type, QStringLiteral("input"));
+	}
+
+	void importDialogLoadsPreviewsAndApplies()
+	{
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		QTemporaryDir dir;
+		QVERIFY(dir.isValid());
+		const QString path = dir.filePath(QStringLiteral("io.csv"));
+		QFile file(path);
+		QVERIFY(file.open(QIODevice::WriteOnly));
+		QByteArray csv(CsvHeaders);
+		csv += "Station_1;-K1;1;0;DI;digital;bool;%I0.0;Start_PB;Dialog function;Dialog comment;\n";
+		csv += "Station_1;-K1;1;6;DI;digital;bool;%I0.6;Dialog_Input;New;New;\n";
+		QCOMPARE(file.write(csv), csv.size());
+		file.close();
+
+		PlcIoImportDialog dialog(&project, path);
+		auto *table = dialog.findChild<QTableWidget *>(
+					QStringLiteral("plc_io_import_preview"));
+		auto *apply = dialog.findChild<QPushButton *>(
+					QStringLiteral("plc_io_import_apply"));
+		auto *channel_combo = dialog.findChild<QComboBox *>(
+					QStringLiteral("plc_io_import_mapping_channel"));
+		QVERIFY(table && apply && channel_combo);
+		QCOMPARE(dialog.tableData().rows.size(), 2);
+		QCOMPARE(dialog.tableData().headers.size(), 12);
+		QCOMPARE(channel_combo->currentData().toInt(), 3);
+		QCOMPARE(table->rowCount(), 2);
+		QCOMPARE(dialog.preview().update_count, 1);
+		QCOMPARE(dialog.preview().create_count, 1);
+		QVERIFY(apply->isEnabled());
+		QTest::mouseClick(apply, Qt::LeftButton);
+		QCOMPARE(dialog.result(), int(QDialog::Accepted));
+		QCOMPARE(project.undoStack()->undoText(), QStringLiteral("Import I/O list"));
+		const PlcModule &module = project.plcManager().stations.first()
+				.devices.first().modules.first();
+		QCOMPARE(module.channels.size(), 7);
+		QCOMPARE(module.channels.first().comment, QStringLiteral("Dialog comment"));
+		QCOMPARE(module.channels.last().tag, QStringLiteral("Dialog_Input"));
+		project.undoStack()->undo();
+		QCOMPARE(project.plcManager().stations.first().devices.first()
+				 .modules.first().channels.size(), 6);
 	}
 
 	void matchByTagAndAddress()

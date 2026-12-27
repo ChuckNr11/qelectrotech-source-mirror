@@ -20,6 +20,7 @@
 #include "PlcDisplayTemplateLibraryDialog.h"
 #include "PlcAddressingDialog.h"
 #include "PlcDistributeDialog.h"
+#include "PlcIoImportDialog.h"
 #include "PlcPlacementDialog.h"
 #include "PlcEditorDialog.h"
 #include "PlcTreeColumnsDialog.h"
@@ -206,6 +207,11 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 	m_templates_button->setText(tr("Templates..."));
 	m_templates_button->setToolTip(tr("Edit PLC display templates"));
 	edit_layout->addWidget(m_templates_button);
+	m_import_button = new QToolButton(contents);
+	m_import_button->setObjectName(QStringLiteral("plc_navigator_import"));
+	m_import_button->setText(tr("Import I/O..."));
+	m_import_button->setToolTip(tr("Import an I/O list from CSV or XLSX"));
+	edit_layout->addWidget(m_import_button);
 	edit_layout->addStretch(1);
 	layout->addLayout(edit_layout);
 
@@ -313,6 +319,8 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 			this, &PlcNavigatorDockWidget::configureTreeColumns);
 	connect(m_templates_button, &QToolButton::clicked,
 			this, &PlcNavigatorDockWidget::editDisplayTemplates);
+	connect(m_import_button, &QToolButton::clicked,
+			this, &PlcNavigatorDockWidget::importIoList);
 
 	restoreTreeColumnWidths();
 	updateStatus();
@@ -584,6 +592,22 @@ void PlcNavigatorDockWidget::autoAddressSelected()
 		return;
 	const QUuid select_uuid = channels.first();
 	afterChange(select_uuid);
+}
+
+void PlcNavigatorDockWidget::importIoList()
+{
+	if (!m_project)
+		return;
+	const QString path = QFileDialog::getOpenFileName(
+				this, tr("Import I/O list"), QString(),
+				tr("I/O lists (*.csv *.xlsx);;CSV files (*.csv);;"
+				   "Excel workbooks (*.xlsx)"));
+	if (path.isEmpty())
+		return;
+	PlcIoImportDialog dialog(m_project, path, this);
+	if (dialog.exec() != QDialog::Accepted)
+		return;
+	afterChange(QUuid());
 }
 
 void PlcNavigatorDockWidget::restoreTreeColumnWidths()
@@ -1721,6 +1745,7 @@ void PlcNavigatorDockWidget::updateActionState()
 	if (m_duplicate_button) m_duplicate_button->setEnabled(has_selection);
 	if (m_delete_button) m_delete_button->setEnabled(has_selection);
 	if (m_place_button) m_place_button->setEnabled(has_selection);
+	if (m_import_button) m_import_button->setEnabled(m_project != nullptr);
 }
 
 void PlcNavigatorDockWidget::afterChange(const QUuid &select_uuid)
