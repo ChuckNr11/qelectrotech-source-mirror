@@ -427,7 +427,7 @@ void DiagramView::handleTerminalDrop(QDropEvent *event)
 		return;
 	}
 	const QPointF pos_ = mapToScene(event->position().toPoint());
-	if (TerminalNavigator::startTerminalPlacement(diagram(), uuids_.first(), pos_)) {
+	if (TerminalNavigator::startTerminalPlacement(diagram(), uuids_, pos_)) {
 		event->acceptProposedAction();
 	} else {
 		event->ignore();

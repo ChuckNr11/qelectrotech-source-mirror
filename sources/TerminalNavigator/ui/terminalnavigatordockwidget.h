@@ -29,7 +29,6 @@ class Element;
 class Diagram;
 class PhysicalTerminal;
 class QETProject;
-class QETElementEditor;
 class QTreeWidgetItem;
 class RealTerminal;
 class TerminalStrip;
@@ -90,6 +89,7 @@ class TerminalNavigatorDockWidget : public QDockWidget
 
 	private slots:
 		void showContextMenu(const QPoint &pos);
+		void enforceSelectionScope();
 
 	private:
 		void scheduleRefresh();
@@ -98,6 +98,7 @@ class TerminalNavigatorDockWidget : public QDockWidget
 											TerminalStrip *strip,
 											const QSharedPointer<PhysicalTerminal> &block);
 		QString itemKey(const QTreeWidgetItem *item) const;
+		QTreeWidgetItem *itemForKey(const QString &key) const;
 		QString levelTooltip(TerminalStrip *strip,
 							 const QSharedPointer<RealTerminal> &real) const;
 
@@ -105,6 +106,15 @@ class TerminalNavigatorDockWidget : public QDockWidget
 		QVector<QSharedPointer<PhysicalTerminal>> selectedBlocks() const;
 		QVector<QSharedPointer<RealTerminal>> selectedTerminals() const;
 		QVector<Element *> selectedFreeElements() const;
+		bool isTerminalTreeItem(const QTreeWidgetItem *item) const;
+		void appendDragUuids(const QTreeWidgetItem *item,
+							 QSet<QUuid> &seen,
+							 QVector<QUuid> &uuids) const;
+		void appendSelectedDragUuids(const QTreeWidgetItem *item,
+									 QSet<QUuid> &seen,
+									 QVector<QUuid> &uuids) const;
+		QVector<QUuid> dragUuidsForSelection() const;
+		QVector<QUuid> dragUuidsForItem(const QTreeWidgetItem *item) const;
 		TerminalStrip *stripForUuid(const QUuid &uuid) const;
 		QSharedPointer<PhysicalTerminal> blockForUuids(const QUuid &strip_uuid,
 													  const QUuid &physical_uuid) const;
@@ -120,10 +130,7 @@ class TerminalNavigatorDockWidget : public QDockWidget
 		void actionEditInstallation(QTreeWidgetItem *item);
 		void actionEditLocation(QTreeWidgetItem *item);
 		void actionEditStrip(QTreeWidgetItem *item);
-		void actionChooseTerminalElement();
-		void actionNewTerminalElement();
 		void actionResetTerminalElement();
-		void connectElementEditor(QETElementEditor *editor);
 
 		void addToolbar();
 		void addWatchers();
@@ -138,9 +145,11 @@ class TerminalNavigatorDockWidget : public QDockWidget
 		bool m_refresh_pending = false;
 		bool m_building = false;
 		bool m_built_once = false;
+		bool m_adjusting_selection = false;
+		bool m_drag_candidate = false;
 		QSet<QString> m_expanded;
 		QPoint m_drag_start_pos;
-		QUuid m_drag_uuid;
+		QVector<QUuid> m_drag_uuids;
 };
 
 #endif // TERMINALNAVIGATORDOCKWIDGET_H

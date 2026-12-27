@@ -620,6 +620,8 @@ set(QET_SRC_FILES
 
   ${QET_DIR}/sources/diagramevent/diagrameventaddelement.cpp
   ${QET_DIR}/sources/diagramevent/diagrameventaddelement.h
+  ${QET_DIR}/sources/diagramevent/diagrameventaddterminals.cpp
+  ${QET_DIR}/sources/diagramevent/diagrameventaddterminals.h
   ${QET_DIR}/sources/diagramevent/diagrameventaddimage.cpp
   ${QET_DIR}/sources/diagramevent/diagrameventaddimage.h
   ${QET_DIR}/sources/diagramevent/diagrameventaddshape.cpp
@@ -1024,6 +1026,10 @@ set(QET_SRC_FILES
   ${QET_DIR}/sources/TerminalNavigator/ui/terminalnavigatordockwidget.h
   ${QET_DIR}/sources/TerminalNavigator/ui/terminalnavigatorpropertieswidget.cpp
   ${QET_DIR}/sources/TerminalNavigator/ui/terminalnavigatorpropertieswidget.h
+  ${QET_DIR}/sources/TerminalNavigator/ui/terminalnavigatorsettingsdialog.cpp
+  ${QET_DIR}/sources/TerminalNavigator/ui/terminalnavigatorsettingsdialog.h
+  ${QET_DIR}/sources/TerminalNavigator/ui/terminalnavigatorsettingswidget.cpp
+  ${QET_DIR}/sources/TerminalNavigator/ui/terminalnavigatorsettingswidget.h
   ${QET_DIR}/sources/TerminalNavigator/ui/terminalpropertiesdialog.cpp
   ${QET_DIR}/sources/TerminalNavigator/ui/terminalpropertiesdialog.h
   ${QET_DIR}/sources/TerminalNavigator/ui/terminalstripeditdialog.cpp

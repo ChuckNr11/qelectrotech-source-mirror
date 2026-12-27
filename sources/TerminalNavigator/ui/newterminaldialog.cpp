@@ -18,9 +18,11 @@
 #include "newterminaldialog.h"
 #include "terminalnavigatorpropertieswidget.h"
 
+#include <TerminalNavigator/terminalnavigator.h>
 #include <TerminalNavigator/terminalnumbering.h>
 #include <TerminalStrip/realterminal.h>
 #include <TerminalStrip/terminalstrip.h>
+#include <ElementsCollection/elementslocation.h>
 #include <placesuggestions.h>
 #include <qetproject.h>
 
@@ -29,11 +31,14 @@
 #include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QGroupBox>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QPushButton>
 #include <QSet>
 #include <QSignalBlocker>
+#include <QSizePolicy>
 #include <QSpinBox>
 #include <QVBoxLayout>
 
@@ -176,6 +181,26 @@ NewTerminalDialog::NewTerminalDialog(QETProject *project,
 	connect(m_properties, &TerminalNavigatorPropertiesWidget::changed,
 			this, &NewTerminalDialog::updatePreview);
 
+	auto *terminal_box_ = new QGroupBox(tr("Terminal element"), this);
+	auto *terminal_layout_ = new QHBoxLayout(terminal_box_);
+	m_terminal_element_cb = new QComboBox(terminal_box_);
+	m_terminal_element_cb->setObjectName(QStringLiteral("terminal_element_combo"));
+	m_terminal_element_cb->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+	m_terminal_element_cb->setToolTip(
+		tr("Terminal element used when placing terminals"));
+	m_terminal_element_button = new QPushButton(tr("..."), terminal_box_);
+	m_terminal_element_button->setObjectName(QStringLiteral("terminal_element_button"));
+	m_terminal_element_button->setToolTip(
+		tr("Choose the terminal element used when placing terminals"));
+	m_terminal_element_button->setAccessibleName(
+		tr("Choose the terminal element used when placing terminals"));
+	terminal_layout_->addWidget(m_terminal_element_cb, 1);
+	terminal_layout_->addWidget(m_terminal_element_button);
+	connect(m_terminal_element_cb, QOverload<int>::of(&QComboBox::activated),
+			this, &NewTerminalDialog::terminalElementActivated);
+	connect(m_terminal_element_button, &QPushButton::clicked,
+			this, &NewTerminalDialog::chooseTerminalElement);
+
 	auto *place_box_ = new QGroupBox(tr("Installation and terminal group"), this);
 	auto *place_layout_ = new QFormLayout(place_box_);
 	place_layout_->addRow(tr("Installation :"), m_installation_cb);
@@ -202,13 +227,63 @@ NewTerminalDialog::NewTerminalDialog(QETProject *project,
 	connect(buttons_, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
 	auto *layout_ = new QVBoxLayout(this);
+	layout_->addWidget(terminal_box_);
 	layout_->addWidget(place_box_);
 	layout_->addWidget(number_box_);
 	layout_->addWidget(properties_box_);
 	layout_->addWidget(buttons_);
 
+	reloadTerminalElements();
 	updateFirstNumber();
 	updatePreview();
+}
+
+void NewTerminalDialog::reloadTerminalElements()
+{
+	const QSignalBlocker blocker_(m_terminal_element_cb);
+	m_terminal_element_cb->clear();
+	const bool editable_ = m_project && !m_project->isReadOnly();
+	m_terminal_element_cb->setEnabled(editable_);
+	m_terminal_element_button->setEnabled(editable_);
+	if (!m_project) {
+		return;
+	}
+	const auto symbols_ = TerminalNavigator::terminalElementsInProject(m_project);
+	for (const ElementsLocation &location_ : symbols_) {
+		QString name_ = location_.name();
+		if (name_.isEmpty()) {
+			name_ = location_.baseName();
+		}
+		const QString path_ = location_.collectionPath();
+		m_terminal_element_cb->addItem(location_.icon(), name_, path_);
+		m_terminal_element_cb->setItemData(
+			m_terminal_element_cb->count() - 1, path_, Qt::ToolTipRole);
+	}
+	const ElementsLocation current_ = TerminalNavigator::terminalSymbolFor(m_project);
+	const int index_ = m_terminal_element_cb->findData(current_.collectionPath());
+	if (index_ >= 0) {
+		m_terminal_element_cb->setCurrentIndex(index_);
+	} else if (m_terminal_element_cb->count() > 0) {
+		m_terminal_element_cb->setCurrentIndex(0);
+	}
+}
+
+void NewTerminalDialog::terminalElementActivated(int index)
+{
+	if (!m_project || m_project->isReadOnly() || index < 0) {
+		return;
+	}
+	const QString path_ = m_terminal_element_cb->itemData(index).toString();
+	if (!path_.isEmpty() && path_ != m_project->terminalNavigatorElement()) {
+		m_project->setTerminalNavigatorElement(path_);
+	}
+}
+
+void NewTerminalDialog::chooseTerminalElement()
+{
+	if (TerminalNavigator::chooseTerminalElement(m_project, this)) {
+		reloadTerminalElements();
+	}
 }
 
 void NewTerminalDialog::updateFirstNumber()

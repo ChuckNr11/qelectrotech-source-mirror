@@ -25,6 +25,8 @@
 #include <TerminalNavigator/UndoCommand/placeterminalcommand.h>
 #include <TerminalNavigator/UndoCommand/removeterminalcommand.h>
 #include <TerminalNavigator/ui/terminalnavigatordockwidget.h>
+#include <TerminalNavigator/ui/terminalnavigatorsettingsdialog.h>
+#include <TerminalNavigator/ui/terminalnavigatorsettingswidget.h>
 #include <TerminalNavigator/ui/terminalnavigatorpropertieswidget.h>
 #include <TerminalNavigator/ui/newterminaldialog.h>
 #include <TerminalNavigator/ui/terminalstripeditdialog.h>
@@ -51,8 +53,10 @@
 #include <QDomDocument>
 #include <QGraphicsSceneMouseEvent>
 #include <QImage>
+#include <QItemSelectionModel>
 #include <QLineEdit>
 #include <QMimeData>
+#include <QPushButton>
 #include <QScopedPointer>
 #include <QSpinBox>
 #include <QToolButton>
@@ -473,7 +477,8 @@ class tst_terminalnavigator : public QObject
 		const auto reserve_uuid_ = reserve_->elementUuid();
 		const QPointF pos_(160, 160);
 
-		QVERIFY(TerminalNavigator::startTerminalPlacement(diagram_, reserve_uuid_, pos_));
+		QVERIFY(TerminalNavigator::startTerminalPlacement(
+			diagram_, {reserve_uuid_}, pos_));
 		DiagramEventInterface *iface_ = diagram_->eventInterface();
 		QVERIFY(iface_);
 
@@ -515,6 +520,114 @@ class tst_terminalnavigator : public QObject
 		QVERIFY(diagram_->elements().contains(placed_element_));
 	}
 
+	void multipleTerminalsPlaceInSequence()
+	{
+		Diagram *diagram_ = freshDiagram();
+		QVERIFY(diagram_);
+		QETProject *project_ = diagram_->project();
+		TerminalStrip *strip_ = makeStrip(project_, {QStringLiteral("X1:1"),
+													 QStringLiteral("X1:2"),
+													 QStringLiteral("X1:3")});
+		QVERIFY(strip_);
+		const auto first_ = strip_->physicalTerminal(0)->realTerminal(0);
+		const auto second_ = strip_->physicalTerminal(1)->realTerminal(0);
+		const auto third_ = strip_->physicalTerminal(2)->realTerminal(0);
+		QVERIFY(first_ && second_ && third_);
+		const QVector<QUuid> uuids_{first_->elementUuid(),
+									second_->elementUuid(),
+									third_->elementUuid()};
+		const QList<QPointF> positions_{QPointF(120, 120),
+										QPointF(220, 120),
+										QPointF(320, 120)};
+		const int stack_before_ = project_->undoStack()->count();
+		QVERIFY(TerminalNavigator::startTerminalPlacement(diagram_, uuids_, positions_.first()));
+		QVERIFY(diagram_->eventInterface());
+
+		auto click_ = [diagram_](DiagramEventInterface *iface_, const QPointF &pos_) {
+			QGraphicsSceneMouseEvent move_(QEvent::GraphicsSceneMouseMove);
+			move_.setScenePos(pos_);
+			move_.setButtons(Qt::NoButton);
+			iface_->mouseMoveEvent(&move_);
+			QGraphicsSceneMouseEvent release_(QEvent::GraphicsSceneMouseRelease);
+			release_.setScenePos(pos_);
+			release_.setButton(Qt::LeftButton);
+			release_.setButtons(Qt::LeftButton);
+			release_.setModifiers(Qt::NoModifier);
+			iface_->mouseReleaseEvent(&release_);
+			QCoreApplication::processEvents();
+		};
+
+		click_(diagram_->eventInterface(), positions_.at(0));
+		QVERIFY(diagram_->eventInterface());
+		QVERIFY(diagram_->eventInterface()->isRunning());
+		const auto placed_first_ = strip_->physicalTerminal(0)->realTerminal(0);
+		QVERIFY(placed_first_ != first_);
+		QVERIFY(!placed_first_->isSpare());
+		QVERIFY(placed_first_->element());
+		QVERIFY(second_->isSpare());
+		QCOMPARE(project_->undoStack()->count(), stack_before_ + 1);
+
+		click_(diagram_->eventInterface(), positions_.at(1));
+		QVERIFY(diagram_->eventInterface());
+		QVERIFY(diagram_->eventInterface()->isRunning());
+		const auto placed_second_ = strip_->physicalTerminal(1)->realTerminal(0);
+		QVERIFY(placed_second_ != second_);
+		QVERIFY(!placed_second_->isSpare());
+		QVERIFY(placed_second_->element());
+		QVERIFY(third_->isSpare());
+		QCOMPARE(project_->undoStack()->count(), stack_before_ + 2);
+
+		click_(diagram_->eventInterface(), positions_.at(2));
+		QVERIFY(!diagram_->eventInterface());
+		const auto placed_third_ = strip_->physicalTerminal(2)->realTerminal(0);
+		QVERIFY(placed_third_ != third_);
+		QVERIFY(!placed_third_->isSpare());
+		QVERIFY(placed_third_->element());
+		QCOMPARE(project_->undoStack()->count(), stack_before_ + 3);
+		QCOMPARE(diagram_->elements().size(), 3);
+
+		project_->undoStack()->undo();
+		QCOMPARE(strip_->physicalTerminal(2)->realTerminal(0), third_);
+		QVERIFY(strip_->physicalTerminal(2)->realTerminal(0)->isSpare());
+		QVERIFY(!placed_second_->isSpare());
+		QCOMPARE(diagram_->elements().size(), 2);
+	}
+
+	void navigatorMultiSelectionStaysInOneStrip()
+	{
+		Diagram *diagram_ = freshDiagram();
+		QVERIFY(diagram_);
+		QETProject *project_ = diagram_->project();
+		QVERIFY(makeStrip(project_, {QStringLiteral("X1:1"), QStringLiteral("X1:2")},
+						  QStringLiteral("X1")));
+		QVERIFY(makeStrip(project_, {QStringLiteral("X2:1")}, QStringLiteral("X2")));
+		TerminalNavigatorDockWidget dock_;
+		dock_.setProject(project_);
+		auto *tree_ = dock_.findChild<QTreeWidget *>();
+		QVERIFY(tree_);
+		QTreeWidgetItem *item1_ = nullptr;
+		QTreeWidgetItem *item2_ = nullptr;
+		QTreeWidgetItem *item3_ = nullptr;
+		QTRY_VERIFY((item1_ = findItem(tree_, QStringLiteral("X1:1"))) != nullptr);
+		QTRY_VERIFY((item2_ = findItem(tree_, QStringLiteral("X1:2"))) != nullptr);
+		QTRY_VERIFY((item3_ = findItem(tree_, QStringLiteral("X2:1"))) != nullptr);
+
+		tree_->setCurrentItem(item1_, 0, QItemSelectionModel::NoUpdate);
+		item1_->setSelected(true);
+		tree_->setCurrentItem(item2_, 0, QItemSelectionModel::NoUpdate);
+		item2_->setSelected(true);
+		QCOMPARE(tree_->selectedItems().size(), 2);
+
+			//Adding a terminal of another group keeps only the new one
+		tree_->setCurrentItem(item3_, 0, QItemSelectionModel::NoUpdate);
+		item3_->setSelected(true);
+		QCOMPARE(tree_->selectedItems().size(), 1);
+		QVERIFY(item3_->isSelected());
+		QVERIFY(!item1_->isSelected());
+		QVERIFY(!item2_->isSelected());
+		dock_.setProject(nullptr);
+	}
+
 	void dropDrawnTerminalAddsAnotherDrawing()
 	{
 		Diagram *diagram_ = freshDiagram();
@@ -532,7 +645,8 @@ class tst_terminalnavigator : public QObject
 		QVERIFY(block_->joinedDrawings().isEmpty());
 
 		const QPointF pos_(260, 100);
-		QVERIFY(TerminalNavigator::startTerminalPlacement(diagram_, head_real_->elementUuid(), pos_));
+		QVERIFY(TerminalNavigator::startTerminalPlacement(
+			diagram_, {head_real_->elementUuid()}, pos_));
 		DiagramEventInterface *iface_ = diagram_->eventInterface();
 		QVERIFY(iface_);
 		QGraphicsSceneMouseEvent move_(QEvent::GraphicsSceneMouseMove);
@@ -848,6 +962,39 @@ class tst_terminalnavigator : public QObject
 				.firstChildElement(QStringLiteral("terminal_navigator"));
 		QCOMPARE(nav_.attribute(QStringLiteral("terminal_element")),
 				 chosen_.collectionPath());
+		project_->setTerminalNavigatorElement(QString());
+
+			//The new terminal dialog and the settings widget offer the used
+			//terminal elements and the default, and a choice changes the
+			//project symbol
+		TerminalNavigator::setGlobalTerminalElementPath(QString());
+		{
+			NewTerminalDialog dialog_(project_);
+			auto *combo_ = dialog_.findChild<QComboBox *>(
+				QStringLiteral("terminal_element_combo"));
+			auto *button_ = dialog_.findChild<QPushButton *>(
+				QStringLiteral("terminal_element_button"));
+			QVERIFY(combo_ && button_);
+			QVERIFY(combo_->findData(default_symbol_.collectionPath()) >= 0);
+			QVERIFY(combo_->findData(chosen_.collectionPath()) >= 0);
+			const int chosen_index_ = combo_->findData(chosen_.collectionPath());
+			combo_->setCurrentIndex(chosen_index_);
+			QMetaObject::invokeMethod(combo_, "activated", Q_ARG(int, chosen_index_));
+			QCOMPARE(project_->terminalNavigatorElement(), chosen_.collectionPath());
+		}
+		{
+			project_->setTerminalNavigatorElement(default_symbol_.collectionPath());
+			TerminalNavigatorSettingsDialog dialog_(project_);
+			auto *combo_ = dialog_.settingsWidget()->findChild<QComboBox *>(
+				QStringLiteral("terminal_element_combo"));
+			QVERIFY(combo_);
+			QCOMPARE(combo_->currentData().toString(), default_symbol_.collectionPath());
+			const int chosen_index_ = combo_->findData(chosen_.collectionPath());
+			QVERIFY(chosen_index_ >= 0);
+			combo_->setCurrentIndex(chosen_index_);
+			QMetaObject::invokeMethod(combo_, "activated", Q_ARG(int, chosen_index_));
+			QCOMPARE(project_->terminalNavigatorElement(), chosen_.collectionPath());
+		}
 		project_->setTerminalNavigatorElement(QString());
 	}
 

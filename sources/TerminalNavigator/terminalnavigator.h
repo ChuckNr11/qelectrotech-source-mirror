@@ -34,6 +34,7 @@ class QUndoCommand;
 class RealTerminal;
 class TerminalStrip;
 class ElementData;
+class QWidget;
 
 /**
 	@brief The TerminalNavigator namespace
@@ -74,6 +75,14 @@ namespace TerminalNavigator
 		///The element the navigator places for terminals in @a project:
 		///project choice, then global default, then the built-in symbol
 	ElementsLocation terminalSymbolFor(QETProject *project);
+		///Every distinct terminal element symbol used by a placed terminal
+		///of @a project, plus the symbol terminalSymbolFor() returns, sorted
+		///by name
+	QVector<ElementsLocation> terminalElementsInProject(QETProject *project);
+		///Let the user choose a terminal element for @a project and ask
+		///whether it is only for this project or also the global default.
+		///True when the project symbol was set.
+	bool chooseTerminalElement(QETProject *project, QWidget *parent = nullptr);
 
 		///Rename the installation of every terminal strip of @a project
 		///whose installation is @a old_name, as one undoable step
@@ -84,10 +93,11 @@ namespace TerminalNavigator
 	void renameLocation(QETProject *project, const QString &installation,
 						const QString &old_name, const QString &new_name);
 
-		///Start the interactive placement of the terminal with \a uuid
-		///on \a diagram at \a pos: a reserve terminal is placed with its
-		///data, a drawn terminal gets another drawing joined to it
-	bool startTerminalPlacement(Diagram *diagram, const QUuid &uuid,
+		///Start the interactive placement of the terminals with \a uuids
+		///on \a diagram at \a pos, one after another: a reserve terminal
+		///is placed with its data, a drawn terminal gets another drawing
+		///joined to it
+	bool startTerminalPlacement(Diagram *diagram, const QVector<QUuid> &uuids,
 								const QPointF &pos);
 
 		///Activate the folio of \a element, select it and center the view

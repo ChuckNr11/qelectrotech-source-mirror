@@ -41,6 +41,7 @@ namespace TerminalIcons
 	QIcon numbering();
 	QIcon expand();
 	QIcon collapse();
+	QIcon settings();
 }
 
 #endif // TERMINALICONS_H

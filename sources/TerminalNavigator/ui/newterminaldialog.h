@@ -28,6 +28,7 @@ class QComboBox;
 class QETProject;
 class QLabel;
 class QLineEdit;
+class QPushButton;
 class QSpinBox;
 class RealTerminal;
 class TerminalNavigatorPropertiesWidget;
@@ -63,10 +64,16 @@ class NewTerminalDialog : public QDialog
 		void updatePreview();
 		void updateFirstNumber();
 		void groupActivated(int index);
+		void terminalElementActivated(int index);
+		void chooseTerminalElement();
 
 	private:
+		void reloadTerminalElements();
+
 		QPointer<QETProject> m_project;
 		QPointer<TerminalStrip> m_existing_strip;
+		QComboBox *m_terminal_element_cb = nullptr;
+		QPushButton *m_terminal_element_button = nullptr;
 		QComboBox *m_installation_cb = nullptr;
 		QComboBox *m_location_cb = nullptr;
 		QComboBox *m_group_cb = nullptr;

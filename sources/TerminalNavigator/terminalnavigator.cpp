@@ -29,7 +29,9 @@
 #include <ElementsCollection/xmlelementcollection.h>
 #include <diagram.h>
 #include <diagramcontent.h>
+#include <diagramevent/diagrameventaddterminals.h>
 #include <diagramevent/diagrameventaddelement.h>
+#include <elementdialog.h>
 #include <elementprovider.h>
 #include <qetgraphicsitem/element.h>
 #include <qetgraphicsitem/terminalelement.h>
@@ -46,8 +48,10 @@
 #include <QGraphicsView>
 #include <QPixmap>
 #include <QPushButton>
+#include <QSet>
 #include <QSettings>
 #include <QUndoStack>
+#include <algorithm>
 #include <bordertitleblock.h>
 
 namespace TerminalNavigator
@@ -296,6 +300,104 @@ namespace TerminalNavigator
 		return ensureTerminalSymbol(project);
 	}
 
+	QVector<ElementsLocation> terminalElementsInProject(QETProject *project)
+	{
+		QVector<ElementsLocation> locations_;
+		if (!project) {
+			return locations_;
+		}
+		QSet<QString> seen_;
+		const auto add_ = [&locations_, &seen_](const ElementsLocation &location_) {
+			if (!isTerminalElementLocation(location_)) {
+				return;
+			}
+			const QString path_ = location_.collectionPath();
+			if (path_.isEmpty() || seen_.contains(path_)) {
+				return;
+			}
+			seen_.insert(path_);
+			locations_ << location_;
+		};
+		for (Diagram *diagram_ : project->diagrams()) {
+			if (!diagram_) {
+				continue;
+			}
+			for (Element *element_ : diagram_->elements()) {
+				if (element_ && (element_->linkType() & Element::Terminale)) {
+					add_(element_->location());
+				}
+			}
+		}
+		add_(terminalSymbolFor(project));
+		std::sort(locations_.begin(), locations_.end(),
+				  [](const ElementsLocation &first_, const ElementsLocation &second_) {
+			const QString first_name_ = first_.name().isEmpty()
+					? first_.baseName() : first_.name();
+			const QString second_name_ = second_.name().isEmpty()
+					? second_.baseName() : second_.name();
+			const int name_order_ = QString::compare(first_name_, second_name_,
+													 Qt::CaseInsensitive);
+			if (name_order_ != 0) {
+				return name_order_ < 0;
+			}
+			return first_.collectionPath() < second_.collectionPath();
+		});
+		return locations_;
+	}
+
+	bool chooseTerminalElement(QETProject *project, QWidget *parent)
+	{
+		if (!project || project->isReadOnly()) {
+			return false;
+		}
+		ElementDialog::Fit fit_;
+		fit_.link_type = QStringLiteral("terminal");
+		const ElementsLocation chosen_ = ElementDialog::getReplacementLocation(fit_, parent);
+		if (chosen_.isNull()) {
+			return false;
+		}
+		if (!isTerminalElementLocation(chosen_)) {
+			QMessageBox::warning(
+				parent, QCoreApplication::translate("TerminalNavigator",
+													"Terminal element"),
+				QCoreApplication::translate(
+					"TerminalNavigator",
+					"\"%1\" is not a terminal element. Please choose a symbol whose "
+					"link type is terminal.").arg(chosen_.name()));
+			return false;
+		}
+		QMessageBox box_(
+			QMessageBox::Question,
+			QCoreApplication::translate("TerminalNavigator", "Terminal element"),
+			QCoreApplication::translate("TerminalNavigator",
+										"Use \"%1\" when placing terminals?")
+				.arg(chosen_.name()),
+			QMessageBox::NoButton, parent);
+		auto *project_button_ = box_.addButton(
+			QCoreApplication::translate("TerminalNavigator", "This project"),
+			QMessageBox::AcceptRole);
+		auto *global_button_ = box_.addButton(
+			QCoreApplication::translate("TerminalNavigator",
+										"This project and as global default"),
+			QMessageBox::AcceptRole);
+		auto *cancel_button_ = box_.addButton(QMessageBox::Cancel);
+		box_.setDefaultButton(project_button_);
+		box_.setEscapeButton(cancel_button_);
+		box_.exec();
+
+		const QString path_ = chosen_.collectionPath();
+		if (box_.clickedButton() == project_button_) {
+			project->setTerminalNavigatorElement(path_);
+			return true;
+		}
+		if (box_.clickedButton() == global_button_) {
+			project->setTerminalNavigatorElement(path_);
+			setGlobalTerminalElementPath(path_);
+			return true;
+		}
+		return false;
+	}
+
 	void renameInstallation(QETProject *project, const QString &old_name,
 							const QString &new_name)
 	{
@@ -403,19 +505,26 @@ namespace TerminalNavigator
 		return true;
 	}
 
-	bool startTerminalPlacement(Diagram *diagram, const QUuid &uuid,
+	bool startTerminalPlacement(Diagram *diagram, const QVector<QUuid> &uuids,
 								const QPointF &pos)
 	{
-		if (!diagram || !diagram->project() || diagram->isReadOnly()) {
+		if (!diagram || !diagram->project() || diagram->isReadOnly()
+			|| uuids.isEmpty()) {
 			return false;
 		}
 		QETProject *project_ = diagram->project();
-		const auto real_ = realTerminalForUuid(project_, uuid);
-		if (!real_) {
-			return false;
+		QSharedPointer<RealTerminal> first_real_;
+		TerminalStrip *strip_ = nullptr;
+		for (const QUuid &uuid_ : uuids) {
+			const auto real_ = realTerminalForUuid(project_, uuid_);
+			if (!real_ || !real_->parentStrip()) {
+				continue;
+			}
+			first_real_ = real_;
+			strip_ = real_->parentStrip();
+			break;
 		}
-		TerminalStrip *strip_ = real_->parentStrip();
-		if (!strip_) {
+		if (!first_real_ || !strip_) {
 			return false;
 		}
 
@@ -446,54 +555,11 @@ namespace TerminalNavigator
 		if (!symbol_.isElement() || !symbol_.exist()) {
 			return false;
 		}
-		ElementsLocation location_(symbol_);
-		auto *event_ = new DiagramEventAddElement(location_, diagram, pos);
+		auto *event_ = new DiagramEventAddTerminals(diagram, uuids, pos);
 		if (!event_->isRunning()) {
 			delete event_;
 			return false;
 		}
-
-		if (real_->isSpare())
-		{
-			QPointer<TerminalStrip> strip_ptr_ = strip_;
-			const auto spare_ = real_;
-			event_->placeOnce([spare_, strip_ptr_](Element *placed, QUndoCommand *undo) {
-				auto *terminal_ = qobject_cast<TerminalElement *>(placed);
-				if (!terminal_ || !strip_ptr_ || !spare_) {
-					return;
-				}
-				applyDataToElement(placed, spare_->spareData());
-				if (terminal_->realTerminal()) {
-					new PlaceTerminalCommand(strip_ptr_, spare_,
-											 terminal_->realTerminal(), undo);
-				}
-			});
-		}
-		else
-		{
-			const auto head_ = real_->isJoinedDrawing() ? real_->blockHead() : real_;
-			const auto head_block_ = head_ ? head_->physicalTerminal()
-										  : QSharedPointer<PhysicalTerminal>();
-			if (!head_ || head_->isSpare() || !head_->element()
-				|| !head_block_ || head_block_->terminalStrip() != strip_
-				|| head_block_->isJoinedDrawing(head_)) {
-				delete event_;
-				return false;
-			}
-			const ElementData source_data_ = real_->terminalData();
-			QPointer<TerminalStrip> strip_ptr_ = strip_;
-			event_->placeOnce([head_, strip_ptr_, source_data_](Element *placed,
-																 QUndoCommand *undo) {
-				auto *terminal_ = qobject_cast<TerminalElement *>(placed);
-				if (!terminal_ || !strip_ptr_ || !head_ || !terminal_->realTerminal()) {
-					return;
-				}
-				applyDataToElement(placed, source_data_);
-				new JoinTerminalsCommand(strip_ptr_, head_,
-										 {terminal_->realTerminal()}, undo);
-			});
-		}
-
 		diagram->setEventInterface(event_);
 		return true;
 	}

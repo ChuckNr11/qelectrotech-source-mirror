@@ -189,4 +189,17 @@ namespace TerminalIcons
 			drawTriangle(painter_, QApplication::palette(), false);
 		});
 	}
+
+	QIcon settings()
+	{
+			//Settings: three dots
+		return makeIcon([](QPainter &painter_) {
+			const QPalette palette_ = QApplication::palette();
+			painter_.setPen(Qt::NoPen);
+			painter_.setBrush(palette_.color(QPalette::WindowText));
+			for (qreal x_ : {4.0, 8.0, 12.0}) {
+				painter_.drawEllipse(QPointF(x_, 8.0), 1.4, 1.4);
+			}
+		});
+	}
 }

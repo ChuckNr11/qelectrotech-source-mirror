@@ -19,6 +19,7 @@
 #include "ui_terminalnavigatordockwidget.h"
 #include "newterminaldialog.h"
 #include "navigatornumberingdialog.h"
+#include "terminalnavigatorsettingsdialog.h"
 #include "terminalpropertiesdialog.h"
 #include "terminalstripeditdialog.h"
 
@@ -39,10 +40,7 @@
 #include <bordertitleblock.h>
 #include <diagram.h>
 #include <diagramview.h>
-#include <editor/ui/qetelementeditor.h>
-#include <elementdialog.h>
 #include <elementprovider.h>
-#include <newelementwizard.h>
 #include <projectview.h>
 #include <qet.h>
 #include <qetapp.h>
@@ -94,6 +92,8 @@ TerminalNavigatorDockWidget::TerminalNavigatorDockWidget(QWidget *parent) :
 	ui->m_tree_view->viewport()->installEventFilter(this);
 	connect(ui->m_tree_view, &QTreeWidget::customContextMenuRequested,
 			this, &TerminalNavigatorDockWidget::showContextMenu);
+	connect(ui->m_tree_view, &QTreeWidget::itemSelectionChanged,
+			this, &TerminalNavigatorDockWidget::enforceSelectionScope);
 	connect(ui->m_tree_view, &QTreeWidget::itemDoubleClicked, this,
 			[this](QTreeWidgetItem *item_, int) {
 		if (!item_) {
@@ -197,6 +197,20 @@ void TerminalNavigatorDockWidget::addToolbar()
 			&TerminalNavigatorDockWidget::collapseAll);
 
 	buttons_->addStretch();
+	auto *settings_button_ = new QToolButton(ui->dockWidgetContents);
+	settings_button_->setObjectName(QStringLiteral("m_settings_button"));
+	settings_button_->setIcon(TerminalIcons::settings());
+	settings_button_->setIconSize(QSize(16, 16));
+	settings_button_->setToolButtonStyle(Qt::ToolButtonIconOnly);
+	settings_button_->setAutoRaise(true);
+	settings_button_->setToolTip(tr("Settings"));
+	settings_button_->setAccessibleName(tr("Settings"));
+	settings_button_->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+	buttons_->addWidget(settings_button_);
+	connect(settings_button_, &QToolButton::clicked, this, [this]() {
+		TerminalNavigatorSettingsDialog dialog_(m_project, this);
+		dialog_.exec();
+	});
 	if (auto *box_ = qobject_cast<QVBoxLayout *>(ui->dockWidgetContents->layout())) {
 		box_->insertLayout(0, buttons_);
 	}
@@ -436,6 +450,27 @@ QString TerminalNavigatorDockWidget::itemKey(const QTreeWidgetItem *item) const
 					  + QLatin1Char(':') + i_->text(0));
 	}
 	return path_.join(QChar(0x1f));
+}
+
+QTreeWidgetItem *TerminalNavigatorDockWidget::itemForKey(const QString &key) const
+{
+	if (key.isEmpty()) {
+		return nullptr;
+	}
+	QList<QTreeWidgetItem *> stack_;
+	for (int i = 0 ; i < ui->m_tree_view->topLevelItemCount() ; ++i) {
+		stack_ << ui->m_tree_view->topLevelItem(i);
+	}
+	while (!stack_.isEmpty()) {
+		QTreeWidgetItem *item_ = stack_.takeLast();
+		if (itemKey(item_) == key) {
+			return item_;
+		}
+		for (int i = 0 ; i < item_->childCount() ; ++i) {
+			stack_ << item_->child(i);
+		}
+	}
+	return nullptr;
 }
 
 QString TerminalNavigatorDockWidget::levelTooltip(TerminalStrip *strip,
@@ -810,6 +845,130 @@ QVector<Element *> TerminalNavigatorDockWidget::selectedFreeElements() const
 	return elements_;
 }
 
+bool TerminalNavigatorDockWidget::isTerminalTreeItem(const QTreeWidgetItem *item) const
+{
+	if (!item) {
+		return false;
+	}
+	const int type_ = item->data(0, TypeRole).toInt();
+	return type_ == TerminalItem || type_ == TerminalLevelItem;
+}
+
+void TerminalNavigatorDockWidget::appendDragUuids(const QTreeWidgetItem *item,
+												  QSet<QUuid> &seen,
+												  QVector<QUuid> &uuids) const
+{
+	if (!item) {
+		return;
+	}
+	const int type_ = item->data(0, TypeRole).toInt();
+	if (type_ == TerminalLevelItem) {
+		const QUuid uuid_ = item->data(0, UuidRole).toUuid();
+		if (!uuid_.isNull() && !seen.contains(uuid_)) {
+			seen.insert(uuid_);
+			uuids << uuid_;
+		}
+		return;
+	}
+	if (type_ != TerminalItem) {
+		return;
+	}
+	const auto block_ = blockForUuids(item->data(0, StripUuidRole).toUuid(),
+									  item->data(0, PhysicalUuidRole).toUuid());
+	if (!block_) {
+		return;
+	}
+	for (const auto &real_ : block_->realTerminals()) {
+		if (!real_) {
+			continue;
+		}
+		const QUuid uuid_ = real_->elementUuid();
+		if (!uuid_.isNull() && !seen.contains(uuid_)) {
+			seen.insert(uuid_);
+			uuids << uuid_;
+		}
+	}
+}
+
+void TerminalNavigatorDockWidget::appendSelectedDragUuids(
+		const QTreeWidgetItem *item, QSet<QUuid> &seen, QVector<QUuid> &uuids) const
+{
+	if (!item) {
+		return;
+	}
+	if (item->isSelected()) {
+		appendDragUuids(item, seen, uuids);
+	}
+	for (int i_ = 0 ; i_ < item->childCount() ; ++i_) {
+		appendSelectedDragUuids(item->child(i_), seen, uuids);
+	}
+}
+
+QVector<QUuid> TerminalNavigatorDockWidget::dragUuidsForSelection() const
+{
+	QVector<QUuid> uuids_;
+	QSet<QUuid> seen_;
+	for (int i_ = 0 ; i_ < ui->m_tree_view->topLevelItemCount() ; ++i_) {
+		appendSelectedDragUuids(ui->m_tree_view->topLevelItem(i_), seen_, uuids_);
+	}
+	return uuids_;
+}
+
+QVector<QUuid> TerminalNavigatorDockWidget::dragUuidsForItem(
+		const QTreeWidgetItem *item) const
+{
+	QVector<QUuid> uuids_;
+	QSet<QUuid> seen_;
+	appendDragUuids(item, seen_, uuids_);
+	return uuids_;
+}
+
+void TerminalNavigatorDockWidget::enforceSelectionScope()
+{
+	if (m_adjusting_selection) {
+		return;
+	}
+	const auto selected_ = ui->m_tree_view->selectedItems();
+	if (selected_.size() <= 1) {
+		return;
+	}
+	QUuid strip_uuid_;
+	bool valid_ = true;
+	bool first_ = true;
+	for (const QTreeWidgetItem *item_ : selected_) {
+		if (!isTerminalTreeItem(item_)) {
+			valid_ = false;
+			break;
+		}
+		const QUuid item_strip_ = item_->data(0, StripUuidRole).toUuid();
+		if (item_strip_.isNull()) {
+			valid_ = false;
+			break;
+		}
+		if (first_) {
+			strip_uuid_ = item_strip_;
+			first_ = false;
+		} else if (item_strip_ != strip_uuid_) {
+			valid_ = false;
+			break;
+		}
+	}
+	if (valid_) {
+		return;
+	}
+	QTreeWidgetItem *target_ = ui->m_tree_view->currentItem();
+	if (!target_ || !selected_.contains(target_)) {
+		target_ = selected_.last();
+	}
+	m_adjusting_selection = true;
+	ui->m_tree_view->clearSelection();
+	if (target_) {
+		target_->setSelected(true);
+		ui->m_tree_view->setCurrentItem(target_);
+	}
+	m_adjusting_selection = false;
+}
+
 bool TerminalNavigatorDockWidget::eventFilter(QObject *watched, QEvent *event)
 {
 	if (watched != ui->m_tree_view->viewport()) {
@@ -820,46 +979,45 @@ bool TerminalNavigatorDockWidget::eventFilter(QObject *watched, QEvent *event)
 		case QEvent::MouseButtonPress:
 		{
 			auto *me_ = static_cast<QMouseEvent *>(event);
-			m_drag_uuid = QUuid();
+			m_drag_candidate = false;
+			m_drag_uuids.clear();
 			if (me_->button() != Qt::LeftButton) {
 				break;
 			}
 			QTreeWidgetItem *item_ = ui->m_tree_view->itemAt(me_->pos());
-			if (!item_) {
+			if (!isTerminalTreeItem(item_)) {
 				break;
 			}
-			const int type_ = item_->data(0, TypeRole).toInt();
-			if (type_ == TerminalLevelItem) {
-				m_drag_uuid = item_->data(0, UuidRole).toUuid();
-				m_drag_start_pos = me_->pos();
-			} else if (type_ == TerminalItem) {
-				const auto block_ = blockForUuids(item_->data(0, StripUuidRole).toUuid(),
-												  item_->data(0, PhysicalUuidRole).toUuid());
-				if (block_ && block_->realTerminalCount() == 1) {
-					m_drag_uuid = item_->data(0, UuidRole).toUuid();
-					m_drag_start_pos = me_->pos();
-				}
-			}
+			m_drag_start_pos = me_->pos();
+			m_drag_uuids = item_->isSelected()
+					? dragUuidsForSelection() : dragUuidsForItem(item_);
+			m_drag_candidate = !m_drag_uuids.isEmpty();
 			break;
 		}
 		case QEvent::MouseMove:
 		{
 			auto *me_ = static_cast<QMouseEvent *>(event);
-			if (!m_drag_uuid.isNull()
-				&& (me_->buttons() & Qt::LeftButton)
-				&& (me_->pos() - m_drag_start_pos).manhattanLength()
-						>= QApplication::startDragDistance()) {
-				auto *drag_ = new QDrag(ui->m_tree_view);
-				drag_->setMimeData(TerminalNavigator::mimeDataForUuids(QVector<QUuid>{m_drag_uuid}));
-				const auto drag_real_ = TerminalNavigator::realTerminalForUuid(m_project, m_drag_uuid);
-				drag_->setPixmap(drag_real_
-								 ? TerminalIcons::terminal(drag_real_).pixmap(16, 16)
-								 : QET::Icons::ElementTerminal.pixmap(16, 16));
-				m_drag_uuid = QUuid();
-				drag_->exec(Qt::CopyAction);
-				return true;
+			if (!m_drag_candidate
+				|| !(me_->buttons() & Qt::LeftButton)
+				|| (me_->pos() - m_drag_start_pos).manhattanLength()
+						< QApplication::startDragDistance()) {
+				break;
 			}
-			break;
+			const QVector<QUuid> drag_uuids_ = m_drag_uuids;
+			m_drag_candidate = false;
+			m_drag_uuids.clear();
+			if (drag_uuids_.isEmpty()) {
+				break;
+			}
+			auto *drag_ = new QDrag(ui->m_tree_view);
+			drag_->setMimeData(TerminalNavigator::mimeDataForUuids(drag_uuids_));
+			const auto drag_real_ = TerminalNavigator::realTerminalForUuid(
+				m_project, drag_uuids_.first());
+			drag_->setPixmap(drag_real_
+							 ? TerminalIcons::terminal(drag_real_).pixmap(16, 16)
+							 : QET::Icons::ElementTerminal.pixmap(16, 16));
+			drag_->exec(Qt::CopyAction);
+			return true;
 		}
 		default:
 			break;
@@ -1236,94 +1394,6 @@ void TerminalNavigatorDockWidget::actionEditStrip(QTreeWidgetItem *item_)
 	m_project->undoStack()->push(new ChangeTerminalStripData(strip_, new_data_));
 }
 
-void TerminalNavigatorDockWidget::actionChooseTerminalElement()
-{
-	if (!m_project || m_project->isReadOnly()) {
-		return;
-	}
-	ElementDialog::Fit fit_;
-	fit_.link_type = QStringLiteral("terminal");
-	const ElementsLocation chosen_ = ElementDialog::getReplacementLocation(fit_, this);
-	if (chosen_.isNull()) {
-		return;
-	}
-	if (!TerminalNavigator::isTerminalElementLocation(chosen_)) {
-		QMessageBox::warning(
-			this, tr("Terminal element"),
-			tr("\"%1\" is not a terminal element. Please choose a symbol whose "
-			   "link type is terminal.").arg(chosen_.name()));
-		return;
-	}
-
-	QMessageBox box_(QMessageBox::Question, tr("Terminal element"),
-					 tr("Use \"%1\" when placing terminals?").arg(chosen_.name()),
-					 QMessageBox::NoButton, this);
-	auto *project_button_ = box_.addButton(
-		tr("This project"), QMessageBox::AcceptRole);
-	auto *global_button_ = box_.addButton(
-		tr("This project and as global default"), QMessageBox::AcceptRole);
-	auto *cancel_button_ = box_.addButton(QMessageBox::Cancel);
-	box_.setDefaultButton(project_button_);
-	box_.setEscapeButton(cancel_button_);
-	box_.exec();
-
-	const QString path_ = chosen_.collectionPath();
-	if (box_.clickedButton() == project_button_) {
-		m_project->setTerminalNavigatorElement(path_);
-	} else if (box_.clickedButton() == global_button_) {
-		m_project->setTerminalNavigatorElement(path_);
-		TerminalNavigator::setGlobalTerminalElementPath(path_);
-	}
-}
-
-void TerminalNavigatorDockWidget::connectElementEditor(QETElementEditor *editor_)
-{
-	if (!editor_) {
-		return;
-	}
-	connect(editor_, &QETElementEditor::saveToLocation, this,
-			[this](const ElementsLocation &location_) {
-		if (!m_project || location_.isNull()) {
-			return;
-		}
-		if (!TerminalNavigator::isTerminalElementLocation(location_)) {
-			QMessageBox::warning(
-				this, tr("Terminal element"),
-				tr("\"%1\" is not a terminal element (link type terminal) and "
-				   "cannot be used to place terminals.").arg(location_.name()));
-			return;
-		}
-		m_project->setTerminalNavigatorElement(location_.collectionPath());
-		QMessageBox::information(
-			this, tr("Terminal element"),
-			tr("\"%1\" is now used when placing terminals in this project.")
-				.arg(location_.name()));
-	});
-}
-
-void TerminalNavigatorDockWidget::actionNewTerminalElement()
-{
-	if (!m_project || m_project->isReadOnly()) {
-		return;
-	}
-	for (QETElementEditor *editor_ : QETApp::instance()->elementEditors()) {
-		connectElementEditor(editor_);
-	}
-
-	NewElementWizard wizard_(this);
-	const ElementsLocation custom_dir_(
-		QStringLiteral("custom://10_electric/10_allpole/130_terminals_terminal_strips"));
-	if (custom_dir_.isDirectory() && custom_dir_.exist()) {
-		wizard_.preselectedLocation(custom_dir_);
-	}
-	wizard_.exec();
-
-		//The wizard opened a new element editor: catch its first save
-	for (QETElementEditor *editor_ : QETApp::instance()->elementEditors()) {
-		connectElementEditor(editor_);
-	}
-}
-
 void TerminalNavigatorDockWidget::actionResetTerminalElement()
 {
 	if (!m_project || m_project->isReadOnly()) {
@@ -1399,6 +1469,10 @@ void TerminalNavigatorDockWidget::showContextMenu(const QPoint &pos)
 	}
 	const bool editable_ = !m_project->isReadOnly();
 	const int clicked_type_ = clicked_ ? clicked_->data(0, TypeRole).toInt() : 0;
+		//A reload can replace the items while the context menu's event loop is
+		//running, so keep a stable key instead of a raw QTreeWidgetItem pointer.
+	const QString clicked_key_ = clicked_ ? itemKey(clicked_) : QString();
+	const bool had_clicked_ = clicked_ != nullptr;
 
 	QMenu menu_(this);
 	if (editable_
@@ -1407,8 +1481,14 @@ void TerminalNavigatorDockWidget::showContextMenu(const QPoint &pos)
 			|| clicked_type_ == FreeGroupItem || clicked_type_ == 0)) {
 		auto *new_action_ = menu_.addAction(TerminalIcons::newTerminal(),
 											tr("New terminal..."));
-		connect(new_action_, &QAction::triggered, this, [this, clicked_] {
-			actionNewTerminal(clicked_);
+		connect(new_action_, &QAction::triggered, this,
+				[this, clicked_key_, had_clicked_] {
+			QTreeWidgetItem *item_ = clicked_key_.isEmpty()
+					? nullptr : itemForKey(clicked_key_);
+			if (had_clicked_ && !item_) {
+				return;
+			}
+			actionNewTerminal(item_);
 		});
 	}
 
@@ -1416,18 +1496,24 @@ void TerminalNavigatorDockWidget::showContextMenu(const QPoint &pos)
 	{
 		if (clicked_type_ == InstallationItem) {
 			auto *edit_action_ = menu_.addAction(tr("Edit installation..."));
-			connect(edit_action_, &QAction::triggered, this, [this, clicked_] {
-				actionEditInstallation(clicked_);
+			connect(edit_action_, &QAction::triggered, this, [this, clicked_key_] {
+				if (QTreeWidgetItem *item_ = itemForKey(clicked_key_)) {
+					actionEditInstallation(item_);
+				}
 			});
 		} else if (clicked_type_ == LocationItem) {
 			auto *edit_action_ = menu_.addAction(tr("Edit location..."));
-			connect(edit_action_, &QAction::triggered, this, [this, clicked_] {
-				actionEditLocation(clicked_);
+			connect(edit_action_, &QAction::triggered, this, [this, clicked_key_] {
+				if (QTreeWidgetItem *item_ = itemForKey(clicked_key_)) {
+					actionEditLocation(item_);
+				}
 			});
 		} else if (clicked_type_ == StripItem) {
 			auto *edit_action_ = menu_.addAction(tr("Edit terminal group..."));
-			connect(edit_action_, &QAction::triggered, this, [this, clicked_] {
-				actionEditStrip(clicked_);
+			connect(edit_action_, &QAction::triggered, this, [this, clicked_key_] {
+				if (QTreeWidgetItem *item_ = itemForKey(clicked_key_)) {
+					actionEditStrip(item_);
+				}
 			});
 		}
 	}
@@ -1440,16 +1526,20 @@ void TerminalNavigatorDockWidget::showContextMenu(const QPoint &pos)
 		unfold_action_->setEnabled(has_children_ && !expanded_);
 		unfold_action_->setToolTip(
 			tr("Unfold this item and everything below it"));
-		connect(unfold_action_, &QAction::triggered, this, [this, clicked_] {
-			setSubtreeExpanded(clicked_, true);
+		connect(unfold_action_, &QAction::triggered, this, [this, clicked_key_] {
+			if (QTreeWidgetItem *item_ = itemForKey(clicked_key_)) {
+				setSubtreeExpanded(item_, true);
+			}
 		});
 		auto *fold_action_ = menu_.addAction(TerminalIcons::collapse(),
 											 tr("Fold below"));
 		fold_action_->setEnabled(has_children_ && expanded_);
 		fold_action_->setToolTip(
 			tr("Fold this item and everything below it"));
-		connect(fold_action_, &QAction::triggered, this, [this, clicked_] {
-			setSubtreeExpanded(clicked_, false);
+		connect(fold_action_, &QAction::triggered, this, [this, clicked_key_] {
+			if (QTreeWidgetItem *item_ = itemForKey(clicked_key_)) {
+				setSubtreeExpanded(item_, false);
+			}
 		});
 		menu_.addSeparator();
 	}
@@ -1460,26 +1550,18 @@ void TerminalNavigatorDockWidget::showContextMenu(const QPoint &pos)
 			|| clicked_type_ == FreeGroupItem || clicked_type_ == 0
 			|| !selectedTerminals().isEmpty())) {
 		auto *number_action_ = menu_.addAction(tr("Numbering..."));
-		connect(number_action_, &QAction::triggered, this, [this, clicked_] {
-			actionNumbering(clicked_);
+		connect(number_action_, &QAction::triggered, this,
+				[this, clicked_key_, had_clicked_] {
+			QTreeWidgetItem *item_ = clicked_key_.isEmpty()
+					? nullptr : itemForKey(clicked_key_);
+			if (had_clicked_ && !item_) {
+				return;
+			}
+			actionNumbering(item_);
 		});
 	}
 	if (editable_) {
 		menu_.addSeparator();
-		const QString current_element_ = m_project->terminalNavigatorElement();
-		auto *choose_action_ = menu_.addAction(tr("Terminal element..."));
-		choose_action_->setToolTip(
-			tr("Choose the terminal element used when placing terminals"));
-		if (!current_element_.isEmpty()) {
-			choose_action_->setStatusTip(tr("Current: %1").arg(current_element_));
-		}
-		connect(choose_action_, &QAction::triggered, this,
-				&TerminalNavigatorDockWidget::actionChooseTerminalElement);
-		auto *new_action_ = menu_.addAction(tr("New terminal element..."));
-		new_action_->setToolTip(
-			tr("Open the element assistant to define a new terminal element"));
-		connect(new_action_, &QAction::triggered, this,
-				&TerminalNavigatorDockWidget::actionNewTerminalElement);
 		auto *reset_action_ = menu_.addAction(tr("Reset terminal element"));
 		reset_action_->setToolTip(
 			tr("Forget the chosen terminal element and use the built-in terminal symbol"));
@@ -1510,8 +1592,10 @@ void TerminalNavigatorDockWidget::showContextMenu(const QPoint &pos)
 		|| clicked_type_ == TerminalLevelItem) {
 		auto *manager_action_ = menu_.addAction(QET::Icons::TerminalStrip,
 												tr("Open in terminal block manager"));
-		connect(manager_action_, &QAction::triggered, this, [this, clicked_] {
-			actionOpenManager(clicked_);
+		connect(manager_action_, &QAction::triggered, this, [this, clicked_key_] {
+			if (QTreeWidgetItem *item_ = itemForKey(clicked_key_)) {
+				actionOpenManager(item_);
+			}
 		});
 	}
 
