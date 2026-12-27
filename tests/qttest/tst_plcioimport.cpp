@@ -1,0 +1,373 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/*
+	Copyright 2006-2026 The QElectroTech Team
+	This file is part of QElectroTech.
+
+	QElectroTech is free software: you can redistribute it and/or modify
+	it under the terms of the GNU General Public License as published by
+	the Free Software Foundation, either version 2 of the License, or
+	(at your option) any later version.
+
+	QElectroTech is distributed in the hope that it will be useful,
+	but WITHOUT ANY WARRANTY; without even the implied warranty of
+	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+	GNU General Public License for more details.
+
+	You should have received a copy of the GNU General Public License
+	along with QElectroTech.  If not, see <http://www.gnu.org/licenses/>.
+*/
+#include "qetapptest.h"
+#include "container/qetzip.h"
+#include "plcmanager/PlcIoImport.h"
+#include "qetproject.h"
+
+#include <QFile>
+#include <QTemporaryDir>
+#include <QtTest>
+
+namespace {
+
+QByteArray utf16le(const QString &text)
+{
+	QByteArray bytes;
+	bytes.append('\xFF');
+	bytes.append('\xFE');
+	for (const QChar c : text) {
+		bytes.append(static_cast<char>(c.unicode() & 0xFF));
+		bytes.append(static_cast<char>((c.unicode() >> 8) & 0xFF));
+	}
+	return bytes;
+}
+
+const char *const CsvHeaders =
+		"Station;Device;Slot;Channel;IO;Signal;DataType;Address;Tag;Function;Comment;Terminal\n";
+
+} // namespace
+
+class tst_plcioimport : public QObject
+{
+	Q_OBJECT
+
+private slots:
+	void csvReadsEncodingsQuotesDelimiterAndText()
+	{
+		QByteArray csv("\xEF\xBB\xBF");
+		csv += CsvHeaders;
+		csv += "Station_1;-K1;1;0;DI;digital;bool;%I0.0;\"Start \"\"PB\"\"\";"
+			   "\"Start; press\";\"Line1\nLine2\";1\n";
+		csv += "Station_1;-K1;1;1;DO;digital;bool;%Q0.0;01;Stop;Comment;2\n";
+		PlcTableData data;
+		QString error;
+		QVERIFY2(PlcIoImport::readCsvBytes(csv, QString(), &data, &error),
+				 qPrintable(error));
+		QCOMPARE(data.delimiter, QStringLiteral(";"));
+		QCOMPARE(data.headers.size(), 12);
+		QCOMPARE(data.headers.at(0), QStringLiteral("Station"));
+		QCOMPARE(data.rows.size(), 2);
+		QCOMPARE(data.row_numbers.at(0), 2);
+		QCOMPARE(data.rows.at(0).at(8), QStringLiteral("Start \"PB\""));
+		QCOMPARE(data.rows.at(0).at(9), QStringLiteral("Start; press"));
+		QCOMPARE(data.rows.at(0).at(10), QStringLiteral("Line1\nLine2"));
+		QCOMPARE(data.rows.at(1).at(8), QStringLiteral("01"));
+		QVERIFY(data.row_numbers.at(1) >= 4);
+
+		PlcTableData utf16;
+		const QByteArray bytes = utf16le(QStringLiteral(
+				"Station\tDevice\tChannel\tTag\nS1\tCPU1\t01\t1E3\n"));
+		QVERIFY2(PlcIoImport::readCsvBytes(bytes, QString(), &utf16, &error),
+				 qPrintable(error));
+		QCOMPARE(utf16.delimiter, QStringLiteral("\t"));
+		QCOMPARE(utf16.headers, QStringList(
+					 {QStringLiteral("Station"), QStringLiteral("Device"),
+					  QStringLiteral("Channel"), QStringLiteral("Tag")}));
+		QCOMPARE(utf16.rows.size(), 1);
+		QCOMPARE(utf16.rows.first().at(2), QStringLiteral("01"));
+		QCOMPARE(utf16.rows.first().at(3), QStringLiteral("1E3"));
+
+		PlcTableData comma;
+		QVERIFY(PlcIoImport::readCsvBytes(
+					QByteArray("A,B,C\n-K1,1.50,1-2\n"), QString(),
+					&comma, &error));
+		QCOMPARE(comma.delimiter, QStringLiteral(","));
+		QCOMPARE(comma.rows.first().at(0), QStringLiteral("-K1"));
+		QCOMPARE(comma.rows.first().at(1), QStringLiteral("1.50"));
+		QCOMPARE(comma.rows.first().at(2), QStringLiteral("1-2"));
+
+		QVERIFY(!PlcIoImport::readCsvBytes(QByteArray(), QString(), &data, &error));
+		QVERIFY(!error.isEmpty());
+	}
+
+	void xlsxReadsSharedInlineNumericFormulaAndBoolean()
+	{
+		QTemporaryDir dir;
+		QVERIFY(dir.isValid());
+		const QString path = dir.filePath(QStringLiteral("io.xlsx"));
+		QList<QetZip::Entry> entries;
+		entries << QetZip::Entry{QStringLiteral("xl/workbook.xml"),
+			QByteArrayLiteral(
+				"<?xml version=\"1.0\"?>"
+				"<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" "
+				"xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">"
+				"<sheets><sheet name=\"IO\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>"), true};
+		entries << QetZip::Entry{QStringLiteral("xl/_rels/workbook.xml.rels"),
+			QByteArrayLiteral(
+				"<?xml version=\"1.0\"?>"
+				"<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+				"<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" "
+				"Target=\"worksheets/sheet1.xml\"/></Relationships>"), true};
+		entries << QetZip::Entry{QStringLiteral("xl/sharedStrings.xml"),
+			QByteArrayLiteral(
+				"<?xml version=\"1.0\"?>"
+				"<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"10\" uniqueCount=\"10\">"
+				"<si><t>Station</t></si><si><t>Device</t></si><si><t>Slot</t></si>"
+				"<si><t>Channel</t></si><si><t>Address</t></si><si><t>Tag</t></si>"
+				"<si><t>Station_1</t></si><si><t>-K1</t></si><si><t>01</t></si>"
+				"</sst>"), true};
+		entries << QetZip::Entry{QStringLiteral("xl/worksheets/sheet1.xml"),
+			QByteArrayLiteral(
+				"<?xml version=\"1.0\"?>"
+				"<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
+				"<sheetData>"
+				"<row r=\"1\">"
+				"<c r=\"A1\" t=\"s\"><v>0</v></c><c r=\"B1\" t=\"s\"><v>1</v></c>"
+				"<c r=\"C1\" t=\"s\"><v>2</v></c><c r=\"D1\" t=\"s\"><v>3</v></c>"
+				"<c r=\"E1\" t=\"s\"><v>4</v></c><c r=\"F1\" t=\"s\"><v>5</v></c>"
+				"<c r=\"G1\" t=\"inlineStr\"><is><t>Comment</t></is></c>"
+				"</row>"
+				"<row r=\"2\">"
+				"<c r=\"A2\" t=\"s\"><v>6</v></c><c r=\"B2\" t=\"s\"><v>7</v></c>"
+				"<c r=\"C2\"><v>1</v></c><c r=\"D2\"><v>0</v></c>"
+				"<c r=\"E2\" t=\"inlineStr\"><is><t>%I0.0</t></is></c>"
+				"<c r=\"F2\" t=\"s\"><v>8</v></c>"
+				"<c r=\"G2\"><f>1+1</f><v>2</v></c>"
+				"</row>"
+				"<row r=\"3\">"
+				"<c r=\"A3\" t=\"s\"><v>6</v></c><c r=\"B3\" t=\"s\"><v>7</v></c>"
+				"<c r=\"C3\"><v>1</v></c><c r=\"D3\"><v>1</v></c>"
+				"<c r=\"E3\" t=\"inlineStr\"><is><t>%Q0.0</t></is></c>"
+				"<c r=\"F3\" t=\"inlineStr\"><is><t>1E3</t></is></c>"
+				"<c r=\"G3\" t=\"b\"><v>1</v></c>"
+				"</row>"
+				"</sheetData></worksheet>"), true};
+		QString error;
+		QVERIFY2(QetZip::write(path, entries, &error), qPrintable(error));
+		PlcTableData data;
+		QVERIFY2(PlcIoImport::readFile(path, QStringLiteral("IO"), QString(),
+									   &data, &error), qPrintable(error));
+		QCOMPARE(data.sheet_name, QStringLiteral("IO"));
+		QCOMPARE(data.headers.size(), 7);
+		QCOMPARE(data.headers.at(6), QStringLiteral("Comment"));
+		QCOMPARE(data.rows.size(), 2);
+		QCOMPARE(data.row_numbers, QList<int>({2, 3}));
+		QCOMPARE(data.rows.at(0).at(2), QStringLiteral("1"));
+		QCOMPARE(data.rows.at(0).at(3), QStringLiteral("0"));
+		QCOMPARE(data.rows.at(0).at(5), QStringLiteral("01"));
+		QCOMPARE(data.rows.at(0).at(6), QStringLiteral("2"));
+		QCOMPARE(data.rows.at(1).at(5), QStringLiteral("1E3"));
+		QCOMPARE(data.rows.at(1).at(6), QStringLiteral("TRUE"));
+		QVERIFY(!PlcIoImport::readFile(path, QStringLiteral("Missing"),
+									   QString(), &data, &error));
+		QVERIFY(!error.isEmpty());
+	}
+
+	void mappingDetectsCommonHeaders()
+	{
+		const QHash<QString, int> map = PlcIoImport::detectColumnMapping({
+			QStringLiteral("Station"), QStringLiteral("Gerät"),
+			QStringLiteral("Steckplatz"), QStringLiteral("Modul"),
+			QStringLiteral("Bestellnummer"), QStringLiteral("Kanal"),
+			QStringLiteral("IO"), QStringLiteral("Signalart"),
+			QStringLiteral("Datentyp"), QStringLiteral("Adresse"),
+			QStringLiteral("Tag"), QStringLiteral("Funktion"),
+			QStringLiteral("Kommentar"), QStringLiteral("Klemme")});
+		QCOMPARE(map.value(QStringLiteral("station")), 0);
+		QCOMPARE(map.value(QStringLiteral("device")), 1);
+		QCOMPARE(map.value(QStringLiteral("slot")), 2);
+		QCOMPARE(map.value(QStringLiteral("module")), 3);
+		QCOMPARE(map.value(QStringLiteral("order_number")), 4);
+		QCOMPARE(map.value(QStringLiteral("channel")), 5);
+		QCOMPARE(map.value(QStringLiteral("io_type")), 6);
+		QCOMPARE(map.value(QStringLiteral("signal_kind")), 7);
+		QCOMPARE(map.value(QStringLiteral("data_type")), 8);
+		QCOMPARE(map.value(QStringLiteral("address")), 9);
+		QCOMPARE(map.value(QStringLiteral("tag")), 10);
+		QCOMPARE(map.value(QStringLiteral("function_text")), 11);
+		QCOMPARE(map.value(QStringLiteral("comment")), 12);
+		QCOMPARE(map.value(QStringLiteral("terminal")), 13);
+	}
+
+	void previewAndApplyUpdatesAndCreatesWithOneUndoStep()
+	{
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		QByteArray csv(CsvHeaders);
+		csv += "Station_1;-K1;1;0;DI;digital;bool;%I0.0;Start_PB;Start pressed;Updated comment;\n";
+		csv += "Station_1;-K1;1;6;DI;digital;bool;%I0.6;New_Input;New function;New comment;\n";
+		csv += "Station_1;-K1;1;7;DI;digital;bool;%I0.7;Start_PB;Duplicate;Conflict;\n";
+		csv += "Station_1;-K1;1;abc;DI;digital;bool;%I0.8;Bad_Input;Bad;;\n";
+		PlcTableData data;
+		QString error;
+		QVERIFY2(PlcIoImport::readCsvBytes(csv, QString(), &data, &error),
+				 qPrintable(error));
+		PlcIoImportOptions options;
+		options.column_map = PlcIoImport::detectColumnMapping(data.headers);
+		QCOMPARE(options.column_map.size(), 12);
+		const PlcIoImportPreview preview =
+				PlcIoImport::preview(project.plcManager(), data, options);
+		QCOMPARE(preview.rows.size(), 4);
+		QCOMPARE(preview.create_count, 1);
+		QCOMPARE(preview.update_count, 1);
+		QCOMPARE(preview.conflict_count, 1);
+		QCOMPARE(preview.error_count, 1);
+		QCOMPARE(preview.rows.at(0).state, PlcIoImportState::Update);
+		QCOMPARE(preview.rows.at(1).state, PlcIoImportState::Create);
+		QCOMPARE(preview.rows.at(2).state, PlcIoImportState::Conflict);
+		QCOMPARE(preview.rows.at(3).state, PlcIoImportState::Error);
+		QCOMPARE(preview.rows.at(1).channel.address, QStringLiteral("%I0.6"));
+		QVERIFY(preview.rows.at(2).messages.join(QLatin1Char(' '))
+				.contains(QStringLiteral("Start_PB")));
+
+		const PlcModule &module = project.plcManager().stations.first()
+				.devices.first().modules.first();
+		const QUuid module_uuid = module.uuid;
+		const QUuid channel_uuid = module.channels.first().uuid;
+		const int undo_index = project.undoStack()->index();
+		QVERIFY2(PlcIoImport::apply(&project, preview, &error),
+				 qPrintable(error));
+		QCOMPARE(project.undoStack()->index(), undo_index + 1);
+		QCOMPARE(project.undoStack()->undoText(), QStringLiteral("Import I/O list"));
+		const PlcModule *updated_module =
+				project.plcManager().module(module_uuid);
+		QVERIFY(updated_module);
+		QCOMPARE(updated_module->channels.size(), 7);
+		const PlcChannel *updated_channel =
+				project.plcManager().channel(channel_uuid);
+		QVERIFY(updated_channel);
+		QCOMPARE(updated_channel->function_text, QStringLiteral("Start pressed"));
+		QCOMPARE(updated_channel->comment, QStringLiteral("Updated comment"));
+		const PlcChannel *created = &updated_module->channels.last();
+		QCOMPARE(created->number, 6);
+		QCOMPARE(created->tag, QStringLiteral("New_Input"));
+		QCOMPARE(created->address, QStringLiteral("%I0.6"));
+		QVERIFY(created->address_offset.has_value());
+		QCOMPARE(*created->address_offset, 6);
+		QVERIFY(created->address_length.has_value());
+		QCOMPARE(*created->address_length, 1);
+		QVERIFY(!created->uuid.isNull());
+
+		project.undoStack()->undo();
+		updated_module = project.plcManager().module(module_uuid);
+		QCOMPARE(updated_module->channels.size(), 6);
+		updated_channel = project.plcManager().channel(channel_uuid);
+		QCOMPARE(updated_channel->function_text, QStringLiteral("Start-Taster"));
+		QCOMPARE(updated_channel->comment, QStringLiteral("NO"));
+		project.undoStack()->redo();
+		QCOMPARE(project.plcManager().module(module_uuid)->channels.size(), 7);
+		QCOMPARE(project.plcManager().channel(channel_uuid)->comment,
+				 QStringLiteral("Updated comment"));
+	}
+
+	void importCreatesMissingStationDeviceAndModule()
+	{
+		QETProject project;
+		project.undoStack()->clear();
+		QByteArray csv(CsvHeaders);
+		csv += "NewStation;NewCPU;2;0;DO;digital;bool;%Q0.0;Out_1;Func;Comment;X1.1\n";
+		PlcTableData data;
+		QString error;
+		QVERIFY2(PlcIoImport::readCsvBytes(csv, QString(), &data, &error),
+				 qPrintable(error));
+		PlcIoImportOptions options;
+		options.column_map = PlcIoImport::detectColumnMapping(data.headers);
+		const PlcIoImportPreview preview =
+				PlcIoImport::preview(project.plcManager(), data, options);
+		QCOMPARE(preview.create_count, 1);
+		QCOMPARE(preview.rows.first().state, PlcIoImportState::Create);
+		QVERIFY2(PlcIoImport::apply(&project, preview, &error),
+				 qPrintable(error));
+		const PlcManager &manager = project.plcManager();
+		QCOMPARE(manager.stations.size(), 1);
+		const PlcStation &station = manager.stations.first();
+		QCOMPARE(station.name, QStringLiteral("NewStation"));
+		QCOMPARE(station.devices.size(), 1);
+		const PlcDevice &device = station.devices.first();
+		QCOMPARE(device.name, QStringLiteral("NewCPU"));
+		QCOMPARE(device.modules.size(), 1);
+		const PlcModule &module = device.modules.first();
+		QCOMPARE(module.position, QStringLiteral("2"));
+		QCOMPARE(module.channels.size(), 1);
+		const PlcChannel &channel = module.channels.first();
+		QCOMPARE(channel.tag, QStringLiteral("Out_1"));
+		QCOMPARE(channel.address, QStringLiteral("%Q0.0"));
+		QCOMPARE(channel.io_type, QStringLiteral("output"));
+		QCOMPARE(module.terminals.size(), 1);
+		QCOMPARE(module.terminals.first().name, QStringLiteral("X1.1"));
+		QCOMPARE(channel.terminal_uuid, module.terminals.first().uuid);
+		project.undoStack()->undo();
+		QVERIFY(project.plcManager().stations.isEmpty());
+	}
+
+	void fillOnlyAndSkipExistingProtectValues()
+	{
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		QByteArray csv(CsvHeaders);
+		csv += "Station_1;-K1;1;0;DO;analog;int;%Q0.0;Other_Tag;Other;Other;\n";
+		PlcTableData data;
+		QString error;
+		QVERIFY2(PlcIoImport::readCsvBytes(csv, QString(), &data, &error),
+				 qPrintable(error));
+		PlcIoImportOptions options;
+		options.column_map = PlcIoImport::detectColumnMapping(data.headers);
+		options.conflict_policy = PlcIoConflictPolicy::SkipExisting;
+		PlcIoImportPreview preview =
+				PlcIoImport::preview(project.plcManager(), data, options);
+		QCOMPARE(preview.rows.first().state, PlcIoImportState::Unchanged);
+		QCOMPARE(preview.unchanged_count, 1);
+
+		options.match_key = PlcIoMatchKey::SlotChannel;
+		options.conflict_policy = PlcIoConflictPolicy::FillEmptyOnly;
+		preview = PlcIoImport::preview(project.plcManager(), data, options);
+		QCOMPARE(preview.rows.first().state, PlcIoImportState::Unchanged);
+		QCOMPARE(preview.rows.first().channel.tag, QStringLiteral("Start_PB"));
+		QCOMPARE(preview.rows.first().channel.io_type, QStringLiteral("input"));
+	}
+
+	void matchByTagAndAddress()
+	{
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		QByteArray csv(CsvHeaders);
+		csv += "Other;Other;9;5;DI;digital;bool;;Start_PB;By tag;;\n";
+		PlcTableData data;
+		QString error;
+		QVERIFY2(PlcIoImport::readCsvBytes(csv, QString(), &data, &error),
+				 qPrintable(error));
+		PlcIoImportOptions options;
+		options.column_map = PlcIoImport::detectColumnMapping(data.headers);
+		options.match_key = PlcIoMatchKey::Tag;
+		PlcIoImportPreview preview =
+				PlcIoImport::preview(project.plcManager(), data, options);
+		QCOMPARE(preview.rows.first().state, PlcIoImportState::Update);
+		QCOMPARE(preview.rows.first().channel.function_text,
+				 QStringLiteral("By tag"));
+		QCOMPARE(preview.rows.first().existing_channel_uuid,
+				 project.plcManager().stations.first().devices.first()
+				 .modules.first().channels.first().uuid);
+
+		csv = CsvHeaders;
+		csv += "Other;Other;9;5;DI;digital;bool;%Q0.0;By_Address;By address;;\n";
+		QVERIFY2(PlcIoImport::readCsvBytes(csv, QString(), &data, &error),
+				 qPrintable(error));
+		options.column_map = PlcIoImport::detectColumnMapping(data.headers);
+		options.match_key = PlcIoMatchKey::Address;
+		preview = PlcIoImport::preview(project.plcManager(), data, options);
+		QCOMPARE(preview.rows.first().state, PlcIoImportState::Update);
+		QCOMPARE(preview.rows.first().channel.function_text,
+				 QStringLiteral("By address"));
+		QVERIFY(!preview.rows.first().existing_channel_uuid.isNull());
+	}
+};
+
+QET_APP_TEST_MAIN(tst_plcioimport)
+#include "tst_plcioimport.moc"

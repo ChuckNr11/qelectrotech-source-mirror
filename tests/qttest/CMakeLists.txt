@@ -3452,3 +3452,8 @@ target_compile_definitions(tst_plcediting PRIVATE
 qet_add_app_test(tst_plcaddressing tst_plcaddressing.cpp)
 target_compile_definitions(tst_plcaddressing PRIVATE
   QET_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+# PLC Navigator P8: CSV/XLSX readers, column mapping, preview and one-step
+# import into the PLC model.
+qet_add_app_test(tst_plcioimport tst_plcioimport.cpp)
+target_compile_definitions(tst_plcioimport PRIVATE
+  QET_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
