@@ -1514,6 +1514,8 @@ set(QET_SRC_FILES
   ${QET_DIR}/sources/plcmanager/ui/PlcDisplayTemplateDialog.h
   ${QET_DIR}/sources/plcmanager/ui/PlcDisplayTemplateLibraryDialog.cpp
   ${QET_DIR}/sources/plcmanager/ui/PlcDisplayTemplateLibraryDialog.h
+  ${QET_DIR}/sources/plcmanager/ui/PlcDistributeDialog.cpp
+  ${QET_DIR}/sources/plcmanager/ui/PlcDistributeDialog.h
   ${QET_DIR}/sources/plcmanager/ui/PlcEditorDialog.cpp
   ${QET_DIR}/sources/plcmanager/ui/PlcEditorDialog.h
   ${QET_DIR}/sources/plcmanager/ui/PlcNavigatorDockWidget.cpp

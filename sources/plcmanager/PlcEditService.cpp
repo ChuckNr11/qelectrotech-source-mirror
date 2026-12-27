@@ -977,3 +977,76 @@ bool PlcEditService::movePlacement(QETProject *project, const QUuid &placement_u
 			tr("Move PLC display"), true, true));
 	return true;
 }
+
+QList<QUuid> PlcEditService::placeChannelSequence(
+		QETProject *project, const QUuid &module_uuid,
+		const QList<QUuid> &channel_uuids,
+		const PlcDisplayTemplate &display_template,
+		Diagram *folio, const QPointF &start,
+		int columns, const QPointF &spacing,
+		QString *error)
+{
+	setError(error, QString());
+	if (!project || !folio || folio->project() != project) {
+		setError(error, tr("No target folio."));
+		return {};
+	}
+	if (display_template.isNull()
+			|| display_template.kind != QLatin1String("channel_exploded")) {
+		setError(error, tr("Select a channel display template."));
+		return {};
+	}
+	const PlcModule *module = project->plcManager().module(module_uuid);
+	if (!module) {
+		setError(error, tr("Select a module first."));
+		return {};
+	}
+	QSet<QUuid> module_channels;
+	for (const PlcChannel &channel : module->channels)
+		module_channels.insert(channel.uuid);
+	QList<QUuid> unique_channels;
+	for (const QUuid &channel_uuid : channel_uuids) {
+		if (!module_channels.contains(channel_uuid)) {
+			setError(error, tr("The selected channel does not belong to the module."));
+			return {};
+		}
+		if (!unique_channels.contains(channel_uuid))
+			unique_channels << channel_uuid;
+	}
+	if (unique_channels.isEmpty()) {
+		setError(error, tr("Select at least one channel."));
+		return {};
+	}
+	columns = qMax(1, columns);
+	if (spacing.x() <= 0.0 || spacing.y() <= 0.0) {
+		setError(error, tr("The spacing must be greater than zero."));
+		return {};
+	}
+
+	const int undo_index = project->undoStack()->index();
+	project->undoStack()->beginMacro(tr("Distribute PLC displays"));
+	QList<QUuid> placement_uuids;
+	for (int i = 0 ; i < unique_channels.size() ; ++i) {
+		const QPointF position(
+					start.x() + (i % columns) * spacing.x(),
+					start.y() + (i / columns) * spacing.y());
+		QString place_error;
+		const QUuid placement_uuid = placeDisplay(
+					project, unique_channels.at(i), display_template,
+					folio, position, &place_error);
+		if (placement_uuid.isNull()) {
+			setError(error, place_error);
+			break;
+		}
+		placement_uuids << placement_uuid;
+	}
+	project->undoStack()->endMacro();
+	if (placement_uuids.size() != unique_channels.size()) {
+		if (!error || error->isEmpty())
+			setError(error, tr("Could not place all channels."));
+		if (project->undoStack()->index() > undo_index)
+			project->undoStack()->undo();
+		return {};
+	}
+	return placement_uuids;
+}

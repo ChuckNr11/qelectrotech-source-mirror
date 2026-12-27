@@ -18,6 +18,7 @@
 */
 #include "PlcNavigatorDockWidget.h"
 #include "PlcDisplayTemplateLibraryDialog.h"
+#include "PlcDistributeDialog.h"
 #include "PlcPlacementDialog.h"
 #include "PlcEditorDialog.h"
 #include "PlcTreeColumnsDialog.h"
@@ -386,6 +387,45 @@ void PlcNavigatorDockWidget::placeSelected()
 	}
 	afterChange(uuid);
 	jumpToModelObject(uuid);
+}
+
+void PlcNavigatorDockWidget::distributeChannels()
+{
+	if (!m_project)
+		return;
+	const QUuid module_uuid = contextModuleUuid();
+	if (module_uuid.isNull()) {
+		QMessageBox::information(this, tr("Distribute channels"),
+								 tr("Select a module or channel first."));
+		return;
+	}
+	QList<QUuid> preselected;
+	if (selectedKind() == SelectedKind::Channel) {
+		preselected = selectedChannelUuids();
+		const QUuid selected = selectedModelUuid();
+		if (!selected.isNull() && !preselected.contains(selected))
+			preselected << selected;
+	}
+	PlcDistributeDialog dialog(m_project, module_uuid, preselected, this);
+	if (dialog.exec() != QDialog::Accepted)
+		return;
+	Diagram *target = dialog.folio();
+	if (!target)
+		return;
+	if (!target->isLoaded())
+		m_project->buildFolioToShow(target);
+	const QList<QUuid> channels = dialog.selectedChannelUuids();
+	QString error;
+	const QList<QUuid> placements = PlcEditService::placeChannelSequence(
+				m_project, module_uuid, channels, dialog.displayTemplate(),
+				target, dialog.startPosition(), dialog.columns(),
+				dialog.spacing(), &error);
+	if (placements.isEmpty()) {
+		QMessageBox::warning(this, tr("Distribute channels"), error);
+		return;
+	}
+	afterChange(channels.first());
+	jumpToModelObject(channels.first());
 }
 
 void PlcNavigatorDockWidget::restoreTreeColumnWidths()
@@ -2035,6 +2075,10 @@ void PlcNavigatorDockWidget::onTreeContextMenu(const QPoint &pos)
 	menu.addAction(tr("Rename..."), this, &PlcNavigatorDockWidget::renameSelected);
 	menu.addAction(tr("Edit..."), this, &PlcNavigatorDockWidget::editSelected);
 	menu.addAction(tr("Place..."), this, &PlcNavigatorDockWidget::placeSelected);
+	if (selectedKind() == SelectedKind::Module
+			|| selectedKind() == SelectedKind::Channel)
+		menu.addAction(tr("Distribute channels..."), this,
+					   &PlcNavigatorDockWidget::distributeChannels);
 	menu.addAction(tr("Duplicate"), this, &PlcNavigatorDockWidget::duplicateSelected);
 	menu.addAction(tr("Delete"), this, &PlcNavigatorDockWidget::deleteSelected);
 	menu.addSeparator();
@@ -2082,6 +2126,8 @@ void PlcNavigatorDockWidget::onTableContextMenu(const QPoint &pos)
 	QMenu menu(this);
 	menu.addAction(tr("Edit channel..."), this, &PlcNavigatorDockWidget::editSelected);
 	menu.addAction(tr("Place channel..."), this, &PlcNavigatorDockWidget::placeSelected);
+	menu.addAction(tr("Distribute channels..."), this,
+				   &PlcNavigatorDockWidget::distributeChannels);
 	menu.addAction(tr("Rename channel..."), this, &PlcNavigatorDockWidget::renameSelected);
 	menu.addAction(tr("Duplicate channel"), this, &PlcNavigatorDockWidget::duplicateSelected);
 	menu.addAction(selected_count > 1 ? tr("Delete channels") : tr("Delete channel"),

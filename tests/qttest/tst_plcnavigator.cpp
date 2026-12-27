@@ -23,6 +23,7 @@
 #include "plcmanager/PlcDisplayTemplate.h"
 #include "plcmanager/PlcNavigatorModel.h"
 #include "plcmanager/ui/PlcNavigatorDockWidget.h"
+#include "plcmanager/ui/PlcDistributeDialog.h"
 #include "plcmanager/ui/PlcPlacementDialog.h"
 #include "qetapptest.h"
 #include "qetproject.h"
@@ -615,6 +616,55 @@ private slots:
 		QVERIFY(bound);
 		QVERIFY(dynamic_cast<PlcBoundElement *>(bound));
 		QVERIFY(bound->isSelected());
+		project.undoStack()->undo();
+		QVERIFY(project.plcManager().placements.isEmpty());
+	}
+
+	void dockDistributeActionPlacesChannels()
+	{
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		Diagram *folio = project.diagrams().first();
+		QVERIFY(folio);
+		project.buildFolioToShow(folio);
+		const PlcModule &module = project.plcManager().stations.first()
+				.devices.first().modules.first();
+		PlcNavigatorDockWidget dock;
+		dock.show();
+		dock.setProject(&project);
+		dock.reload();
+		QVERIFY(dock.selectModelObject(module.uuid, false));
+		QTimer::singleShot(0, [] {
+			QWidget *widget = QApplication::activeModalWidget();
+			QVERIFY(widget);
+			auto *dialog = qobject_cast<PlcDistributeDialog *>(widget);
+			QVERIFY(dialog);
+			QCOMPARE(dialog->selectedChannelUuids().size(), 6);
+			dialog->accept();
+		});
+		QMetaObject::invokeMethod(&dock, "distributeChannels", Qt::DirectConnection);
+
+		QCOMPARE(project.plcManager().placements.size(), 6);
+		QCOMPARE(project.undoStack()->undoText(),
+				 QStringLiteral("Distribute PLC displays"));
+		const QPointF expected_positions[] = {
+			QPointF(100.0, 100.0), QPointF(320.0, 100.0),
+			QPointF(540.0, 100.0), QPointF(760.0, 100.0),
+			QPointF(100.0, 210.0), QPointF(320.0, 210.0)};
+		for (int i = 0 ; i < project.plcManager().placements.size() ; ++i) {
+			const PlcPlacement &placement = project.plcManager().placements.at(i);
+			QCOMPARE(placement.model_uuid, module.channels.at(i).uuid);
+			QCOMPARE(placement.role, QStringLiteral("channel_exploded"));
+			QCOMPARE(placement.x.value(), expected_positions[i].x());
+			QCOMPARE(placement.y.value(), expected_positions[i].y());
+		}
+		Element *first_bound = nullptr;
+		const PlcPlacement &first = project.plcManager().placements.first();
+		for (Element *element : folio->elements())
+			if (element && element->uuid() == first.element_uuid)
+				first_bound = element;
+		QVERIFY(first_bound);
+		QVERIFY(first_bound->isSelected());
 		project.undoStack()->undo();
 		QVERIFY(project.plcManager().placements.isEmpty());
 	}

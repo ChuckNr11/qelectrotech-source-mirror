@@ -27,6 +27,7 @@
 #include "plcmanager/PlcDisplayTemplate.h"
 #include "plcmanager/ui/PlcDisplayTemplateDialog.h"
 #include "plcmanager/ui/PlcDisplayTemplateLibraryDialog.h"
+#include "plcmanager/ui/PlcDistributeDialog.h"
 #include "plcmanager/ui/PlcPlacementDialog.h"
 #include "qetgraphicsitem/conductor.h"
 #include "qetgraphicsitem/element.h"
@@ -42,6 +43,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
+#include <QListWidget>
 #include <QPainter>
 #include <QPushButton>
 #include <QSpinBox>
@@ -951,6 +953,128 @@ private slots:
 			QVERIFY(!project.plcManager().placement(placement_uuid));
 			QCOMPARE(project.undoStack()->index(), initial_index);
 		}
+	}
+
+	void channelSequenceDistributesOnGridInOneUndoStep()
+	{
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		Diagram *folio = project.diagrams().first();
+		QVERIFY(folio);
+		project.buildFolioToShow(folio);
+		const PlcModule &module = project.plcManager().stations.first()
+				.devices.first().modules.first();
+		const PlcDisplayTemplate display_template =
+				PlcDisplayTemplate::builtInTemplate(
+					QStringLiteral("channel_exploded"));
+		QVERIFY(!display_template.isNull());
+		QList<QUuid> channel_uuids;
+		for (int i = 0 ; i < 3 ; ++i)
+			channel_uuids << module.channels.at(i).uuid;
+		const int undo_before = project.undoStack()->index();
+		QString error;
+		const QList<QUuid> placement_uuids =
+				PlcEditService::placeChannelSequence(
+					&project, module.uuid, channel_uuids, display_template,
+					folio, QPointF(100.0, 100.0), 2, QPointF(220.0, 110.0),
+					&error);
+		QVERIFY2(placement_uuids.size() == 3, qPrintable(error));
+		QCOMPARE(project.undoStack()->index(), undo_before + 1);
+		QCOMPARE(project.undoStack()->undoText(),
+				 QStringLiteral("Distribute PLC displays"));
+		QCOMPARE(project.plcManager().placements.size(), 3);
+		const QPointF expected_positions[] = {
+			QPointF(100.0, 100.0), QPointF(320.0, 100.0),
+			QPointF(100.0, 210.0)};
+		QList<QUuid> element_uuids;
+		for (int i = 0 ; i < placement_uuids.size() ; ++i) {
+			const PlcPlacement *placement =
+					project.plcManager().placement(placement_uuids.at(i));
+			QVERIFY(placement);
+			QCOMPARE(placement->model_uuid, channel_uuids.at(i));
+			QCOMPARE(placement->template_uuid, display_template.uuid);
+			QCOMPARE(placement->role, QStringLiteral("channel_exploded"));
+			QCOMPARE(placement->folio_uuid, folio->uuid());
+			QCOMPARE(placement->x.value(), expected_positions[i].x());
+			QCOMPARE(placement->y.value(), expected_positions[i].y());
+			element_uuids << placement->element_uuid;
+			PlcBoundElement *bound = nullptr;
+			for (Element *element : folio->elements())
+				if (element && element->uuid() == placement->element_uuid)
+					bound = dynamic_cast<PlcBoundElement *>(element);
+			QVERIFY(bound);
+			QCOMPARE(bound->terminals().size(), 1);
+			QCOMPARE(bound->pos(), expected_positions[i]);
+		}
+		project.undoStack()->undo();
+		QVERIFY(project.plcManager().placements.isEmpty());
+		for (const QUuid &element_uuid : element_uuids) {
+			for (Element *element : folio->elements())
+				QVERIFY(!element || element->uuid() != element_uuid);
+		}
+		project.undoStack()->redo();
+		QCOMPARE(project.plcManager().placements.size(), 3);
+		for (const QUuid &element_uuid : element_uuids) {
+			bool found = false;
+			for (Element *element : folio->elements())
+				if (element && element->uuid() == element_uuid)
+					found = true;
+			QVERIFY(found);
+		}
+	}
+
+	void distributeDialogOffersChannelsAndGrid()
+	{
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		const PlcModule &module = project.plcManager().stations.first()
+				.devices.first().modules.first();
+		PlcDistributeDialog dialog(&project, module.uuid);
+		auto *channels = dialog.findChild<QListWidget *>(
+					QStringLiteral("plc_distribute_channels"));
+		auto *template_combo = dialog.findChild<QComboBox *>(
+					QStringLiteral("plc_distribute_template"));
+		auto *folio_combo = dialog.findChild<QComboBox *>(
+					QStringLiteral("plc_distribute_folio"));
+		auto *columns = dialog.findChild<QSpinBox *>(
+					QStringLiteral("plc_distribute_columns"));
+		auto *dx = dialog.findChild<QDoubleSpinBox *>(
+					QStringLiteral("plc_distribute_dx"));
+		auto *dy = dialog.findChild<QDoubleSpinBox *>(
+					QStringLiteral("plc_distribute_dy"));
+		QVERIFY(channels && template_combo && folio_combo
+				&& columns && dx && dy);
+		QCOMPARE(channels->count(), module.channels.size());
+		QCOMPARE(dialog.selectedChannelUuids().size(), module.channels.size());
+		QVERIFY(template_combo->count() >= 1);
+		QCOMPARE(dialog.displayTemplate().kind,
+				 QStringLiteral("channel_exploded"));
+		QCOMPARE(folio_combo->count(), project.folios().size());
+		QCOMPARE(dialog.folio(), project.folios().first());
+		columns->setValue(2);
+		dx->setValue(200.0);
+		dy->setValue(90.0);
+		QCOMPARE(dialog.columns(), 2);
+		QCOMPARE(dialog.spacing(), QPointF(200.0, 90.0));
+		QString error;
+		QVERIFY2(dialog.validate(&error), qPrintable(error));
+
+		channels->item(0)->setCheckState(Qt::Unchecked);
+		QCOMPARE(dialog.selectedChannelUuids().size(),
+				 module.channels.size() - 1);
+		for (int i = 0 ; i < channels->count() ; ++i)
+			channels->item(i)->setCheckState(Qt::Unchecked);
+		QVERIFY(dialog.selectedChannelUuids().isEmpty());
+		QVERIFY(!dialog.validate(&error));
+
+		const QUuid preselected = module.channels.at(2).uuid;
+		PlcDistributeDialog preselected_dialog(
+					&project, module.uuid, {preselected});
+		auto *preselected_channels = preselected_dialog.findChild<QListWidget *>(
+					QStringLiteral("plc_distribute_channels"));
+		QVERIFY(preselected_channels);
+		QCOMPARE(preselected_dialog.selectedChannelUuids(),
+				 QList<QUuid>({preselected}));
 	}
 
 	void modelChangeRefreshesPlacedDisplayAndKeepsConductors()

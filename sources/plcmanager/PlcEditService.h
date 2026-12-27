@@ -106,6 +106,15 @@ class PlcEditService
 		static bool removePlacement(QETProject *project, const QUuid &placement_uuid);
 		static bool movePlacement(QETProject *project, const QUuid &placement_uuid,
 								  const QPointF &position);
+
+		/// Place the given channels of one module in a grid as one undo step.
+		static QList<QUuid> placeChannelSequence(
+				QETProject *project, const QUuid &module_uuid,
+				const QList<QUuid> &channel_uuids,
+				const PlcDisplayTemplate &display_template,
+				Diagram *folio, const QPointF &start,
+				int columns, const QPointF &spacing,
+				QString *error = nullptr);
 };
 
 #endif // PLCEDITSERVICE_H
