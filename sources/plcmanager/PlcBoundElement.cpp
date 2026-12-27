@@ -18,8 +18,104 @@
 */
 #include "PlcBoundElement.h"
 
+#include "PlcDisplayRenderer.h"
+#include "PlcDisplayTemplate.h"
+#include "ElementsCollection/elementslocation.h"
+#include "ElementsCollection/xmlelementcollection.h"
 #include "diagram.h"
+#include "qetgraphicsitem/terminal.h"
 #include "qetproject.h"
+
+#include <QDomDocument>
+
+namespace {
+
+PlcDisplayTemplate templateForPlacement(const PlcPlacement &placement,
+										QString *kind)
+{
+	QString placement_kind = placement.role.trimmed();
+	if (placement_kind.isEmpty())
+		placement_kind = placement.template_id.trimmed();
+	if (placement_kind.startsWith(QLatin1String("builtin_")))
+		placement_kind.remove(0, 8);
+	if (kind)
+		*kind = placement_kind;
+	if (placement.template_uuid.isNull())
+		return PlcDisplayTemplate::builtInTemplate(placement_kind);
+
+	const QList<PlcDisplayTemplate> builtins =
+			PlcDisplayTemplate::builtInTemplates();
+	for (const PlcDisplayTemplate &candidate : builtins)
+		if (candidate.uuid == placement.template_uuid) {
+			if (kind && !candidate.kind.isEmpty())
+				*kind = candidate.kind;
+			return candidate;
+		}
+	PlcDisplayTemplateLibrary library;
+	library.reload();
+	const PlcDisplayTemplate user_template =
+			library.find(placement.template_uuid);
+	if (!user_template.isNull()) {
+		if (kind && !user_template.kind.isEmpty())
+			*kind = user_template.kind;
+		return user_template;
+	}
+	return PlcDisplayTemplate::builtInTemplate(placement_kind);
+}
+
+bool definitionMatchesGeometry(const Element *element,
+							   const QDomElement &definition)
+{
+	int width = definition.attribute(QStringLiteral("width")).toInt();
+	int height = definition.attribute(QStringLiteral("height")).toInt();
+	int hotspot_x = definition.attribute(QStringLiteral("hotspot_x")).toInt();
+	int hotspot_y = definition.attribute(QStringLiteral("hotspot_y")).toInt();
+	while (width % 10) ++width;
+	while (height % 10) ++height;
+	if (QSize(width, height) != element->size())
+		return false;
+	const QPoint hotspot(qMin(hotspot_x, width), qMin(hotspot_y, height));
+	if (hotspot != element->hotspot())
+		return false;
+
+	QList<QPointF> new_terminals;
+	for (QDomElement description =
+			 definition.firstChildElement(QStringLiteral("description")) ;
+		 !description.isNull() ;
+		 description = description.nextSiblingElement(
+				QStringLiteral("description"))) {
+		for (QDomElement terminal =
+			 description.firstChildElement(QStringLiteral("terminal")) ;
+			 !terminal.isNull() ;
+			 terminal = terminal.nextSiblingElement(
+					QStringLiteral("terminal"))) {
+			new_terminals << QPointF(
+					terminal.attribute(QStringLiteral("x")).toDouble(),
+					terminal.attribute(QStringLiteral("y")).toDouble());
+		}
+	}
+	const QList<Terminal *> live = element->terminals();
+	if (new_terminals.size() != live.size())
+		return false;
+	for (Terminal *terminal : live) {
+		const QPointF live_position =
+				element->mapFromScene(terminal->dockConductor());
+		bool found = false;
+		for (int i = 0 ; i < new_terminals.size() ; ++i) {
+			const QPointF delta = new_terminals.at(i) - live_position;
+			if (qAbs(delta.x()) < 0.01 && qAbs(delta.y()) < 0.01) {
+				new_terminals.removeAt(i);
+				found = true;
+				break;
+			}
+		}
+		if (!found)
+			return false;
+	}
+	return true;
+}
+
+} // namespace
 
 /**
 	@brief PlcBoundElement::PlcBoundElement
@@ -98,6 +194,75 @@ void PlcBoundElement::bindProjectPlacements(QETProject *project,
 		for (Element *element : folio->elements()) {
 			if (auto *bound = dynamic_cast<PlcBoundElement *>(element))
 				bound->attachFromProject(project);
+		}
+	}
+}
+
+bool PlcBoundElement::refreshFromProject(QETProject *project)
+{
+	if (!project || m_placement_uuid.isNull())
+		return false;
+	const PlcPlacement *placement =
+			project->plcManager().placement(m_placement_uuid);
+	if (!placement)
+		return false;
+	QString kind = placement->role;
+	const PlcDisplayTemplate display_template =
+			templateForPlacement(*placement, &kind);
+	if (display_template.isNull())
+		return false;
+	setPlacementBinding(placement->uuid, placement->model_uuid,
+						placement->template_uuid, kind, placement->model_uuid);
+
+	const QDomElement previous_definition = location().xml();
+	if (previous_definition.isNull())
+		return false;
+	QUuid definition_uuid(previous_definition
+						  .firstChildElement(QStringLiteral("uuid"))
+						  .attribute(QStringLiteral("uuid")));
+	if (definition_uuid.isNull())
+		definition_uuid = QUuid::createUuidV5(
+				placement->uuid, QByteArrayLiteral("definition"));
+	const QDomDocument document = PlcDisplayRenderer::definitionForModel(
+			project->plcManager(), placement->model_uuid, kind,
+			display_template, definition_uuid);
+	const QDomElement definition = document.documentElement();
+	if (definition.isNull())
+		return false;
+
+	QDomDocument old_document;
+	old_document.appendChild(
+				old_document.importNode(previous_definition, true));
+	if (old_document.toByteArray(0) == document.toByteArray(0))
+		return false;
+	if (!definitionMatchesGeometry(this, definition))
+		return false;
+
+	XmlElementCollection *collection = project->embeddedElementCollection();
+	const QString path = location().collectionPath(false);
+	if (!collection || path.isEmpty()
+			|| collection->element(path).isNull())
+		return false;
+	if (!collection->replaceElementDefinition(path, definition))
+		return false;
+	if (reloadPicture(true) != ReloadPictureResult::Reloaded) {
+		collection->replaceElementDefinition(path, previous_definition);
+		return false;
+	}
+	return true;
+}
+
+void PlcBoundElement::refreshProjectPlacements(QETProject *project)
+{
+	if (!project)
+		return;
+	const QList<Diagram *> diagrams = project->builtFolios();
+	for (Diagram *folio : diagrams) {
+		if (!folio)
+			continue;
+		for (Element *element : folio->elements()) {
+			if (auto *bound = dynamic_cast<PlcBoundElement *>(element))
+				bound->refreshFromProject(project);
 		}
 	}
 }

@@ -58,6 +58,7 @@ class PlcBoundElement : public Element
 								 const QString &template_kind,
 								 const QUuid &binding_uuid = QUuid());
 		bool attachFromProject(QETProject *project);
+		bool refreshFromProject(QETProject *project);
 
 		bool fromXml(QDomElement &element,
 					 QHash<int, Terminal *> &table_id_adr) override;
@@ -66,6 +67,7 @@ class PlcBoundElement : public Element
 			/// elements of @p project from its plc_manager placements.
 		static void bindProjectPlacements(QETProject *project,
 										  Diagram *diagram = nullptr);
+		static void refreshProjectPlacements(QETProject *project);
 
 	private:
 		QUuid m_binding_uuid;

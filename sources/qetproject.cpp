@@ -8131,6 +8131,7 @@ void QETProject::setPlcManager(const PlcManager &manager)
 	if (manager == m_plc_manager) return;
 	m_plc_manager = manager;
 	m_data_base.queuePlcManager();
+	PlcBoundElement::refreshProjectPlacements(this);
 	setModified(true);
 	emit plcManagerChanged();
 }

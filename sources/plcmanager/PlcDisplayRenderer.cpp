@@ -876,6 +876,101 @@ QDomDocument PlcDisplayRenderer::summaryDefinition(
 	return document;
 }
 
+QDomDocument PlcDisplayRenderer::definitionForModel(
+		const PlcManager &manager,
+		const QUuid &model_uuid,
+		const QString &kind,
+		const PlcDisplayTemplate &display_template,
+		const QUuid &definitionUuid)
+{
+	struct ModelContext {
+		const PlcStation *station = nullptr;
+		const PlcDevice *device = nullptr;
+		const PlcModule *module = nullptr;
+		const PlcChannel *channel = nullptr;
+	};
+	const auto find_context = [&manager, &model_uuid]() {
+		ModelContext context;
+		for (const PlcStation &station : manager.stations) {
+			if (station.uuid == model_uuid) {
+				context.station = &station;
+				return context;
+			}
+			for (const PlcDevice &device : station.devices) {
+				if (device.uuid == model_uuid) {
+					context.station = &station;
+					context.device = &device;
+					return context;
+				}
+				for (const PlcModule &module : device.modules) {
+					if (module.uuid == model_uuid) {
+						context.station = &station;
+						context.device = &device;
+						context.module = &module;
+						return context;
+					}
+					for (const PlcChannel &channel : module.channels) {
+						if (channel.uuid == model_uuid) {
+							context.station = &station;
+							context.device = &device;
+							context.module = &module;
+							context.channel = &channel;
+							return context;
+						}
+					}
+				}
+			}
+		}
+		return context;
+	};
+	const ModelContext context = find_context();
+	if (!context.station)
+		return QDomDocument();
+
+	if (kind == QLatin1String("module_card")
+			|| kind == QLatin1String("table")) {
+		if (!context.module || !context.device)
+			return QDomDocument();
+		const PlcDisplayModule module = fromModel(
+					*context.station, *context.device, *context.module);
+		return definition(display_template, module, definitionUuid);
+	}
+	if (kind == QLatin1String("channel_exploded")) {
+		if (!context.module || !context.device || !context.channel)
+			return QDomDocument();
+		PlcDisplayModule module = fromModel(
+					*context.station, *context.device, *context.module);
+		module.focus_channel_uuid = context.channel->uuid;
+		return definition(display_template, module, definitionUuid);
+	}
+	if (kind == QLatin1String("rack_overview")) {
+		if (!context.device)
+			return QDomDocument();
+		const PlcDisplayRack rack = rackFromModel(
+					*context.station, *context.device);
+		return rackOverviewDefinition(display_template, rack, definitionUuid);
+	}
+	if (kind == QLatin1String("summary")) {
+		PlcDisplayRack rack;
+		if (context.device) {
+			rack = rackFromModel(*context.station, *context.device);
+		} else {
+			rack.stationName = context.station->name;
+			rack.stationPlant = context.station->plant;
+			rack.stationLocation = context.station->location;
+			rack.device_count = context.station->devices.size();
+			for (const PlcDevice &device : context.station->devices) {
+				rack.deviceTerminals.append(device.terminals);
+				for (const PlcModule &module : device.modules)
+					rack.modules.append(fromModel(
+							*context.station, device, module));
+			}
+		}
+		return summaryDefinition(display_template, rack, definitionUuid);
+	}
+	return QDomDocument();
+}
+
 /**
 	@brief PlcDisplayRenderer::exportElmt
 	Write the generated module-card definition as a regular .elmt file.

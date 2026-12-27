@@ -138,6 +138,16 @@ class PlcDisplayRenderer
 				const PlcDisplayRack &rack,
 				const QUuid &definitionUuid = QUuid());
 
+		/// Build the definition for @p model_uuid (station, device, module or
+		/// channel) with the display kind @p kind. Returns a null document
+		/// when the model object does not match the display kind.
+		static QDomDocument definitionForModel(
+				const PlcManager &manager,
+				const QUuid &model_uuid,
+				const QString &kind,
+				const PlcDisplayTemplate &display_template,
+				const QUuid &definitionUuid = QUuid());
+
 		static QDomElement exportElmt(
 				const PlcDisplayModule &module,
 				const QString &filePath,

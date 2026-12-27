@@ -885,6 +885,85 @@ private slots:
 		}
 	}
 
+	void modelChangeRefreshesPlacedDisplayAndKeepsConductors()
+	{
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		Diagram *folio = project.diagrams().first();
+		QVERIFY(folio);
+		project.buildFolioToShow(folio);
+		const PlcModule &module = project.plcManager().stations.first()
+				.devices.first().modules.first();
+		const PlcChannel &channel = module.channels.first();
+		const PlcDisplayTemplate display_template =
+				PlcDisplayTemplate::builtInTemplate(QStringLiteral("module_card"));
+		QString error;
+		const QUuid first_uuid = PlcEditService::placeDisplay(
+					&project, module.uuid, display_template, folio,
+					QPointF(100.0, 100.0), &error);
+		QVERIFY2(!first_uuid.isNull(), qPrintable(error));
+		const QUuid second_uuid = PlcEditService::placeDisplay(
+					&project, module.uuid, display_template, folio,
+					QPointF(600.0, 100.0), &error);
+		QVERIFY2(!second_uuid.isNull(), qPrintable(error));
+		auto bound_for = [&folio, &project](const QUuid &placement_uuid)
+				-> PlcBoundElement * {
+			const PlcPlacement *placement =
+					project.plcManager().placement(placement_uuid);
+			if (!placement)
+				return nullptr;
+			for (Element *element : folio->elements())
+				if (element && element->uuid() == placement->element_uuid)
+					return dynamic_cast<PlcBoundElement *>(element);
+			return nullptr;
+		};
+		PlcBoundElement *first = bound_for(first_uuid);
+		PlcBoundElement *second = bound_for(second_uuid);
+		QVERIFY(first && second);
+		QCOMPARE(first->terminals().size(), 20);
+		Terminal *first_terminal = first->terminals().at(0);
+		Terminal *second_terminal = second->terminals().at(0);
+		auto *wire = new Conductor(first_terminal, second_terminal);
+		QVERIFY(wire->isValid());
+		folio->addItem(wire);
+		QVERIFY(first_terminal->conductors().contains(wire));
+
+		auto bytes_of = [](const QDomElement &definition) {
+			QDomDocument document;
+			document.appendChild(document.importNode(definition, true));
+			return QString::fromUtf8(document.toByteArray(0));
+		};
+		const QString definition_uuid = first->location().xml()
+				.firstChildElement(QStringLiteral("uuid"))
+				.attribute(QStringLiteral("uuid"));
+		QVERIFY(!definition_uuid.isEmpty());
+		const QString new_tag = QStringLiteral("Start_PB_refreshed");
+		QVERIFY(!bytes_of(first->location().xml()).contains(new_tag));
+
+		PlcChannel edited = channel;
+		edited.tag = new_tag;
+		QVERIFY(PlcEditService::editChannel(&project, edited));
+		QVERIFY(bytes_of(first->location().xml()).contains(new_tag));
+		QVERIFY(bytes_of(second->location().xml()).contains(new_tag));
+		QCOMPARE(first->location().xml()
+				.firstChildElement(QStringLiteral("uuid"))
+				.attribute(QStringLiteral("uuid")), definition_uuid);
+		QCOMPARE(first->terminals().size(), 20);
+		QCOMPARE(second->terminals().size(), 20);
+		QCOMPARE(first->terminals().at(0), first_terminal);
+		QCOMPARE(second->terminals().at(0), second_terminal);
+		QVERIFY(first_terminal->conductors().contains(wire));
+		QVERIFY(second_terminal->conductors().contains(wire));
+		QVERIFY(wire->isValid());
+		QVERIFY(folio->items().contains(wire));
+
+		project.undoStack()->undo();
+		QVERIFY(!bytes_of(first->location().xml()).contains(new_tag));
+		QVERIFY(bytes_of(first->location().xml()).contains(channel.tag));
+		QVERIFY(first_terminal->conductors().contains(wire));
+		QVERIFY(wire->isValid());
+	}
+
 	void fixtureLoadsAndKeepsItsData()
 	{
 		const QString fixture =

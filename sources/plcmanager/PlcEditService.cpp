@@ -834,64 +834,32 @@ QUuid PlcEditService::placeDisplay(QETProject *project, const QUuid &model_uuid,
 	}
 
 	const QString kind = display_template.kind;
-	const QUuid placement_uuid = QUuid::createUuid();
-	const QUuid definition_uuid = QUuid::createUuidV5(
-				placement_uuid, QByteArrayLiteral("definition"));
-	QDomDocument definition_document;
 	if (kind == QLatin1String("module_card")
 			|| kind == QLatin1String("table")) {
 		if (!context.module) {
 			setError(error, tr("Select a module for this display template."));
 			return QUuid();
 		}
-		const PlcDisplayModule module =
-				PlcDisplayRenderer::fromModel(*context.station, *context.device,
-											 *context.module);
-		definition_document = PlcDisplayRenderer::definition(
-					display_template, module, definition_uuid);
 	} else if (kind == QLatin1String("channel_exploded")) {
 		if (!context.channel || !context.module) {
 			setError(error, tr("Select a channel for this display template."));
 			return QUuid();
 		}
-		PlcDisplayModule module =
-				PlcDisplayRenderer::fromModel(*context.station, *context.device,
-											 *context.module);
-		module.focus_channel_uuid = context.channel->uuid;
-		definition_document = PlcDisplayRenderer::definition(
-					display_template, module, definition_uuid);
 	} else if (kind == QLatin1String("rack_overview")) {
 		if (!context.device) {
 			setError(error, tr("Select a device for this display template."));
 			return QUuid();
 		}
-		const PlcDisplayRack rack = PlcDisplayRenderer::rackFromModel(
-					*context.station, *context.device);
-		definition_document = PlcDisplayRenderer::rackOverviewDefinition(
-					display_template, rack, definition_uuid);
-	} else if (kind == QLatin1String("summary")) {
-		PlcDisplayRack rack;
-		if (context.device) {
-			rack = PlcDisplayRenderer::rackFromModel(
-					*context.station, *context.device);
-		} else {
-			rack.stationName = context.station->name;
-			rack.stationPlant = context.station->plant;
-			rack.stationLocation = context.station->location;
-			rack.device_count = context.station->devices.size();
-			for (const PlcDevice &device : context.station->devices) {
-				rack.deviceTerminals.append(device.terminals);
-				for (const PlcModule &module : device.modules)
-					rack.modules.append(PlcDisplayRenderer::fromModel(
-											*context.station, device, module));
-			}
-		}
-		definition_document = PlcDisplayRenderer::summaryDefinition(
-					display_template, rack, definition_uuid);
-	} else {
+	} else if (kind != QLatin1String("summary")) {
 		setError(error, tr("Unknown display template kind."));
 		return QUuid();
 	}
+	const QUuid placement_uuid = QUuid::createUuid();
+	const QUuid definition_uuid = QUuid::createUuidV5(
+				placement_uuid, QByteArrayLiteral("definition"));
+	const QDomDocument definition_document =
+			PlcDisplayRenderer::definitionForModel(
+				manager, model_uuid, kind, display_template, definition_uuid);
 	const QDomElement definition = definition_document.documentElement();
 	if (definition.isNull()) {
 		setError(error, tr("Could not generate the display definition."));
