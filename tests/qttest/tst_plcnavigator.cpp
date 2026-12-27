@@ -23,10 +23,12 @@
 #include "plcmanager/PlcDisplayTemplate.h"
 #include "plcmanager/PlcNavigatorModel.h"
 #include "plcmanager/ui/PlcNavigatorDockWidget.h"
+#include "plcmanager/ui/PlcPlacementDialog.h"
 #include "qetapptest.h"
 #include "qetproject.h"
 
 #include <QCoreApplication>
+#include <QDoubleSpinBox>
 #include <QHeaderView>
 #include <QLabel>
 #include <QMenu>
@@ -35,6 +37,7 @@
 #include <QTableWidget>
 #include <QTemporaryDir>
 #include <QToolButton>
+#include <QTimer>
 #include <QTreeWidget>
 #include <QtTest>
 
@@ -555,6 +558,65 @@ private slots:
 		project.undoStack()->undo();
 		QVERIFY(!project.plcManager().placement(placement_uuid));
 		QVERIFY(!find_bound());
+	}
+
+	void dockPlaceActionPlacesOnFolio()
+	{
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		Diagram *folio = project.diagrams().first();
+		QVERIFY(folio);
+		project.buildFolioToShow(folio);
+		const PlcModule &module = project.plcManager().stations.first()
+				.devices.first().modules.first();
+		PlcNavigatorDockWidget dock;
+		dock.show();
+		dock.setProject(&project);
+		dock.reload();
+		QVERIFY(dock.selectModelObject(module.uuid, false));
+		auto *place = dock.findChild<QToolButton *>(
+					QStringLiteral("plc_navigator_place"));
+		QVERIFY(place);
+		QVERIFY(place->isEnabled());
+
+		QTimer::singleShot(0, [] {
+			QWidget *widget = QApplication::activeModalWidget();
+			QVERIFY(widget);
+			auto *dialog = qobject_cast<PlcPlacementDialog *>(widget);
+			QVERIFY(dialog);
+			auto *template_combo = dialog->findChild<QComboBox *>(
+						QStringLiteral("plc_placement_template"));
+			auto *folio_combo = dialog->findChild<QComboBox *>(
+						QStringLiteral("plc_placement_folio"));
+			auto *x_spin = dialog->findChild<QDoubleSpinBox *>(
+						QStringLiteral("plc_placement_x"));
+			auto *y_spin = dialog->findChild<QDoubleSpinBox *>(
+						QStringLiteral("plc_placement_y"));
+			QVERIFY(template_combo && folio_combo && x_spin && y_spin);
+			QCOMPARE(template_combo->count(), 2);
+			x_spin->setValue(222.0);
+			y_spin->setValue(333.0);
+			dialog->accept();
+		});
+		QMetaObject::invokeMethod(&dock, "placeSelected", Qt::DirectConnection);
+
+		QCOMPARE(project.plcManager().placements.size(), 1);
+		const PlcPlacement &placement = project.plcManager().placements.first();
+		QCOMPARE(placement.model_uuid, module.uuid);
+		QCOMPARE(placement.folio_uuid, folio->uuid());
+		QCOMPARE(placement.x.value(), 222.0);
+		QCOMPARE(placement.y.value(), 333.0);
+		QCOMPARE(placement.role, QStringLiteral("module_card"));
+		QCOMPARE(project.undoStack()->undoText(), QStringLiteral("Place PLC display"));
+		Element *bound = nullptr;
+		for (Element *element : folio->elements())
+			if (element && element->uuid() == placement.element_uuid)
+				bound = element;
+		QVERIFY(bound);
+		QVERIFY(dynamic_cast<PlcBoundElement *>(bound));
+		QVERIFY(bound->isSelected());
+		project.undoStack()->undo();
+		QVERIFY(project.plcManager().placements.isEmpty());
 	}
 
 	void tableVisibilityToggle()

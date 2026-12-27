@@ -110,6 +110,7 @@ class PlcNavigatorDockWidget : public QDockWidget
 		void onAddMenuAboutToShow();
 		void configureTreeColumns();
 		void editDisplayTemplates();
+		void placeSelected();
 		void addStation();
 		void addDevice();
 		void addDeviceFromCatalog();
@@ -181,6 +182,7 @@ class PlcNavigatorDockWidget : public QDockWidget
 		QToolButton *m_edit_button = nullptr;
 		QToolButton *m_duplicate_button = nullptr;
 		QToolButton *m_delete_button = nullptr;
+		QToolButton *m_place_button = nullptr;
 		QToolButton *m_table_toggle = nullptr;
 		QToolButton *m_columns_button = nullptr;
 		QToolButton *m_templates_button = nullptr;

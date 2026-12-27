@@ -1518,6 +1518,8 @@ set(QET_SRC_FILES
   ${QET_DIR}/sources/plcmanager/ui/PlcEditorDialog.h
   ${QET_DIR}/sources/plcmanager/ui/PlcNavigatorDockWidget.cpp
   ${QET_DIR}/sources/plcmanager/ui/PlcNavigatorDockWidget.h
+  ${QET_DIR}/sources/plcmanager/ui/PlcPlacementDialog.cpp
+  ${QET_DIR}/sources/plcmanager/ui/PlcPlacementDialog.h
   ${QET_DIR}/sources/plcmanager/ui/PlcTreeColumnsDialog.cpp
   ${QET_DIR}/sources/plcmanager/ui/PlcTreeColumnsDialog.h
   )

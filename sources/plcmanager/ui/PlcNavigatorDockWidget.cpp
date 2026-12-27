@@ -18,6 +18,7 @@
 */
 #include "PlcNavigatorDockWidget.h"
 #include "PlcDisplayTemplateLibraryDialog.h"
+#include "PlcPlacementDialog.h"
 #include "PlcEditorDialog.h"
 #include "PlcTreeColumnsDialog.h"
 #include "../PlcBoundElement.h"
@@ -122,6 +123,11 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 	m_delete_button->setObjectName(QStringLiteral("plc_navigator_delete"));
 	m_delete_button->setText(tr("Delete"));
 	edit_layout->addWidget(m_delete_button);
+	m_place_button = new QToolButton(contents);
+	m_place_button->setObjectName(QStringLiteral("plc_navigator_place"));
+	m_place_button->setText(tr("Place..."));
+	m_place_button->setToolTip(tr("Place the selected object on a folio"));
+	edit_layout->addWidget(m_place_button);
 	m_table_toggle = new QToolButton(contents);
 	m_table_toggle->setObjectName(QStringLiteral("plc_navigator_table_toggle"));
 	m_table_toggle->setText(tr("Table"));
@@ -234,6 +240,8 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 			this, &PlcNavigatorDockWidget::duplicateSelected);
 	connect(m_delete_button, &QToolButton::clicked,
 			this, &PlcNavigatorDockWidget::deleteSelected);
+	connect(m_place_button, &QToolButton::clicked,
+			this, &PlcNavigatorDockWidget::placeSelected);
 	connect(m_table_toggle, &QToolButton::toggled,
 			this, &PlcNavigatorDockWidget::onTableVisibilityToggled);
 	connect(m_columns_button, &QToolButton::clicked,
@@ -351,6 +359,33 @@ void PlcNavigatorDockWidget::editDisplayTemplates()
 	PlcDisplayTemplateLibraryDialog dialog(
 				&library, sample_module, sample_rack, this);
 	dialog.exec();
+}
+
+void PlcNavigatorDockWidget::placeSelected()
+{
+	if (!m_project)
+		return;
+	const QUuid uuid = selectedModelUuid();
+	if (uuid.isNull())
+		return;
+	PlcPlacementDialog dialog(m_project, uuid, this);
+	if (dialog.exec() != QDialog::Accepted)
+		return;
+	Diagram *target = dialog.folio();
+	if (!target)
+		return;
+	if (!target->isLoaded())
+		m_project->buildFolioToShow(target);
+	QString error;
+	const QUuid placement_uuid = PlcEditService::placeDisplay(
+				m_project, uuid, dialog.displayTemplate(), target,
+				dialog.position(), &error);
+	if (placement_uuid.isNull()) {
+		QMessageBox::warning(this, tr("Place PLC display"), error);
+		return;
+	}
+	afterChange(uuid);
+	jumpToModelObject(uuid);
 }
 
 void PlcNavigatorDockWidget::restoreTreeColumnWidths()
@@ -1484,6 +1519,7 @@ void PlcNavigatorDockWidget::updateActionState()
 	if (m_edit_button) m_edit_button->setEnabled(has_selection);
 	if (m_duplicate_button) m_duplicate_button->setEnabled(has_selection);
 	if (m_delete_button) m_delete_button->setEnabled(has_selection);
+	if (m_place_button) m_place_button->setEnabled(has_selection);
 }
 
 void PlcNavigatorDockWidget::afterChange(const QUuid &select_uuid)
@@ -1998,6 +2034,7 @@ void PlcNavigatorDockWidget::onTreeContextMenu(const QPoint &pos)
 	QMenu menu(this);
 	menu.addAction(tr("Rename..."), this, &PlcNavigatorDockWidget::renameSelected);
 	menu.addAction(tr("Edit..."), this, &PlcNavigatorDockWidget::editSelected);
+	menu.addAction(tr("Place..."), this, &PlcNavigatorDockWidget::placeSelected);
 	menu.addAction(tr("Duplicate"), this, &PlcNavigatorDockWidget::duplicateSelected);
 	menu.addAction(tr("Delete"), this, &PlcNavigatorDockWidget::deleteSelected);
 	menu.addSeparator();
@@ -2044,6 +2081,7 @@ void PlcNavigatorDockWidget::onTableContextMenu(const QPoint &pos)
 	const int selected_count = selectedChannelUuids().size();
 	QMenu menu(this);
 	menu.addAction(tr("Edit channel..."), this, &PlcNavigatorDockWidget::editSelected);
+	menu.addAction(tr("Place channel..."), this, &PlcNavigatorDockWidget::placeSelected);
 	menu.addAction(tr("Rename channel..."), this, &PlcNavigatorDockWidget::renameSelected);
 	menu.addAction(tr("Duplicate channel"), this, &PlcNavigatorDockWidget::duplicateSelected);
 	menu.addAction(selected_count > 1 ? tr("Delete channels") : tr("Delete channel"),

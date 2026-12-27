@@ -27,6 +27,7 @@
 #include "plcmanager/PlcDisplayTemplate.h"
 #include "plcmanager/ui/PlcDisplayTemplateDialog.h"
 #include "plcmanager/ui/PlcDisplayTemplateLibraryDialog.h"
+#include "plcmanager/ui/PlcPlacementDialog.h"
 #include "qetgraphicsitem/conductor.h"
 #include "qetgraphicsitem/element.h"
 #include "qetgraphicsitem/terminal.h"
@@ -37,6 +38,7 @@
 #include <QComboBox>
 #include <QDir>
 #include <QDomDocument>
+#include <QDoubleSpinBox>
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
@@ -721,6 +723,72 @@ private slots:
 		QCOMPARE(dialog.selectedTemplateUuid(), saved.uuid);
 		QVERIFY(remove->isEnabled());
 		dialog.reject();
+	}
+
+	void placementDialogOffersCompatibleTemplates()
+	{
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		const PlcStation &station = project.plcManager().stations.first();
+		const PlcDevice &device = station.devices.first();
+		const PlcModule &module = device.modules.first();
+		const PlcChannel &channel = module.channels.first();
+
+		PlcPlacementDialog module_dialog(&project, module.uuid);
+		auto *module_templates = module_dialog.findChild<QComboBox *>(
+					QStringLiteral("plc_placement_template"));
+		auto *folios = module_dialog.findChild<QComboBox *>(
+					QStringLiteral("plc_placement_folio"));
+		auto *x_spin = module_dialog.findChild<QDoubleSpinBox *>(
+					QStringLiteral("plc_placement_x"));
+		auto *y_spin = module_dialog.findChild<QDoubleSpinBox *>(
+					QStringLiteral("plc_placement_y"));
+		QVERIFY(module_templates && folios && x_spin && y_spin);
+		QCOMPARE(module_templates->count(), 2);
+		QCOMPARE(module_dialog.displayTemplate().kind, QStringLiteral("module_card"));
+		module_templates->setCurrentIndex(1);
+		QCOMPARE(module_dialog.displayTemplate().kind, QStringLiteral("table"));
+		QCOMPARE(folios->count(), project.folios().size());
+		QCOMPARE(module_dialog.folio(), project.folios().first());
+		folios->setCurrentIndex(1);
+		QCOMPARE(module_dialog.folio(), project.folios().at(1));
+		x_spin->setValue(222.0);
+		y_spin->setValue(333.0);
+		QCOMPARE(module_dialog.position(), QPointF(222.0, 333.0));
+		QString error;
+		QVERIFY2(module_dialog.validate(&error), qPrintable(error));
+
+		PlcPlacementDialog channel_dialog(&project, channel.uuid);
+		auto *channel_templates = channel_dialog.findChild<QComboBox *>(
+					QStringLiteral("plc_placement_template"));
+		QVERIFY(channel_templates);
+		QCOMPARE(channel_templates->count(), 1);
+		QCOMPARE(channel_dialog.displayTemplate().kind,
+				 QStringLiteral("channel_exploded"));
+
+		PlcPlacementDialog device_dialog(&project, device.uuid);
+		auto *device_templates = device_dialog.findChild<QComboBox *>(
+					QStringLiteral("plc_placement_template"));
+		QVERIFY(device_templates);
+		QCOMPARE(device_templates->count(), 2);
+		const QString first_device_kind = device_dialog.displayTemplate().kind;
+		QVERIFY(first_device_kind == QStringLiteral("rack_overview")
+				|| first_device_kind == QStringLiteral("summary"));
+		device_templates->setCurrentIndex(1);
+		QVERIFY(device_dialog.displayTemplate().kind == QStringLiteral("rack_overview")
+				|| device_dialog.displayTemplate().kind == QStringLiteral("summary"));
+		QVERIFY(device_dialog.displayTemplate().kind != first_device_kind);
+
+		PlcPlacementDialog station_dialog(&project, station.uuid);
+		auto *station_templates = station_dialog.findChild<QComboBox *>(
+					QStringLiteral("plc_placement_template"));
+		QVERIFY(station_templates);
+		QCOMPARE(station_templates->count(), 1);
+		QCOMPARE(station_dialog.displayTemplate().kind,
+				 QStringLiteral("summary"));
+
+		PlcPlacementDialog invalid_dialog(&project, QUuid::createUuid());
+		QVERIFY(!invalid_dialog.validate(&error));
 	}
 
 	void placementCreateUndoMoveRemoveAndReload()
