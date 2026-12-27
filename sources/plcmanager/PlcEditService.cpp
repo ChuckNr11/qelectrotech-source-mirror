@@ -1159,11 +1159,18 @@ int schemeStartOffset(const PlcManager &manager, const PlcDevice &device,
 
 QList<PlcAddressProposal> PlcEditService::previewAutoAddress(
 		QETProject *project, const QList<QUuid> &channel_uuids,
-		bool only_empty, PlcAddressAllocationMode mode, QString *error)
+		bool only_empty, PlcAddressAllocationMode mode, QString *error,
+		const QString &scheme_override)
 {
 	setError(error, QString());
 	if (!project) {
 		setError(error, tr("No project."));
+		return {};
+	}
+	const QString override_scheme = scheme_override.trimmed();
+	if (!override_scheme.isEmpty()
+			&& !PlcAddressing::isSupportedScheme(override_scheme)) {
+		setError(error, tr("Unknown address scheme '%1'.").arg(override_scheme));
 		return {};
 	}
 	const PlcManager &manager = project->plcManager();
@@ -1187,7 +1194,8 @@ QList<PlcAddressProposal> PlcEditService::previewAutoAddress(
 	QHash<QString, QList<QPair<int, int>>> used;
 	for (const PlcStation &station : manager.stations) {
 		for (const PlcDevice &device : station.devices) {
-			const QString scheme_id = addressSchemeForDevice(manager, device);
+			const QString scheme_id = override_scheme.isEmpty()
+					? addressSchemeForDevice(manager, device) : override_scheme;
 			if (!PlcAddressing::isSupportedScheme(scheme_id)) {
 				setError(error, tr("Unknown address scheme '%1'.").arg(scheme_id));
 				return {};
@@ -1212,7 +1220,12 @@ QList<PlcAddressProposal> PlcEditService::previewAutoAddress(
 	QList<PlcAddressProposal> proposals;
 	for (const PlcStation &station : manager.stations) {
 		for (const PlcDevice &device : station.devices) {
-			const QString scheme_id = addressSchemeForDevice(manager, device);
+			const QString scheme_id = override_scheme.isEmpty()
+					? addressSchemeForDevice(manager, device) : override_scheme;
+			if (!PlcAddressing::isSupportedScheme(scheme_id)) {
+				setError(error, tr("Unknown address scheme '%1'.").arg(scheme_id));
+				return {};
+			}
 			const QUuid owner_uuid = addressOwnerUuid(manager, device);
 			for (const PlcModule &module : device.modules) {
 				for (const PlcChannel &channel : module.channels) {
@@ -1262,10 +1275,11 @@ QList<PlcAddressProposal> PlcEditService::previewAutoAddress(
 
 bool PlcEditService::autoAddressChannels(
 		QETProject *project, const QList<QUuid> &channel_uuids,
-		bool only_empty, PlcAddressAllocationMode mode, QString *error)
+		bool only_empty, PlcAddressAllocationMode mode, QString *error,
+		const QString &scheme_override)
 {
 	const QList<PlcAddressProposal> proposals = previewAutoAddress(
-				project, channel_uuids, only_empty, mode, error);
+				project, channel_uuids, only_empty, mode, error, scheme_override);
 	if (proposals.isEmpty())
 		return false;
 	const PlcManager before = project->plcManager();
@@ -1375,12 +1389,13 @@ bool PlcEditService::generateTags(
 bool PlcEditService::applyAddressing(
 		QETProject *project, const QList<QUuid> &channel_uuids,
 		bool only_empty, PlcAddressAllocationMode mode,
-		bool generate_tags, QString *error)
+		bool generate_tags, QString *error, const QString &scheme_override)
 {
 	setError(error, QString());
 	QString preview_error;
 	const QList<PlcAddressProposal> addresses = previewAutoAddress(
-				project, channel_uuids, only_empty, mode, &preview_error);
+				project, channel_uuids, only_empty, mode, &preview_error,
+				scheme_override);
 	if (!preview_error.isEmpty()) {
 		setError(error, preview_error);
 		return false;

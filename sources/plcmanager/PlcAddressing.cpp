@@ -18,6 +18,8 @@
 */
 #include "PlcAddressing.h"
 
+#include <QSettings>
+
 namespace {
 
 bool setError(QString *error, const QString &message)
@@ -111,7 +113,10 @@ QString cleanedTagPart(const QString &text)
 
 QStringList PlcAddressing::schemeIds()
 {
-	return {QString::fromLatin1(SiemensS7)};
+	return {QStringLiteral("siemens_s7"),
+			QStringLiteral("iec_61131"),
+			QStringLiteral("beckhoff_twincat"),
+			QStringLiteral("rockwell_logix")};
 }
 
 QString PlcAddressing::defaultSchemeId()
@@ -119,11 +124,54 @@ QString PlcAddressing::defaultSchemeId()
 	return QString::fromLatin1(SiemensS7);
 }
 
+QString PlcAddressing::schemeDisplayName(const QString &scheme_id)
+{
+	const QString id = scheme_id.trimmed().isEmpty()
+			? defaultSchemeId() : scheme_id.trimmed();
+	if (id == QLatin1String("siemens_s7"))
+		return tr("Siemens S7");
+	if (id == QLatin1String("iec_61131"))
+		return tr("IEC 61131-3");
+	if (id == QLatin1String("beckhoff_twincat"))
+		return tr("Beckhoff TwinCAT");
+	if (id == QLatin1String("rockwell_logix"))
+		return tr("Rockwell Logix");
+	return id;
+}
+
 bool PlcAddressing::isSupportedScheme(const QString &scheme_id)
 {
 	const QString id = scheme_id.trimmed().isEmpty()
 			? defaultSchemeId() : scheme_id.trimmed();
 	return schemeIds().contains(id);
+}
+
+QUuid PlcAddressing::addressOwnerUuid(const PlcManager &manager,
+									  const PlcDevice &device)
+{
+	if (!device.address_owner_uuid.isNull()
+			&& manager.device(device.address_owner_uuid))
+		return device.address_owner_uuid;
+	return device.uuid;
+}
+
+PlcTagScope PlcAddressing::tagScope()
+{
+	const QString value = QSettings().value(
+				QStringLiteral("plc_navigator/tag_scope"),
+				QStringLiteral("address_owner")).toString();
+	return value == QLatin1String("project")
+			? PlcTagScope::Project : PlcTagScope::AddressOwner;
+}
+
+void PlcAddressing::setTagScope(PlcTagScope scope)
+{
+	QSettings settings;
+	settings.setValue(QStringLiteral("plc_navigator/tag_scope"),
+					  scope == PlcTagScope::Project
+					  ? QStringLiteral("project")
+					  : QStringLiteral("address_owner"));
+	settings.sync();
 }
 
 bool PlcAddressing::parse(const QString &raw, const QString &scheme_id,
@@ -142,6 +190,63 @@ bool PlcAddressing::parse(const QString &raw, const QString &scheme_id,
 		return setError(error, tr("Unknown address scheme '%1'.")
 						.arg(result.scheme_id));
 
+	if (result.scheme_id == QLatin1String("rockwell_logix")) {
+		QString text = result.raw;
+		if (text.contains(QLatin1Char(' ')) || text.contains(QLatin1Char('\t')))
+			return setError(error, tr("Address contains whitespace."));
+		const QStringList parts = text.split(QLatin1Char(':'));
+		if (parts.size() != 3
+				|| parts.at(0).compare(QStringLiteral("Local"),
+									 Qt::CaseInsensitive) != 0)
+			return setError(error, tr("Address '%1' is not a Local:slot:I.Data "
+								  "address.").arg(result.raw));
+		bool ok = false;
+		const int slot = parts.at(1).toInt(&ok);
+		if (!ok || slot < 0)
+			return setError(error, tr("Address '%1' has no valid slot.")
+							.arg(result.raw));
+		const QStringList payload = parts.at(2).split(QLatin1Char('.'));
+		if (payload.size() < 2 || payload.size() > 3
+				|| payload.at(1).compare(QStringLiteral("Data"),
+										 Qt::CaseInsensitive) != 0)
+			return setError(error, tr("Address '%1' has no Data part.")
+							.arg(result.raw));
+		const QString area = payload.at(0).toUpper();
+		if (area == QLatin1String("I"))
+			result.area = PlcAddressArea::Input;
+		else if (area == QLatin1String("O"))
+			result.area = PlcAddressArea::Output;
+		else
+			return setError(error, tr("Address '%1' has no I/O area.")
+							.arg(result.raw));
+		if (payload.size() == 2) {
+			result.valid = true;
+			result.interpreted = true;
+			result.byte = slot;
+			result.bit = 32;
+			result.offset_bits = slot * 32;
+			result.length_bits = 32;
+			result.size_code = QLatin1Char('D');
+		} else {
+			bool bit_ok = false;
+			const int bit = payload.at(2).toInt(&bit_ok);
+			if (!bit_ok || bit < 0 || bit > 31)
+				return setError(error, tr("Address '%1' has no valid bit 0 to 31.")
+								.arg(result.raw));
+			result.valid = true;
+			result.interpreted = true;
+			result.byte = slot;
+			result.bit = bit;
+			result.offset_bits = slot * 32 + bit;
+			result.length_bits = 1;
+			result.size_code = QLatin1Char('X');
+		}
+		result.raw = result.raw;
+		if (address)
+			*address = result;
+		return true;
+	}
+
 	QString text = result.raw;
 	if (text.isEmpty())
 		return setError(error, tr("Address is empty."));
@@ -151,12 +256,21 @@ bool PlcAddressing::parse(const QString &raw, const QString &scheme_id,
 		return setError(error, tr("Address is empty."));
 	if (text.contains(QLatin1Char(' ')) || text.contains(QLatin1Char('\t')))
 		return setError(error, tr("Address contains whitespace."));
+	const bool iec = result.scheme_id == QLatin1String("iec_61131");
+	const bool allow_peripheral =
+			result.scheme_id == QLatin1String("siemens_s7");
 	const QString upper = text.toUpper();
 	int position = 0;
 	if (upper.startsWith(QLatin1String("PI"))) {
+		if (!allow_peripheral)
+			return setError(error, tr("Address '%1' has an unsupported area.")
+							.arg(result.raw));
 		result.area = PlcAddressArea::PeripheralInput;
 		position = 2;
 	} else if (upper.startsWith(QLatin1String("PQ"))) {
+		if (!allow_peripheral)
+			return setError(error, tr("Address '%1' has an unsupported area.")
+							.arg(result.raw));
 		result.area = PlcAddressArea::PeripheralOutput;
 		position = 2;
 	} else if (upper.startsWith(QLatin1Char('I'))
@@ -235,13 +349,16 @@ bool PlcAddressing::parse(const QString &raw, const QString &scheme_id,
 							.arg(result.raw).arg(length_bits));
 		bit = 0;
 	}
+	if (iec && size_code == QLatin1Char('X'))
+		result.size_code = QLatin1Char('X');
+	else
+		result.size_code = size_code;
 	result.valid = true;
 	result.interpreted = true;
 	result.byte = byte;
 	result.bit = bit;
 	result.offset_bits = byte * 8 + bit;
 	result.length_bits = length_bits;
-	result.size_code = size_code;
 	if (address)
 		*address = result;
 	return true;
@@ -266,20 +383,38 @@ QString PlcAddressing::format(const PlcStructuredAddress &address,
 			: scheme_id.trimmed();
 	if (!isSupportedScheme(id))
 		return QString();
+	if (id == QLatin1String("rockwell_logix")) {
+		if (address.offset_bits < 0
+				|| (address.length_bits != 1 && address.length_bits != 32))
+			return QString();
+		const QString area = address.area == PlcAddressArea::Input
+				? QStringLiteral("I")
+				: address.area == PlcAddressArea::Output
+				  ? QStringLiteral("O") : QString();
+		if (area.isEmpty())
+			return QString();
+		const int slot = address.offset_bits / 32;
+		const int bit = address.offset_bits % 32;
+		QString text = QStringLiteral("Local:%1:%2.Data").arg(slot).arg(area);
+		if (address.length_bits == 1)
+			text += QLatin1Char('.') + QString::number(bit);
+		return text;
+	}
 	const QString prefix = areaPrefix(address.area);
 	if (prefix.isEmpty() || address.offset_bits < 0)
 		return QString();
 	const int byte = address.offset_bits / 8;
 	const int bit = address.offset_bits % 8;
-	const QString size = address.length_bits == 1
-			? (QString::number(byte) + QLatin1Char('.') + QString::number(bit))
-			: QString::number(byte);
+	const bool iec = id == QLatin1String("iec_61131");
 	QString suffix;
 	switch (address.length_bits) {
-		case 1: suffix = size; break;
-		case 8: suffix = QStringLiteral("B") + size; break;
-		case 16: suffix = QStringLiteral("W") + size; break;
-		case 32: suffix = QStringLiteral("D") + size; break;
+		case 1:
+			suffix = (iec ? QStringLiteral("X") : QString())
+					+ QString::number(byte) + QLatin1Char('.') + QString::number(bit);
+			break;
+		case 8: suffix = QStringLiteral("B") + QString::number(byte); break;
+		case 16: suffix = QStringLiteral("W") + QString::number(byte); break;
+		case 32: suffix = QStringLiteral("D") + QString::number(byte); break;
 		default: return QString();
 	}
 	return QLatin1Char('%') + prefix + suffix;
@@ -301,6 +436,30 @@ bool PlcAddressing::fromBits(PlcAddressArea area, int offset_bits,
 		return setError(error, tr("Address area is unknown."));
 	if (offset_bits < 0)
 		return setError(error, tr("Byte offset must not be negative."));
+	if (id == QLatin1String("rockwell_logix")) {
+		if (length_bits != 1 && length_bits != 32)
+			return setError(error, tr("Unsupported address width %1 bits.")
+							.arg(length_bits));
+		if (length_bits == 32 && offset_bits % 32 != 0)
+			return setError(error, tr("Address offset %1 is not aligned for 32 bits.")
+							.arg(offset_bits));
+		PlcStructuredAddress result;
+		result.valid = true;
+		result.interpreted = true;
+		result.scheme_id = id;
+		result.area = area;
+		result.offset_bits = offset_bits;
+		result.length_bits = length_bits;
+		result.byte = offset_bits / 32;
+		result.bit = length_bits == 1 ? offset_bits % 32 : 0;
+		result.size_code = length_bits == 1 ? QLatin1Char('X') : QLatin1Char('D');
+		result.raw = format(result, id);
+		if (result.raw.isEmpty())
+			return setError(error, tr("Address cannot be formatted."));
+		if (address)
+			*address = result;
+		return true;
+	}
 	if (length_bits != 1 && length_bits != 8
 			&& length_bits != 16 && length_bits != 32)
 		return setError(error, tr("Unsupported address width %1 bits.")

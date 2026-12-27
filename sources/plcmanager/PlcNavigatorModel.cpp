@@ -18,6 +18,8 @@
 */
 #include "PlcNavigatorModel.h"
 
+#include "PlcAddressing.h"
+
 #include <QCoreApplication>
 #include <QSettings>
 
@@ -64,8 +66,11 @@ PlcNavigatorQuery::PlcNavigatorQuery(const PlcManager &manager)
 {
 	QHash<QString, int> address_counts;
 	QHash<QString, int> tag_counts;
+	QHash<QString, QSet<QUuid>> tag_owners;
+	const bool tags_per_owner =
+			PlcAddressing::tagScope() == PlcTagScope::AddressOwner;
 	struct RawChannel {
-		QUuid station_uuid, device_uuid, module_uuid;
+		QUuid station_uuid, device_uuid, owner_uuid, module_uuid;
 		QString station_name, device_name, module_name, module_position;
 		QString station_plant, station_location;
 		QString station_higher_plant, station_higher_location;
@@ -80,6 +85,8 @@ PlcNavigatorQuery::PlcNavigatorQuery(const PlcManager &manager)
 		m_model_uuids.insert(station.uuid);
 		for (const PlcDevice &device : station.devices) {
 			m_model_uuids.insert(device.uuid);
+			const QUuid owner_uuid =
+					PlcAddressing::addressOwnerUuid(manager, device);
 			for (const PlcModule &module : device.modules) {
 				m_model_uuids.insert(module.uuid);
 				for (const PlcChannel &channel : module.channels) {
@@ -111,17 +118,22 @@ PlcNavigatorQuery::PlcNavigatorQuery(const PlcManager &manager)
 						return fields.join(QLatin1Char('\n'));
 					}();
 					raw_channels.append({
-						station.uuid, device.uuid, module.uuid, station.name,
-						device.name, module.name, module.position, station.plant,
-						station.location, station.higher_plant,
+						station.uuid, device.uuid, owner_uuid, module.uuid,
+						station.name, device.name, module.name, module.position,
+						station.plant, station.location, station.higher_plant,
 						station.higher_location, device.label, module.label,
 						terminal_text, &channel, search_text});
 					const QString address = channel.address.trimmed();
 					if (!address.isEmpty())
 						++address_counts[address];
 					const QString tag = channel.tag.trimmed();
-					if (!tag.isEmpty())
-						++tag_counts[tag];
+					if (!tag.isEmpty()) {
+						tag_owners[tag].insert(owner_uuid);
+						const QString key = tags_per_owner
+								? owner_uuid.toString() + QLatin1Char('\n') + tag
+								: tag;
+						++tag_counts[key];
+					}
 				}
 			}
 		}
@@ -163,10 +175,16 @@ PlcNavigatorQuery::PlcNavigatorQuery(const PlcManager &manager)
 			add_issue(PlcNavigatorIssueKind::MissingAddress, QString());
 		else if (address_counts.value(address) > 1)
 			add_issue(PlcNavigatorIssueKind::DuplicateAddress, address);
-		if (tag.isEmpty())
+		if (tag.isEmpty()) {
 			add_issue(PlcNavigatorIssueKind::MissingTag, QString());
-		else if (tag_counts.value(tag) > 1)
-			add_issue(PlcNavigatorIssueKind::DuplicateTag, tag);
+		} else {
+			const QString key = tags_per_owner
+					? raw.owner_uuid.toString() + QLatin1Char('\n') + tag : tag;
+			if (tag_counts.value(key) > 1)
+				add_issue(PlcNavigatorIssueKind::DuplicateTag, tag);
+			else if (tags_per_owner && tag_owners.value(tag).size() > 1)
+				add_issue(PlcNavigatorIssueKind::DuplicateTagOtherOwner, tag);
+		}
 		if (!info.issue_kinds.isEmpty())
 			m_channel_issues.insert(info.channel_uuid, info.issue_kinds);
 		m_channels.append(info);

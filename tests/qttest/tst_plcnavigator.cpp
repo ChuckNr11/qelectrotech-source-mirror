@@ -17,6 +17,7 @@
 	along with QElectroTech.  If not, see <http://www.gnu.org/licenses/>.
 */
 #include "diagram.h"
+#include "plcmanager/PlcAddressing.h"
 #include "plcmanager/PlcBoundElement.h"
 #include "plcmanager/PlcEditService.h"
 #include "plcmanager/PlcDisplayRenderer.h"
@@ -187,6 +188,51 @@ private slots:
 					&& issue.object_uuid == orphan.uuid)
 				saw_orphan = true;
 		QVERIFY(saw_orphan);
+	}
+
+	void tagScopeSeparatesAddressOwners()
+	{
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		PlcManager manager = project.plcManager();
+		PlcStation &station = manager.stations.first();
+		PlcChannel &cpu_channel =
+				station.devices[0].modules.first().channels.first();
+		PlcChannel &remote_channel =
+				station.devices[1].modules.first().channels.first();
+		const QUuid cpu_device_uuid = station.devices[0].uuid;
+		station.devices[1].address_owner_uuid = QUuid();
+		const QString shared_tag = QStringLiteral("Shared_Tag");
+		cpu_channel.tag = shared_tag;
+		remote_channel.tag = shared_tag;
+		const QUuid cpu_uuid = cpu_channel.uuid;
+		const QUuid remote_uuid = remote_channel.uuid;
+
+		const PlcTagScope previous = PlcAddressing::tagScope();
+		PlcAddressing::setTagScope(PlcTagScope::AddressOwner);
+		PlcNavigatorQuery query(manager);
+		QVERIFY(query.issuesForChannel(cpu_uuid).contains(
+					PlcNavigatorIssueKind::DuplicateTagOtherOwner));
+		QVERIFY(query.issuesForChannel(remote_uuid).contains(
+					PlcNavigatorIssueKind::DuplicateTagOtherOwner));
+		QVERIFY(!query.issuesForChannel(cpu_uuid).contains(
+					PlcNavigatorIssueKind::DuplicateTag));
+
+		PlcManager same_owner = manager;
+		same_owner.stations.first().devices[1].address_owner_uuid = cpu_device_uuid;
+		PlcNavigatorQuery same_owner_query(same_owner);
+		QVERIFY(same_owner_query.issuesForChannel(cpu_uuid).contains(
+					PlcNavigatorIssueKind::DuplicateTag));
+		QVERIFY(!same_owner_query.issuesForChannel(cpu_uuid).contains(
+					PlcNavigatorIssueKind::DuplicateTagOtherOwner));
+
+		PlcAddressing::setTagScope(PlcTagScope::Project);
+		PlcNavigatorQuery project_query(manager);
+		QVERIFY(project_query.issuesForChannel(cpu_uuid).contains(
+					PlcNavigatorIssueKind::DuplicateTag));
+		QVERIFY(!project_query.issuesForChannel(cpu_uuid).contains(
+					PlcNavigatorIssueKind::DuplicateTagOtherOwner));
+		PlcAddressing::setTagScope(previous);
 	}
 
 	void dockShowsIssuesAndLiveUpdates()

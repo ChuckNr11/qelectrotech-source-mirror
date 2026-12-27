@@ -40,6 +40,11 @@ enum class PlcAddressAllocationMode {
 	Append
 };
 
+enum class PlcTagScope {
+	Project,
+	AddressOwner
+};
+
 /// One PLC address parsed into its family-neutral structured form.
 struct PlcStructuredAddress
 {
@@ -78,7 +83,13 @@ class PlcAddressing
 
 		static QStringList schemeIds();
 		static QString defaultSchemeId();
+		static QString schemeDisplayName(const QString &scheme_id);
 		static bool isSupportedScheme(const QString &scheme_id);
+		static QUuid addressOwnerUuid(const PlcManager &manager,
+									  const PlcDevice &device);
+
+		static PlcTagScope tagScope();
+		static void setTagScope(PlcTagScope scope);
 
 		static bool parse(const QString &raw, const QString &scheme_id,
 						  PlcStructuredAddress *address,

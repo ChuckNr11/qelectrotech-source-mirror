@@ -48,6 +48,7 @@ class PlcAddressingDialog : public QDialog
 
 		bool onlyEmpty() const;
 		PlcAddressAllocationMode mode() const;
+		QString schemeId() const;
 		void refreshPreview();
 		QString errorText() const;
 
@@ -61,6 +62,7 @@ class PlcAddressingDialog : public QDialog
 		QList<QUuid> m_channel_uuids;
 		QCheckBox *m_only_empty = nullptr;
 		QComboBox *m_mode = nullptr;
+		QComboBox *m_scheme = nullptr;
 		QTableWidget *m_table = nullptr;
 		QLabel *m_status = nullptr;
 		QPushButton *m_apply_button = nullptr;

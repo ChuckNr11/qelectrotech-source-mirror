@@ -62,6 +62,35 @@ PlcAddressingDialog::PlcAddressingDialog(QETProject *project,
 	m_only_empty->setChecked(true);
 	options->addWidget(m_only_empty);
 	options->addStretch(1);
+	options->addWidget(new QLabel(tr("Scheme:"), this));
+	m_scheme = new QComboBox(this);
+	m_scheme->setObjectName(QStringLiteral("plc_addressing_scheme"));
+	QString default_scheme = PlcAddressing::defaultSchemeId();
+	if (m_project && !m_channel_uuids.isEmpty()) {
+		const PlcManager &manager = m_project->plcManager();
+		QUuid device_uuid;
+		bool found = false;
+		for (const PlcStation &station : manager.stations) {
+			for (const PlcDevice &device : station.devices) {
+				for (const PlcModule &module : device.modules)
+					for (const PlcChannel &channel : module.channels)
+						if (!found && m_channel_uuids.contains(channel.uuid)) {
+							device_uuid = device.uuid;
+							found = true;
+						}
+			}
+		}
+		for (const PlcAddressSchemeConfig &scheme : manager.address_schemes)
+			if (found && scheme.device_uuid == device_uuid
+					&& PlcAddressing::isSupportedScheme(scheme.scheme_id))
+				default_scheme = scheme.scheme_id.trimmed();
+	}
+	for (const QString &scheme_id : PlcAddressing::schemeIds()) {
+		m_scheme->addItem(PlcAddressing::schemeDisplayName(scheme_id), scheme_id);
+		if (scheme_id == default_scheme)
+			m_scheme->setCurrentIndex(m_scheme->count() - 1);
+	}
+	options->addWidget(m_scheme);
 	options->addWidget(new QLabel(tr("Address mode:"), this));
 	m_mode = new QComboBox(this);
 	m_mode->setObjectName(QStringLiteral("plc_addressing_mode"));
@@ -99,6 +128,8 @@ PlcAddressingDialog::PlcAddressingDialog(QETProject *project,
 			this, [this]() {refreshPreview();});
 	connect(m_mode, qOverload<int>(&QComboBox::currentIndexChanged),
 			this, [this](int) {refreshPreview();});
+	connect(m_scheme, qOverload<int>(&QComboBox::currentIndexChanged),
+			this, [this](int) {refreshPreview();});
 	layout->addWidget(buttons);
 
 	refreshPreview();
@@ -114,6 +145,12 @@ PlcAddressAllocationMode PlcAddressingDialog::mode() const
 	return m_mode
 			? static_cast<PlcAddressAllocationMode>(m_mode->currentData().toInt())
 			: PlcAddressAllocationMode::FirstFree;
+}
+
+QString PlcAddressingDialog::schemeId() const
+{
+	return m_scheme ? m_scheme->currentData().toString()
+					: PlcAddressing::defaultSchemeId();
 }
 
 QString PlcAddressingDialog::errorText() const
@@ -152,7 +189,8 @@ void PlcAddressingDialog::refreshPreview()
 	QString error;
 	const QList<PlcAddressProposal> addresses =
 			PlcEditService::previewAutoAddress(
-				m_project, m_channel_uuids, onlyEmpty(), mode(), &error);
+				m_project, m_channel_uuids, onlyEmpty(), mode(), &error,
+				schemeId());
 	QHash<QUuid, PlcAddressProposal> address_by_channel;
 	if (error.isEmpty())
 		for (const PlcAddressProposal &proposal : addresses)
@@ -220,7 +258,7 @@ void PlcAddressingDialog::apply()
 	QString error;
 	if (!PlcEditService::applyAddressing(
 				m_project, m_channel_uuids, onlyEmpty(), mode(), true,
-				&error)) {
+				&error, schemeId())) {
 		m_status->setText(error.isEmpty() ? tr("No changes to apply.") : error);
 		return;
 	}

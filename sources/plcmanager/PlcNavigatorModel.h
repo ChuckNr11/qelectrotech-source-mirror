@@ -42,6 +42,7 @@ enum class PlcNavigatorIssueKind {
 	MissingTag,
 	DuplicateAddress,
 	DuplicateTag,
+	DuplicateTagOtherOwner,
 	OrphanPlacement
 };
 

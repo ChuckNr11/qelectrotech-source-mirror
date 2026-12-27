@@ -1025,6 +1025,8 @@ QString PlcNavigatorDockWidget::issueShortText(PlcNavigatorIssueKind kind) const
 			return tr("Duplicate address");
 		case PlcNavigatorIssueKind::DuplicateTag:
 			return tr("Duplicate tag");
+		case PlcNavigatorIssueKind::DuplicateTagOtherOwner:
+			return tr("Duplicate tag in another CPU");
 		case PlcNavigatorIssueKind::OrphanPlacement:
 			return tr("Orphaned placement");
 	}
@@ -1053,6 +1055,7 @@ QString PlcNavigatorDockWidget::issueListText(
 			 PlcNavigatorIssueKind::MissingTag,
 			 PlcNavigatorIssueKind::DuplicateAddress,
 			 PlcNavigatorIssueKind::DuplicateTag,
+			 PlcNavigatorIssueKind::DuplicateTagOtherOwner,
 			 PlcNavigatorIssueKind::OrphanPlacement}) {
 		if (kinds.contains(kind))
 			texts << issueShortText(kind);

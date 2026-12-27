@@ -140,12 +140,14 @@ class PlcEditService
 		static QList<PlcAddressProposal> previewAutoAddress(
 				QETProject *project, const QList<QUuid> &channel_uuids,
 				bool only_empty, PlcAddressAllocationMode mode,
-				QString *error = nullptr);
+				QString *error = nullptr,
+				const QString &scheme_override = QString());
 		/// Apply the previewed address assignments as one undo step.
 		static bool autoAddressChannels(
 				QETProject *project, const QList<QUuid> &channel_uuids,
 				bool only_empty, PlcAddressAllocationMode mode,
-				QString *error = nullptr);
+				QString *error = nullptr,
+				const QString &scheme_override = QString());
 
 		/// Preview tag suggestions from function text for the given channels.
 		static QList<PlcTagProposal> previewTags(
@@ -159,7 +161,8 @@ class PlcEditService
 		static bool applyAddressing(
 				QETProject *project, const QList<QUuid> &channel_uuids,
 				bool only_empty, PlcAddressAllocationMode mode,
-				bool generate_tags, QString *error = nullptr);
+				bool generate_tags, QString *error = nullptr,
+				const QString &scheme_override = QString());
 };
 
 #endif // PLCEDITSERVICE_H

@@ -114,6 +114,95 @@ private slots:
 		QVERIFY(!error.isEmpty());
 	}
 
+	void additionalSchemesAndTagScope()
+	{
+		QVERIFY(PlcAddressing::schemeIds().size() >= 4);
+		for (const QString &id : PlcAddressing::schemeIds())
+			QVERIFY(!PlcAddressing::schemeDisplayName(id).isEmpty());
+
+		PlcStructuredAddress address =
+				PlcAddressing::parse(QStringLiteral("%IX0.0"),
+									 QStringLiteral("iec_61131"));
+		QVERIFY(address.valid);
+		QCOMPARE(address.area, PlcAddressArea::Input);
+		QCOMPARE(address.offset_bits, 0);
+		QCOMPARE(address.length_bits, 1);
+		QCOMPARE(PlcAddressing::format(address), QStringLiteral("%IX0.0"));
+		address = PlcAddressing::parse(QStringLiteral("%QW4"),
+									   QStringLiteral("iec_61131"));
+		QVERIFY(address.valid);
+		QCOMPARE(address.area, PlcAddressArea::Output);
+		QCOMPARE(address.offset_bits, 32);
+		QCOMPARE(address.length_bits, 16);
+		QCOMPARE(PlcAddressing::format(address), QStringLiteral("%QW4"));
+		QVERIFY(!PlcAddressing::parse(QStringLiteral("%PIW0"),
+									  QStringLiteral("iec_61131")).valid);
+
+		address = PlcAddressing::parse(QStringLiteral("%I0.0"),
+									   QStringLiteral("beckhoff_twincat"));
+		QVERIFY(address.valid);
+		QCOMPARE(PlcAddressing::format(address), QStringLiteral("%I0.0"));
+		address = PlcAddressing::parse(QStringLiteral("%IW0"),
+									   QStringLiteral("beckhoff_twincat"));
+		QVERIFY(address.valid);
+		QCOMPARE(address.length_bits, 16);
+
+		QString rock_error;
+		QVERIFY2(PlcAddressing::parse(QStringLiteral("Local:1:I.Data.0"),
+									  QStringLiteral("rockwell_logix"),
+									  &address, &rock_error),
+				 qPrintable(rock_error));
+		QCOMPARE(address.area, PlcAddressArea::Input);
+		QCOMPARE(address.offset_bits, 32);
+		QCOMPARE(address.length_bits, 1);
+		QCOMPARE(PlcAddressing::format(address),
+				 QStringLiteral("Local:1:I.Data.0"));
+		address = PlcAddressing::parse(QStringLiteral("Local:2:O.Data.5"),
+									   QStringLiteral("rockwell_logix"));
+		QVERIFY(address.valid);
+		QCOMPARE(address.area, PlcAddressArea::Output);
+		QCOMPARE(address.offset_bits, 69);
+		QCOMPARE(PlcAddressing::format(address),
+				 QStringLiteral("Local:2:O.Data.5"));
+		address = PlcAddressing::parse(QStringLiteral("Local:1:I.Data"),
+									   QStringLiteral("rockwell_logix"));
+		QVERIFY(address.valid);
+		QCOMPARE(address.length_bits, 32);
+		QCOMPARE(address.offset_bits, 32);
+		QCOMPARE(PlcAddressing::format(address),
+				 QStringLiteral("Local:1:I.Data"));
+		for (const QString &invalid : {
+			 QStringLiteral("Local:1:X.Data.0"),
+			 QStringLiteral("Local:1:I.Data.32"),
+			 QStringLiteral("Local:-1:I.Data.0"),
+			 QStringLiteral("Local:1:I:Other")}) {
+			QVERIFY(!PlcAddressing::parse(invalid,
+										  QStringLiteral("rockwell_logix")).valid);
+		}
+		PlcStructuredAddress built;
+		QString error;
+		QVERIFY2(PlcAddressing::fromBits(
+					 PlcAddressArea::Input, 37, 1,
+					 QStringLiteral("rockwell_logix"), &built, &error),
+				 qPrintable(error));
+		QCOMPARE(built.raw, QStringLiteral("Local:1:I.Data.5"));
+		QVERIFY2(PlcAddressing::fromBits(
+					 PlcAddressArea::Output, 64, 32,
+					 QStringLiteral("rockwell_logix"), &built, &error),
+				 qPrintable(error));
+		QCOMPARE(built.raw, QStringLiteral("Local:2:O.Data"));
+		QVERIFY(!PlcAddressing::fromBits(
+					PlcAddressArea::Input, 0, 16,
+					QStringLiteral("rockwell_logix"), &built, &error));
+
+		const PlcTagScope previous = PlcAddressing::tagScope();
+		PlcAddressing::setTagScope(PlcTagScope::Project);
+		QCOMPARE(PlcAddressing::tagScope(), PlcTagScope::Project);
+		PlcAddressing::setTagScope(PlcTagScope::AddressOwner);
+		QCOMPARE(PlcAddressing::tagScope(), PlcTagScope::AddressOwner);
+		PlcAddressing::setTagScope(previous);
+	}
+
 	void addressValidationChecksChannelData()
 	{
 		PlcChannel channel;
@@ -233,7 +322,10 @@ private slots:
 					QStringLiteral("plc_addressing_mode"));
 		auto *apply = dialog.findChild<QPushButton *>(
 					QStringLiteral("plc_addressing_apply"));
-		QVERIFY(table && only_empty && mode && apply);
+		auto *scheme = dialog.findChild<QComboBox *>(
+					QStringLiteral("plc_addressing_scheme"));
+		QVERIFY(table && only_empty && mode && apply && scheme);
+		QCOMPARE(scheme->count(), PlcAddressing::schemeIds().size());
 		QVERIFY(only_empty->isChecked());
 		QCOMPARE(dialog.mode(), PlcAddressAllocationMode::FirstFree);
 		QCOMPARE(table->rowCount(), 1);
@@ -245,6 +337,12 @@ private slots:
 		QCOMPARE(dialog.mode(), PlcAddressAllocationMode::Append);
 		QCOMPARE(table->item(0, 2)->text(), QStringLiteral("%I72.0"));
 		mode->setCurrentIndex(0);
+		scheme->setCurrentIndex(1);
+		QCOMPARE(dialog.schemeId(), QStringLiteral("iec_61131"));
+		QCOMPARE(table->item(0, 2)->text(), QStringLiteral("%IX0.0"));
+		scheme->setCurrentIndex(0);
+		QCOMPARE(dialog.schemeId(), QStringLiteral("siemens_s7"));
+		QCOMPARE(table->item(0, 2)->text(), QStringLiteral("%I0.0"));
 
 		QTest::mouseClick(apply, Qt::LeftButton);
 		QCOMPARE(dialog.result(), int(QDialog::Accepted));
