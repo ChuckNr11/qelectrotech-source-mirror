@@ -22,10 +22,13 @@
 #include "container/qetzip.h"
 #include "qetproject.h"
 
+#include <QDate>
 #include <QDir>
+#include <cmath>
 #include <QFile>
 #include <QHash>
 #include <QMap>
+#include <QRegularExpression>
 #include <QSet>
 #include <QSettings>
 #include <QStringDecoder>
@@ -412,6 +415,53 @@ bool applyStationFields(PlcStation &station, const PlcIoImportRow &row)
 	return changed;
 }
 
+bool isExcelDateFormat(int num_fmt_id, const QString &format_code)
+{
+	if ((num_fmt_id >= 14 && num_fmt_id <= 22)
+			|| (num_fmt_id >= 27 && num_fmt_id <= 36)
+			|| (num_fmt_id >= 45 && num_fmt_id <= 47)
+			|| (num_fmt_id >= 50 && num_fmt_id <= 58))
+		return true;
+	QString code = format_code;
+	code.remove(QRegularExpression(
+			QStringLiteral("\"[^\"]*\"|\\[[^\\]]*\\]|\\\\.")));
+	code = code.toLower();
+	return code.contains(QLatin1Char('y'))
+			|| code.contains(QLatin1Char('d'))
+			|| code.contains(QLatin1Char('h'))
+			|| code.contains(QLatin1Char('s'))
+			|| code.contains(QLatin1Char('m'));
+}
+
+QString excelDateText(const QString &raw, bool date_1904)
+{
+	bool ok = false;
+	const double serial = raw.toDouble(&ok);
+	if (!ok || serial < 0.0)
+		return raw;
+	qint64 days = qint64(std::floor(serial));
+	if (days >= 60 && !date_1904)
+		--days;
+	const QDate base = date_1904 ? QDate(1904, 1, 1)
+								 : QDate(1899, 12, 31);
+	const QDate date = base.addDays(days);
+	if (!date.isValid())
+		return raw;
+	qint64 seconds = qRound((serial - std::floor(serial)) * 86400.0);
+	if (seconds >= 86400)
+		seconds %= 86400;
+	if (seconds == 0)
+		return date.toString(Qt::ISODate);
+	const int hour = int(seconds / 3600);
+	const int minute = int((seconds % 3600) / 60);
+	const int second = int(seconds % 60);
+	return QStringLiteral("%1 %2:%3:%4")
+			.arg(date.toString(Qt::ISODate))
+			.arg(hour, 2, 10, QLatin1Char('0'))
+			.arg(minute, 2, 10, QLatin1Char('0'))
+			.arg(second, 2, 10, QLatin1Char('0'));
+}
+
 bool applyFieldDevice(PlcManager &manager, const QUuid &channel_uuid,
 					  const QString &field_device)
 {
@@ -675,11 +725,20 @@ bool PlcIoImport::readXlsxFile(const QString &path, const QString &sheet_name,
 		if (xml.hasError())
 			return setError(error, tr("Could not read xl/_rels/workbook.xml.rels."));
 	}
+	bool date_1904 = false;
 	{
 		QXmlStreamReader xml(files.value(QStringLiteral("xl/workbook.xml")));
 		while (!xml.atEnd()) {
 			xml.readNext();
-			if (!xml.isStartElement() || xml.name() != QLatin1String("sheet"))
+			if (!xml.isStartElement())
+				continue;
+			if (xml.name() == QLatin1String("workbookPr")) {
+				const QString flag = xml.attributes().value(
+							QStringLiteral("date1904")).toString().toLower();
+				date_1904 = flag == QLatin1String("1") || flag == QLatin1String("true");
+				continue;
+			}
+			if (xml.name() != QLatin1String("sheet"))
 				continue;
 			const QString name = xml.attributes().value(QStringLiteral("name")).toString();
 			QString rel_id;
@@ -738,12 +797,46 @@ bool PlcIoImport::readXlsxFile(const QString &path, const QString &sheet_name,
 			return setError(error, tr("Could not read xl/sharedStrings.xml."));
 	}
 
+	QHash<int, QString> custom_formats;
+	QList<int> cell_style_formats;
+	const QByteArray styles_xml = files.value(QStringLiteral("xl/styles.xml"));
+	if (!styles_xml.isEmpty()) {
+		QXmlStreamReader xml(styles_xml);
+		while (!xml.atEnd()) {
+			xml.readNext();
+			if (!xml.isStartElement())
+				continue;
+			if (xml.name() == QLatin1String("numFmt")) {
+				bool ok = false;
+				const int id = xml.attributes().value(
+							QStringLiteral("numFmtId")).toString().toInt(&ok);
+				if (ok)
+					custom_formats.insert(id, xml.attributes().value(
+								QStringLiteral("formatCode")).toString());
+			} else if (xml.name() == QLatin1String("xf")
+					   && xml.attributes().hasAttribute(QStringLiteral("numFmtId"))) {
+				bool ok = false;
+				const int id = xml.attributes().value(
+							QStringLiteral("numFmtId")).toString().toInt(&ok);
+				if (ok)
+					cell_style_formats << id;
+			}
+		}
+	}
+	const auto is_date_style = [&custom_formats, &cell_style_formats](int style) {
+		if (style < 0 || style >= cell_style_formats.size())
+			return false;
+		const int id = cell_style_formats.at(style);
+		return isExcelDateFormat(id, custom_formats.value(id));
+	};
+
 	QMap<int, QMap<int, QString>> matrix;
 	{
 		QXmlStreamReader xml(files.value(sheet_path));
 		int current_row = 0;
 		int current_col = -1;
 		int last_col = -1;
+		int cell_style = -1;
 		QString cell_type;
 		QString cell_value;
 		QString inline_value;
@@ -771,6 +864,11 @@ bool PlcIoImport::readXlsxFile(const QString &path, const QString &sheet_name,
 					current_col = letters ? qMax(0, col - 1) : last_col + 1;
 					last_col = current_col;
 					cell_type = xml.attributes().value(QStringLiteral("t")).toString();
+					bool style_ok = false;
+					cell_style = xml.attributes().value(QStringLiteral("s"))
+							.toString().toInt(&style_ok);
+					if (!style_ok)
+						cell_style = -1;
 					cell_value.clear();
 					inline_value.clear();
 				} else if (xml.name() == QLatin1String("v")) {
@@ -792,6 +890,9 @@ bool PlcIoImport::readXlsxFile(const QString &path, const QString &sheet_name,
 				} else if (cell_type == QLatin1String("b")) {
 					value = cell_value == QLatin1String("1")
 							? QStringLiteral("TRUE") : QStringLiteral("FALSE");
+				} else if (cell_type.isEmpty() || cell_type == QLatin1String("n")) {
+					value = is_date_style(cell_style)
+							? excelDateText(cell_value, date_1904) : cell_value;
 				} else {
 					value = cell_value;
 				}

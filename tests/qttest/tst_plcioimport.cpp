@@ -254,6 +254,58 @@ private slots:
 		PlcIoImport::setLastDirectory(previous);
 	}
 
+	void xlsxDateCellsConvertUsingStyles()
+	{
+		QTemporaryDir dir;
+		QVERIFY(dir.isValid());
+		const QString path = dir.filePath(QStringLiteral("dates.xlsx"));
+		QList<QetZip::Entry> entries;
+		entries << QetZip::Entry{QStringLiteral("xl/workbook.xml"),
+			QByteArrayLiteral(
+				"<?xml version=\"1.0\"?>"
+				"<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" "
+				"xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">"
+				"<sheets><sheet name=\"Dates\" sheetId=\"1\" r:id=\"rId1\"/></sheets>"
+				"</workbook>"), true};
+		entries << QetZip::Entry{QStringLiteral("xl/_rels/workbook.xml.rels"),
+			QByteArrayLiteral(
+				"<?xml version=\"1.0\"?>"
+				"<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+				"<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" "
+				"Target=\"worksheets/sheet1.xml\"/></Relationships>"), true};
+		entries << QetZip::Entry{QStringLiteral("xl/styles.xml"),
+			QByteArrayLiteral(
+				"<?xml version=\"1.0\"?>"
+				"<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
+				"<numFmts count=\"1\"><numFmt numFmtId=\"164\" "
+				"formatCode=\"yyyy-mm-dd hh:mm:ss\"/></numFmts>"
+				"<cellXfs count=\"2\"><xf numFmtId=\"14\"/>"
+				"<xf numFmtId=\"164\"/></cellXfs></styleSheet>"), true};
+		entries << QetZip::Entry{QStringLiteral("xl/worksheets/sheet1.xml"),
+			QByteArrayLiteral(
+				"<?xml version=\"1.0\"?>"
+				"<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
+				"<sheetData>"
+				"<row r=\"1\">"
+				"<c r=\"A1\" t=\"inlineStr\"><is><t>Date</t></is></c>"
+				"<c r=\"B1\" t=\"inlineStr\"><is><t>DateTime</t></is></c>"
+				"<c r=\"C1\" t=\"inlineStr\"><is><t>Text</t></is></c>"
+				"</row><row r=\"2\">"
+				"<c r=\"A2\" s=\"0\"><v>45292</v></c>"
+				"<c r=\"B2\" s=\"1\"><v>45292.5</v></c>"
+				"<c r=\"C2\" t=\"inlineStr\"><is><t>01</t></is></c>"
+				"</row></sheetData></worksheet>"), true};
+		QString error;
+		QVERIFY2(QetZip::write(path, entries, &error), qPrintable(error));
+		PlcTableData data;
+		QVERIFY2(PlcIoImport::readXlsxFile(path, QStringLiteral("Dates"),
+										   &data, &error), qPrintable(error));
+		QCOMPARE(data.rows.size(), 1);
+		QCOMPARE(data.rows.first().at(0), QStringLiteral("2024-01-01"));
+		QCOMPARE(data.rows.first().at(1), QStringLiteral("2024-01-01 12:00:00"));
+		QCOMPARE(data.rows.first().at(2), QStringLiteral("01"));
+	}
+
 	void mappingDetectsCommonHeaders()
 	{
 		const QHash<QString, int> map = PlcIoImport::detectColumnMapping({
