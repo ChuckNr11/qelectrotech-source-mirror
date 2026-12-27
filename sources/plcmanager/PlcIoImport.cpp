@@ -1524,6 +1524,245 @@ bool PlcIoImport::apply(QETProject *project, const PlcIoImportPreview &preview,
 	return true;
 }
 
+QStringList PlcIoImport::catalogTargetFields()
+{
+	return {QStringLiteral("catalog"), QStringLiteral("manufacturer"),
+			QStringLiteral("series"), QStringLiteral("device"),
+			QStringLiteral("device_type"), QStringLiteral("device_order_number"),
+			QStringLiteral("module"), QStringLiteral("module_type"),
+			QStringLiteral("order_number"), QStringLiteral("module_comment"),
+			QStringLiteral("channel"), QStringLiteral("io_type"),
+			QStringLiteral("signal_kind"), QStringLiteral("data_type"),
+			QStringLiteral("address_width"), QStringLiteral("terminal"),
+			QStringLiteral("comment")};
+}
+
+QString PlcIoImport::catalogTargetFieldLabel(const QString &key)
+{
+	if (key == QLatin1String("catalog")) return tr("Catalog");
+	if (key == QLatin1String("manufacturer")) return tr("Manufacturer");
+	if (key == QLatin1String("series")) return tr("Series");
+	if (key == QLatin1String("device")) return tr("Device / CPU");
+	if (key == QLatin1String("device_type")) return tr("Device type");
+	if (key == QLatin1String("device_order_number"))
+		return tr("Device order number");
+	if (key == QLatin1String("module")) return tr("Module");
+	if (key == QLatin1String("module_type")) return tr("Module type");
+	if (key == QLatin1String("order_number")) return tr("Module order number");
+	if (key == QLatin1String("module_comment")) return tr("Module comment");
+	if (key == QLatin1String("channel")) return tr("Channel number");
+	if (key == QLatin1String("io_type")) return tr("Direction / IO type");
+	if (key == QLatin1String("signal_kind")) return tr("Signal kind");
+	if (key == QLatin1String("data_type")) return tr("Data type");
+	if (key == QLatin1String("address_width")) return tr("Address width (bits)");
+	if (key == QLatin1String("terminal")) return tr("Terminal");
+	if (key == QLatin1String("comment")) return tr("Channel comment");
+	return key;
+}
+
+QHash<QString, int> PlcIoImport::detectCatalogColumnMapping(
+		const QStringList &headers)
+{
+	struct Alias { const char *alias; const char *target; };
+	static const Alias aliases[] = {
+		{"catalog", "catalog"}, {"katalog", "catalog"},
+		{"manufacturer", "manufacturer"}, {"hersteller", "manufacturer"},
+		{"series", "series"}, {"serie", "series"}, {"familie", "series"},
+		{"device", "device"}, {"device type", "device_type"},
+		{"geraetetyp", "device_type"}, {"cpu type", "device_type"},
+		{"device order number", "device_order_number"},
+		{"cpu bestellnummer", "device_order_number"},
+		{"module", "module"}, {"modul", "module"},
+		{"module type", "module_type"}, {"modultyp", "module_type"},
+		{"type", "module_type"}, {"typ", "module_type"},
+		{"order number", "order_number"}, {"bestellnummer", "order_number"},
+		{"modul bestellnummer", "order_number"},
+		{"module comment", "module_comment"}, {"modulkommentar", "module_comment"},
+		{"channel", "channel"}, {"kanal", "channel"},
+		{"channel number", "channel"}, {"kanalnummer", "channel"},
+		{"io type", "io_type"}, {"io", "io_type"}, {"richtung", "io_type"},
+		{"direction", "io_type"},
+		{"signal", "signal_kind"}, {"signal kind", "signal_kind"},
+		{"signalart", "signal_kind"},
+		{"data type", "data_type"}, {"datatype", "data_type"},
+		{"datentyp", "data_type"},
+		{"address width", "address_width"}, {"addresswidth", "address_width"},
+		{"breite", "address_width"}, {"bit width", "address_width"},
+		{"terminal", "terminal"}, {"klemme", "terminal"},
+		{"anschluss", "terminal"}, {"pin", "terminal"},
+		{"comment", "comment"}, {"kommentar", "comment"},
+		{"bemerkung", "comment"}
+	};
+	QHash<QString, int> mapping;
+	const QStringList normalized = normalizedHeaders(headers);
+	for (int i = 0 ; i < normalized.size() ; ++i) {
+		for (const Alias &entry : aliases) {
+			const QString alias = normalizedHeaders(
+						{QString::fromUtf8(entry.alias)}).value(0);
+			const QString target = QString::fromLatin1(entry.target);
+			if (normalized.at(i) == alias && !mapping.contains(target)) {
+				mapping.insert(target, i);
+				break;
+			}
+		}
+	}
+	return mapping;
+}
+
+PlcCatalog PlcIoImport::buildCatalog(
+		const PlcTableData &data, const PlcCatalogImportOptions &options,
+		QString *error)
+{
+	if (error)
+		error->clear();
+	if (data.rows.isEmpty()) {
+		setError(error, tr("No data rows loaded."));
+		return PlcCatalog();
+	}
+	const auto cell = [&options](const QStringList &row, const QString &target) {
+		const int column = options.column_map.value(target, -1);
+		return column >= 0 && column < row.size()
+				? row.at(column).trimmed() : QString();
+	};
+	PlcCatalog catalog;
+	catalog.version = 1;
+	catalog.uuid = QUuid::createUuid();
+	catalog.name = options.catalog_name.trimmed();
+	catalog.manufacturer = options.manufacturer.trimmed();
+	catalog.series = options.series.trimmed();
+	catalog.comment = options.comment.trimmed();
+
+	QHash<QString, QString> channel_numbers;
+	QHash<QString, int> module_indexes;
+	for (const QStringList &row : data.rows) {
+		if (catalog.name.isEmpty())
+			catalog.name = cell(row, QStringLiteral("catalog"));
+		if (catalog.manufacturer.isEmpty())
+			catalog.manufacturer = cell(row, QStringLiteral("manufacturer"));
+		if (catalog.series.isEmpty())
+			catalog.series = cell(row, QStringLiteral("series"));
+		const QString device_name = cell(row, QStringLiteral("device"));
+		const QString device_type = cell(row, QStringLiteral("device_type"));
+		const QString device_order = cell(row, QStringLiteral("device_order_number"));
+		QString device_key = device_name + QLatin1Char('|') + device_type
+				+ QLatin1Char('|') + device_order;
+		if (!device_key.isEmpty() && device_key != QLatin1String("||")) {
+			bool found = false;
+			for (const PlcCatalogDevice &device : catalog.devices)
+				if (device.name == device_name && device.type == device_type
+						&& device.order_number == device_order)
+					found = true;
+			if (!found) {
+				PlcCatalogDevice device;
+				device.uuid = QUuid::createUuid();
+				device.kind = QStringLiteral("cpu");
+				device.name = device_name;
+				device.manufacturer = catalog.manufacturer;
+				device.type = device_type;
+				device.order_number = device_order;
+				catalog.devices.append(device);
+			}
+		}
+		const QString module_name = cell(row, QStringLiteral("module"));
+		const QString module_type = cell(row, QStringLiteral("module_type"));
+		const QString module_order = cell(row, QStringLiteral("order_number"));
+		if (module_name.isEmpty() && module_type.isEmpty()
+				&& module_order.isEmpty())
+			continue;
+		const QString module_key = device_key + QLatin1Char('|') + module_name
+				+ QLatin1Char('|') + module_type + QLatin1Char('|') + module_order;
+		PlcCatalogModule *module = nullptr;
+		if (module_indexes.contains(module_key))
+			module = &catalog.modules[module_indexes.value(module_key)];
+		if (!module) {
+			PlcCatalogModule created;
+			created.uuid = QUuid::createUuid();
+			created.name = module_name.isEmpty() ? module_type : module_name;
+			created.manufacturer = catalog.manufacturer;
+			created.type = module_type;
+			created.order_number = module_order;
+			created.article_ref = module_order;
+			created.comment = cell(row, QStringLiteral("module_comment"));
+			catalog.modules.append(created);
+			module = &catalog.modules.last();
+			module_indexes.insert(module_key, catalog.modules.size() - 1);
+		}
+		const QString channel_text = cell(row, QStringLiteral("channel"));
+		bool number_ok = false;
+		int channel_number = channel_text.toInt(&number_ok);
+		if (!channel_text.isEmpty() && (!number_ok || channel_number < 0)) {
+			setError(error, tr("Channel number '%1' is invalid.").arg(channel_text));
+			return PlcCatalog();
+		}
+		if (channel_text.isEmpty())
+			channel_number = module->channels.size();
+		const QString io_raw = cell(row, QStringLiteral("io_type"));
+		QString io_type;
+		QString signal_kind;
+		normalizeIo(&io_type, &signal_kind,
+					io_raw, cell(row, QStringLiteral("signal_kind")));
+		QString data_type = normalizeDataType(
+					cell(row, QStringLiteral("data_type")));
+		PlcCatalogChannelTemplate channel;
+		channel.uuid = QUuid::createUuid();
+		channel.number = channel_number;
+		channel.io_type = io_type;
+		channel.signal_kind = signal_kind;
+		channel.data_type = data_type;
+		const QString width_text = cell(row, QStringLiteral("address_width"));
+		if (!width_text.isEmpty()) {
+			bool width_ok = false;
+			channel.address_width = width_text.toInt(&width_ok);
+			if (!width_ok && data_type.isEmpty()) {
+				setError(error, tr("Address width '%1' is invalid.").arg(width_text));
+				return PlcCatalog();
+			}
+		}
+		if (channel.address_width <= 0) {
+			const int type_bits = data_type == QLatin1String("bool") ? 1
+					: data_type == QLatin1String("byte") ? 8
+					: data_type == QLatin1String("int") ? 16
+					: data_type == QLatin1String("real")
+					  || data_type == QLatin1String("dword") ? 32 : 0;
+			channel.address_width = type_bits;
+		}
+		channel.terminal = cell(row, QStringLiteral("terminal"));
+		channel.comment = cell(row, QStringLiteral("comment"));
+		if (!channel.terminal.isEmpty()) {
+			for (const PlcTerminal &terminal : module->terminals)
+				if (terminal.name == channel.terminal) {
+					channel.terminal_uuid = terminal.uuid;
+					break;
+				}
+			if (channel.terminal_uuid.isNull()) {
+				PlcTerminal terminal;
+				terminal.uuid = QUuid::createUuid();
+				terminal.number = QString::number(channel.number);
+				terminal.name = channel.terminal;
+				terminal.kind = QStringLiteral("io");
+				module->terminals.append(terminal);
+				channel.terminal_uuid = terminal.uuid;
+			}
+		}
+		const QString unique_key = module_key + QLatin1Char('/')
+				+ QString::number(channel.number);
+		if (channel_numbers.contains(unique_key)) {
+			setError(error, tr("Duplicate channel %1 in import file.")
+					 .arg(channel.number));
+			return PlcCatalog();
+		}
+		channel_numbers.insert(unique_key, channel.uuid.toString());
+		module->channels.append(channel);
+	}
+	if (catalog.name.isEmpty())
+		catalog.name = QStringLiteral("Imported PLC catalog");
+	if (catalog.modules.isEmpty()) {
+		setError(error, tr("No catalog modules found."));
+		return PlcCatalog();
+	}
+	return catalog;
+}
+
 QString PlcIoImport::stateLabel(PlcIoImportState state)
 {
 	switch (state) {

@@ -20,6 +20,7 @@
 #define PLCIOIMPORT_H
 
 #include "PlcAddressing.h"
+#include "PlcCatalog.h"
 #include "PlcModel.h"
 
 #include <QCoreApplication>
@@ -75,6 +76,15 @@ struct PlcIoImportOptions
 	QString default_station = QStringLiteral("Station_1");
 	QString default_device = QStringLiteral("Device_1");
 	QString default_module = QStringLiteral("Module");
+};
+
+struct PlcCatalogImportOptions
+{
+	QString catalog_name;
+	QString manufacturer;
+	QString series;
+	QString comment;
+	QHash<QString, int> column_map;
 };
 
 struct PlcIoImportRow
@@ -159,6 +169,15 @@ class PlcIoImport
 				QString *error = nullptr);
 
 		static QString stateLabel(PlcIoImportState state);
+
+		static QStringList catalogTargetFields();
+		static QString catalogTargetFieldLabel(const QString &key);
+		static QHash<QString, int> detectCatalogColumnMapping(
+				const QStringList &headers);
+		static PlcCatalog buildCatalog(
+				const PlcTableData &data,
+				const PlcCatalogImportOptions &options,
+				QString *error = nullptr);
 };
 
 #endif // PLCIOIMPORT_H

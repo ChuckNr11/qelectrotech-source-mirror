@@ -533,6 +533,64 @@ private slots:
 		QCOMPARE(preview.rows.first().channel.io_type, QStringLiteral("input"));
 	}
 
+	void catalogImportBuildsModulesAndChannels()
+	{
+		QByteArray csv(
+				"Catalog;Manufacturer;Series;Device;Device type;Device order number;"
+				"Module;Module type;Order number;Module comment;Channel;IO;Signal;"
+				"DataType;Address width;Terminal;Comment\n");
+		csv += "S7 Test;Siemens;S7-1500;CPU 1516;CPU;6ES7 516;DI 16x24VDC;SM 521;"
+			   "6ES7 521;Digital input;0;DI;digital;bool;;X1;Input 0\n";
+		csv += "S7 Test;Siemens;S7-1500;CPU 1516;CPU;6ES7 516;DI 16x24VDC;SM 521;"
+			   "6ES7 521;Digital input;1;DI;digital;bool;;X2;Input 1\n";
+		csv += "S7 Test;Siemens;S7-1500;CPU 1516;CPU;6ES7 516;AI 8xU/I;SM 531;"
+			   "6ES7 531;Analog;0;AI;analog;int;16;X3;Level\n";
+		PlcTableData data;
+		QString error;
+		QVERIFY2(PlcIoImport::readCsvBytes(csv, QString(), &data, &error),
+				 qPrintable(error));
+		PlcCatalogImportOptions options;
+		options.column_map = PlcIoImport::detectCatalogColumnMapping(data.headers);
+		QCOMPARE(options.column_map.value(QStringLiteral("catalog")), 0);
+		QCOMPARE(options.column_map.value(QStringLiteral("module")), 6);
+		QCOMPARE(options.column_map.value(QStringLiteral("address_width")), 14);
+		QCOMPARE(options.column_map.value(QStringLiteral("terminal")), 15);
+		const PlcCatalog catalog = PlcIoImport::buildCatalog(data, options, &error);
+		QVERIFY2(!catalog.isNull(), qPrintable(error));
+		QCOMPARE(catalog.name, QStringLiteral("S7 Test"));
+		QCOMPARE(catalog.manufacturer, QStringLiteral("Siemens"));
+		QCOMPARE(catalog.series, QStringLiteral("S7-1500"));
+		QCOMPARE(catalog.devices.size(), 1);
+		QCOMPARE(catalog.devices.first().name, QStringLiteral("CPU 1516"));
+		QCOMPARE(catalog.modules.size(), 2);
+		const PlcCatalogModule &di = catalog.modules.at(0);
+		QCOMPARE(di.name, QStringLiteral("DI 16x24VDC"));
+		QCOMPARE(di.type, QStringLiteral("SM 521"));
+		QCOMPARE(di.order_number, QStringLiteral("6ES7 521"));
+		QCOMPARE(di.channels.size(), 2);
+		QCOMPARE(di.channels.at(0).number, 0);
+		QCOMPARE(di.channels.at(0).io_type, QStringLiteral("input"));
+		QCOMPARE(di.channels.at(0).data_type, QStringLiteral("bool"));
+		QCOMPARE(di.channels.at(0).address_width, 1);
+		QCOMPARE(di.channels.at(0).terminal, QStringLiteral("X1"));
+		QVERIFY(!di.channels.at(0).terminal_uuid.isNull());
+		QCOMPARE(di.terminals.size(), 2);
+		const PlcCatalogModule &ai = catalog.modules.at(1);
+		QCOMPARE(ai.name, QStringLiteral("AI 8xU/I"));
+		QCOMPARE(ai.channels.first().address_width, 16);
+		QCOMPARE(ai.channels.first().signal_kind, QStringLiteral("analog"));
+		QCOMPARE(ai.channels.first().comment, QStringLiteral("Level"));
+
+		QByteArray duplicate = csv;
+		duplicate += "S7 Test;Siemens;S7-1500;CPU 1516;CPU;6ES7 516;DI 16x24VDC;"
+					 "SM 521;6ES7 521;Digital input;0;DI;digital;bool;;X1;Dup\n";
+		QVERIFY2(PlcIoImport::readCsvBytes(duplicate, QString(), &data, &error),
+				 qPrintable(error));
+		options.column_map = PlcIoImport::detectCatalogColumnMapping(data.headers);
+		QVERIFY(PlcIoImport::buildCatalog(data, options, &error).isNull());
+		QVERIFY(error.contains(QStringLiteral("Duplicate channel")));
+	}
+
 	void importDialogLoadsPreviewsAndApplies()
 	{
 		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
