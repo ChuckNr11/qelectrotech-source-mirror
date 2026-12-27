@@ -43,6 +43,9 @@ class PlcEditService
 	Q_DECLARE_TR_FUNCTIONS(PlcEditService)
 
 	public:
+		/// MIME type used to drag a PLC model object onto a folio.
+		static constexpr const char *ModelMimeType =
+				"application/x-qet-plc-model-uuid";
 		static QUuid addStation(QETProject *project, const PlcStation &station,
 								int index = -1);
 		static QUuid addDevice(QETProject *project, const QUuid &station_uuid,

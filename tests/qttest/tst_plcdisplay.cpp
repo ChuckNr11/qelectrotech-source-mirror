@@ -19,6 +19,7 @@
 #include "ElementsCollection/elementslocation.h"
 #include "ElementsCollection/xmlelementcollection.h"
 #include "diagram.h"
+#include "diagramview.h"
 #include "factory/elementfactory.h"
 #include "factory/elementpicturefactory.h"
 #include "plcmanager/PlcBoundElement.h"
@@ -39,6 +40,9 @@
 #include <QComboBox>
 #include <QDir>
 #include <QDomDocument>
+#include <QDragEnterEvent>
+#include <QDropEvent>
+#include <QMimeData>
 #include <QDoubleSpinBox>
 #include <QFile>
 #include <QFileInfo>
@@ -1154,6 +1158,49 @@ private slots:
 		QVERIFY(bytes_of(first->location().xml()).contains(channel.tag));
 		QVERIFY(first_terminal->conductors().contains(wire));
 		QVERIFY(wire->isValid());
+	}
+
+	void droppedModelObjectPlacesWithDefaultTemplate()
+	{
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		Diagram *folio = project.diagrams().first();
+		QVERIFY(folio);
+		project.buildFolioToShow(folio);
+		const PlcModule &module = project.plcManager().stations.first()
+				.devices.first().modules.first();
+		DiagramView view(folio);
+		auto drop = [&view, &project](const QUuid &uuid,
+								   const QPointF &point) {
+			QMimeData mime;
+			mime.setData(QString::fromLatin1(PlcEditService::ModelMimeType),
+						 uuid.toString(QUuid::WithoutBraces).toLatin1());
+			const QPoint pos = view.mapFromScene(point);
+			QDragEnterEvent enter(pos, Qt::CopyAction, &mime,
+								  Qt::LeftButton, Qt::NoModifier);
+			QApplication::sendEvent(view.viewport(), &enter);
+			QVERIFY(enter.isAccepted());
+			QDropEvent drop_event(QPointF(pos), Qt::CopyAction, &mime,
+								  Qt::LeftButton, Qt::NoModifier);
+			QApplication::sendEvent(view.viewport(), &drop_event);
+			QVERIFY(drop_event.isAccepted());
+		};		const QPointF drop_point(150.0, 170.0);
+		drop(module.uuid, drop_point);
+		QCOMPARE(project.plcManager().placements.size(), 1);
+		const PlcPlacement &placement = project.plcManager().placements.first();
+		QCOMPARE(placement.model_uuid, module.uuid);
+		QCOMPARE(placement.role, QStringLiteral("module_card"));
+		QCOMPARE(placement.template_uuid,
+				 PlcDisplayTemplate::builtInTemplate(
+					QStringLiteral("module_card")).uuid);
+		QCOMPARE(placement.folio_uuid, folio->uuid());
+		const QPointF scene_point = view.mapToScene(view.mapFromScene(drop_point));
+		QVERIFY(qAbs(placement.x.value() - scene_point.x()) < 1.0);
+		QVERIFY(qAbs(placement.y.value() - scene_point.y()) < 1.0);
+		QCOMPARE(project.undoStack()->undoText(),
+				 QStringLiteral("Place PLC display"));
+		project.undoStack()->undo();
+		QVERIFY(project.plcManager().placements.isEmpty());
 	}
 
 	void fixtureLoadsAndKeepsItsData()

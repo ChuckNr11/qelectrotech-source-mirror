@@ -42,6 +42,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
+#include <QMimeData>
 #include <QMessageBox>
 #include <QSettings>
 #include <QStyle>
@@ -68,6 +69,62 @@ QString terminalSummary(const QList<PlcTerminal> &terminals)
 		parts << terminal.displayText();
 	return parts.join(QStringLiteral(", "));
 }
+
+QString mimeType()
+{
+	return QString::fromLatin1(PlcEditService::ModelMimeType);
+}
+
+class PlcNavigatorTreeWidget : public QTreeWidget
+{
+	public:
+		explicit PlcNavigatorTreeWidget(QWidget *parent = nullptr) :
+			QTreeWidget(parent) {}
+
+	protected:
+		QStringList mimeTypes() const override
+		{
+			return {mimeType()};
+		}
+		QMimeData *mimeData(const QList<QTreeWidgetItem *> &items) const override
+		{
+			if (items.isEmpty())
+				return nullptr;
+			const QUuid uuid(items.first()->data(
+					0, PlcNavigatorDockWidget::ObjectUuidRole).toString());
+			if (uuid.isNull())
+				return nullptr;
+			auto *data = new QMimeData();
+			data->setData(mimeType(),
+						  uuid.toString(QUuid::WithoutBraces).toLatin1());
+			return data;
+		}
+};
+
+class PlcNavigatorTableWidget : public QTableWidget
+{
+	public:
+		explicit PlcNavigatorTableWidget(QWidget *parent = nullptr) :
+			QTableWidget(parent) {}
+
+	protected:
+		QStringList mimeTypes() const override
+		{
+			return {mimeType()};
+		}
+		QMimeData *mimeData(const QList<QTableWidgetItem *> &items) const override
+		{
+			if (items.isEmpty())
+				return nullptr;
+			const QUuid uuid(items.first()->data(Qt::UserRole).toString());
+			if (uuid.isNull())
+				return nullptr;
+			auto *data = new QMimeData();
+			data->setData(mimeType(),
+						  uuid.toString(QUuid::WithoutBraces).toLatin1());
+			return data;
+		}
+};
 
 } // namespace
 
@@ -152,8 +209,10 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 	m_splitter = new QSplitter(Qt::Vertical, contents);
 	m_splitter->setChildrenCollapsible(false);
 
-	m_tree = new QTreeWidget(m_splitter);
+	m_tree = new PlcNavigatorTreeWidget(m_splitter);
 	m_tree->setObjectName(QStringLiteral("plc_navigator_tree"));
+	m_tree->setDragEnabled(true);
+	m_tree->setDragDropMode(QAbstractItemView::DragOnly);
 	m_tree->setColumnCount(3);
 	m_tree->setHeaderLabels({tr("PLC structure"), tr("Details"), tr("Status")});
 	m_tree->setAlternatingRowColors(true);
@@ -174,8 +233,10 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 		}
 	});
 
-	m_table = new QTableWidget(m_splitter);
+	m_table = new PlcNavigatorTableWidget(m_splitter);
 	m_table->setObjectName(QStringLiteral("plc_navigator_channels"));
+	m_table->setDragEnabled(true);
+	m_table->setDragDropMode(QAbstractItemView::DragOnly);
 	m_table->setColumnCount(12);
 	m_table->setHorizontalHeaderLabels({
 		tr("Tag"), tr("Address"), tr("Direction"), tr("Signal"),

@@ -74,6 +74,7 @@
 #include "utils/conductorcreator.h"
 #include "undocommand/addgraphicsobjectcommand.h"
 #include "diagram.h"
+#include "plcmanager/PlcEditService.h"
 #include <QSettings>
 #include "foliogrid.h"
 #include "diagramcontexttoolbar.h"
@@ -317,6 +318,9 @@ void DiagramView::dragEnterEvent(QDragEnterEvent *e) {
 	} else if (e -> mimeData() -> hasFormat(CabinetLayoutDeviceModel::MimeType)) {
 		if (acceptsCabinetLayoutDrop()) e -> acceptProposedAction();
 		else e -> ignore();
+	} else if (e -> mimeData() -> hasFormat(
+				   QString::fromLatin1(PlcEditService::ModelMimeType))) {
+		e -> acceptProposedAction();
 	} else if (e -> mimeData() -> hasText()) {
 		e -> acceptProposedAction();
 	} else {
@@ -335,6 +339,8 @@ void DiagramView::dragMoveEvent(QDragMoveEvent *e) {
 		if (acceptsCabinetLayoutDrop()) e -> acceptProposedAction();
 		else e -> ignore();
 	}
+	else if (e -> mimeData() -> hasFormat(
+				 QString::fromLatin1(PlcEditService::ModelMimeType))) e -> acceptProposedAction();
 	else if (e -> mimeData() -> hasFormat("text/plain")) e -> acceptProposedAction();
 	else e-> ignore();
 }
@@ -366,6 +372,9 @@ void DiagramView::dropEvent(QDropEvent *e) {
 		handleTitleBlockDrop(e);
 	} else if (e -> mimeData() -> hasFormat(CabinetLayoutDeviceModel::MimeType)) {
 		handleCabinetLayoutDrop(e);
+	} else if (e -> mimeData() -> hasFormat(
+				   QString::fromLatin1(PlcEditService::ModelMimeType))) {
+		handlePlcModelDrop(e);
 	} else if (e -> mimeData() -> hasText()) {
 		handleTextDrop(e);
 	}
@@ -537,6 +546,48 @@ void DiagramView::handleTitleBlockDrop(QDropEvent *e) {
 
 		adjustSceneRect();
 	}
+}
+
+/**
+	@brief DiagramView::handlePlcModelDrop
+	Place a dropped PLC model object on this folio with the default display
+	template for its type (station: summary, device: rack overview,
+	module: module card, channel: channel symbol).
+*/
+void DiagramView::handlePlcModelDrop(QDropEvent *e)
+{
+	if (!m_diagram || m_diagram->isReadOnly())
+		return;
+	QETProject *project = m_diagram->project();
+	if (!project)
+		return;
+	const QString mime = QString::fromLatin1(PlcEditService::ModelMimeType);
+	const QUuid model_uuid(QString::fromLatin1(
+			e->mimeData()->data(mime)));
+	if (model_uuid.isNull())
+		return;
+	const PlcManager &manager = project->plcManager();
+	QString kind;
+	if (manager.channel(model_uuid))
+		kind = QStringLiteral("channel_exploded");
+	else if (manager.module(model_uuid))
+		kind = QStringLiteral("module_card");
+	else if (manager.device(model_uuid))
+		kind = QStringLiteral("rack_overview");
+	else if (manager.station(model_uuid))
+		kind = QStringLiteral("summary");
+	else
+		return;
+	const PlcDisplayTemplate display_template =
+			PlcDisplayTemplate::builtInTemplate(kind);
+	if (display_template.isNull())
+		return;
+	QString error;
+	const QUuid placement_uuid = PlcEditService::placeDisplay(
+				project, model_uuid, display_template, m_diagram,
+				mapToScene(e->position().toPoint()), &error);
+	if (!placement_uuid.isNull())
+		e->acceptProposedAction();
 }
 
 /**
