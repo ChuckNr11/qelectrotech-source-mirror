@@ -19,6 +19,7 @@
 #ifndef PLCEDITSERVICE_H
 #define PLCEDITSERVICE_H
 
+#include "PlcAddressing.h"
 #include "PlcCatalog.h"
 #include "PlcDisplayTemplate.h"
 #include "PlcModel.h"
@@ -31,6 +32,21 @@
 
 class Diagram;
 class QETProject;
+
+struct PlcAddressProposal
+{
+	QUuid channel_uuid;
+	QString address;
+	int address_offset = 0;
+	int address_length = 0;
+};
+
+struct PlcTagProposal
+{
+	QUuid channel_uuid;
+	QString current_tag;
+	QString proposed_tag;
+};
 
 /**
 	Model editing for the PLC Navigator. Every operation changes a copy of
@@ -118,6 +134,27 @@ class PlcEditService
 				Diagram *folio, const QPointF &start,
 				int columns, const QPointF &spacing,
 				QString *error = nullptr);
+
+		/// Preview automatic address assignments for the given channels
+		/// (empty list: all channels) without changing the project.
+		static QList<PlcAddressProposal> previewAutoAddress(
+				QETProject *project, const QList<QUuid> &channel_uuids,
+				bool only_empty, PlcAddressAllocationMode mode,
+				QString *error = nullptr);
+		/// Apply the previewed address assignments as one undo step.
+		static bool autoAddressChannels(
+				QETProject *project, const QList<QUuid> &channel_uuids,
+				bool only_empty, PlcAddressAllocationMode mode,
+				QString *error = nullptr);
+
+		/// Preview tag suggestions from function text for the given channels.
+		static QList<PlcTagProposal> previewTags(
+				QETProject *project, const QList<QUuid> &channel_uuids,
+				bool overwrite_existing, QString *error = nullptr);
+		/// Apply the tag suggestions as one undo step.
+		static bool generateTags(
+				QETProject *project, const QList<QUuid> &channel_uuids,
+				bool overwrite_existing, QString *error = nullptr);
 };
 
 #endif // PLCEDITSERVICE_H

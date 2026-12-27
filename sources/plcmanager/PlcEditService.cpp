@@ -29,6 +29,8 @@
 #include "qetproject.h"
 
 #include <QDomDocument>
+#include <QHash>
+#include <algorithm>
 #include <QSet>
 #include <QUndoStack>
 
@@ -1049,4 +1051,323 @@ QList<QUuid> PlcEditService::placeChannelSequence(
 		return {};
 	}
 	return placement_uuids;
+}
+
+namespace {
+
+QString addressSchemeForDevice(const PlcManager &manager,
+							   const PlcDevice &device)
+{
+	for (const PlcAddressSchemeConfig &scheme : manager.address_schemes)
+		if (scheme.device_uuid == device.uuid
+				&& !scheme.scheme_id.trimmed().isEmpty())
+			return scheme.scheme_id.trimmed();
+	if (!device.address_owner_uuid.isNull()) {
+		for (const PlcAddressSchemeConfig &scheme : manager.address_schemes)
+			if (scheme.device_uuid == device.address_owner_uuid
+					&& !scheme.scheme_id.trimmed().isEmpty())
+				return scheme.scheme_id.trimmed();
+	}
+	return PlcAddressing::defaultSchemeId();
+}
+
+QUuid addressOwnerUuid(const PlcManager &manager, const PlcDevice &device)
+{
+	if (!device.address_owner_uuid.isNull()
+			&& manager.device(device.address_owner_uuid))
+		return device.address_owner_uuid;
+	return device.uuid;
+}
+
+QSet<QUuid> channelUuidSet(const PlcManager &manager,
+						   const QList<QUuid> &channel_uuids)
+{
+	QSet<QUuid> result;
+	if (channel_uuids.isEmpty()) {
+		for (const PlcStation &station : manager.stations)
+			for (const PlcDevice &device : station.devices)
+				for (const PlcModule &module : device.modules)
+					for (const PlcChannel &channel : module.channels)
+						result.insert(channel.uuid);
+		return result;
+	}
+	for (const QUuid &uuid : channel_uuids)
+		if (const PlcChannel *channel = manager.channel(uuid))
+			result.insert(channel->uuid);
+	return result;
+}
+
+QString addressKey(const QUuid &owner_uuid, PlcAddressArea area)
+{
+	return owner_uuid.toString() + QLatin1Char('/')
+			+ QString::number(static_cast<int>(area));
+}
+
+int findFreeAddressOffset(const QList<QPair<int, int>> &used_ranges,
+						  int start_offset, int length_bits,
+						  PlcAddressAllocationMode mode)
+{
+	QList<QPair<int, int>> ranges = used_ranges;
+	std::sort(ranges.begin(), ranges.end(),
+			  [](const QPair<int, int> &a, const QPair<int, int> &b) {
+		return a.first < b.first;
+	});
+	int candidate = PlcAddressing::alignOffset(start_offset, length_bits);
+	if (mode == PlcAddressAllocationMode::Append) {
+		int highest_end = candidate;
+		for (const auto &range : ranges)
+			highest_end = qMax(highest_end, range.second);
+		return PlcAddressing::alignOffset(highest_end, length_bits);
+	}
+	for (const auto &range : ranges) {
+		if (range.second <= candidate)
+			continue;
+		if (range.first >= candidate + length_bits)
+			break;
+		candidate = PlcAddressing::alignOffset(range.second, length_bits);
+	}
+	return candidate;
+}
+
+int schemeStartOffset(const PlcManager &manager, const PlcDevice &device,
+					  const QUuid &owner_uuid, PlcAddressArea area,
+					  const QString &scheme_id)
+{
+	const PlcAddressSchemeConfig *config = nullptr;
+	for (const PlcAddressSchemeConfig &scheme : manager.address_schemes)
+		if (scheme.device_uuid == device.uuid) {
+			config = &scheme;
+			break;
+		}
+	if (!config) {
+		for (const PlcAddressSchemeConfig &scheme : manager.address_schemes)
+			if (scheme.device_uuid == owner_uuid) {
+				config = &scheme;
+				break;
+			}
+	}
+	if (!config || config->start_address.trimmed().isEmpty())
+		return 0;
+	const PlcStructuredAddress start =
+			PlcAddressing::parse(config->start_address, scheme_id);
+	if (start.valid && start.area == area)
+		return start.offset_bits;
+	return 0;
+}
+
+} // namespace
+
+QList<PlcAddressProposal> PlcEditService::previewAutoAddress(
+		QETProject *project, const QList<QUuid> &channel_uuids,
+		bool only_empty, PlcAddressAllocationMode mode, QString *error)
+{
+	setError(error, QString());
+	if (!project) {
+		setError(error, tr("No project."));
+		return {};
+	}
+	const PlcManager &manager = project->plcManager();
+	if (!channel_uuids.isEmpty()) {
+		for (const QUuid &uuid : channel_uuids) {
+			if (!manager.channel(uuid)) {
+				setError(error, tr("Channel not found."));
+				return {};
+			}
+		}
+	}
+	const QSet<QUuid> targets = channelUuidSet(manager, channel_uuids);
+	if (targets.isEmpty())
+		return {};
+
+	const auto is_reassigned = [&targets, only_empty](const PlcChannel &channel) {
+		return targets.contains(channel.uuid)
+				&& (!only_empty || channel.address.trimmed().isEmpty());
+	};
+
+	QHash<QString, QList<QPair<int, int>>> used;
+	for (const PlcStation &station : manager.stations) {
+		for (const PlcDevice &device : station.devices) {
+			const QString scheme_id = addressSchemeForDevice(manager, device);
+			if (!PlcAddressing::isSupportedScheme(scheme_id)) {
+				setError(error, tr("Unknown address scheme '%1'.").arg(scheme_id));
+				return {};
+			}
+			const QUuid owner_uuid = addressOwnerUuid(manager, device);
+			for (const PlcModule &module : device.modules) {
+				for (const PlcChannel &channel : module.channels) {
+					if (is_reassigned(channel))
+						continue;
+					const PlcStructuredAddress parsed = PlcAddressing::parse(
+								channel.address, scheme_id);
+					if (!parsed.valid)
+						continue;
+					used[addressKey(owner_uuid, parsed.area)].append(
+							{qMakePair(parsed.offset_bits,
+									   parsed.offset_bits + parsed.length_bits)});
+				}
+			}
+		}
+	}
+
+	QList<PlcAddressProposal> proposals;
+	for (const PlcStation &station : manager.stations) {
+		for (const PlcDevice &device : station.devices) {
+			const QString scheme_id = addressSchemeForDevice(manager, device);
+			const QUuid owner_uuid = addressOwnerUuid(manager, device);
+			for (const PlcModule &module : device.modules) {
+				for (const PlcChannel &channel : module.channels) {
+					if (!is_reassigned(channel))
+						continue;
+					const PlcAddressArea area =
+							PlcAddressing::areaForChannel(channel);
+					if (area == PlcAddressArea::Unknown) {
+						setError(error, tr("Channel %1 has no input/output type.")
+									.arg(channel.number));
+						return {};
+					}
+					const int length_bits =
+							PlcAddressing::lengthBitsForChannel(channel);
+					if (length_bits != 1 && length_bits != 8
+							&& length_bits != 16 && length_bits != 32) {
+						setError(error, tr("Channel %1 has unsupported width %2 bits.")
+									.arg(channel.number).arg(length_bits));
+						return {};
+					}
+					const QString key = addressKey(owner_uuid, area);
+					const int start = schemeStartOffset(
+								manager, device, owner_uuid, area, scheme_id);
+					const int chosen = findFreeAddressOffset(
+								used.value(key), start, length_bits, mode);
+					PlcStructuredAddress address;
+					QString address_error;
+					if (!PlcAddressing::fromBits(area, chosen, length_bits,
+												 scheme_id, &address,
+												 &address_error)) {
+						setError(error, address_error);
+						return {};
+					}
+					used[key].append({qMakePair(chosen, chosen + length_bits)});
+					PlcAddressProposal proposal;
+					proposal.channel_uuid = channel.uuid;
+					proposal.address = address.raw;
+					proposal.address_offset = chosen;
+					proposal.address_length = length_bits;
+					proposals << proposal;
+				}
+			}
+		}
+	}
+	return proposals;
+}
+
+bool PlcEditService::autoAddressChannels(
+		QETProject *project, const QList<QUuid> &channel_uuids,
+		bool only_empty, PlcAddressAllocationMode mode, QString *error)
+{
+	const QList<PlcAddressProposal> proposals = previewAutoAddress(
+				project, channel_uuids, only_empty, mode, error);
+	if (proposals.isEmpty())
+		return false;
+	const PlcManager before = project->plcManager();
+	PlcManager after = before;
+	bool changed = false;
+	for (const PlcAddressProposal &proposal : proposals) {
+		ChannelLocation location = findChannel(after, proposal.channel_uuid);
+		if (!location.channel)
+			continue;
+		if (location.channel->address == proposal.address
+				&& location.channel->address_offset == proposal.address_offset
+				&& location.channel->address_length == proposal.address_length)
+			continue;
+		location.channel->address = proposal.address;
+		location.channel->address_offset = proposal.address_offset;
+		location.channel->address_length = proposal.address_length;
+		changed = true;
+	}
+	if (!changed)
+		return false;
+	return pushChange(project, before, after, tr("Auto-address channels"));
+}
+
+QList<PlcTagProposal> PlcEditService::previewTags(
+		QETProject *project, const QList<QUuid> &channel_uuids,
+		bool overwrite_existing, QString *error)
+{
+	setError(error, QString());
+	if (!project) {
+		setError(error, tr("No project."));
+		return {};
+	}
+	const PlcManager &manager = project->plcManager();
+	if (!channel_uuids.isEmpty()) {
+		for (const QUuid &uuid : channel_uuids) {
+			if (!manager.channel(uuid)) {
+				setError(error, tr("Channel not found."));
+				return {};
+			}
+		}
+	}
+	const QSet<QUuid> targets = channelUuidSet(manager, channel_uuids);
+	if (targets.isEmpty())
+		return {};
+
+	QSet<QString> used_tags;
+	for (const PlcStation &station : manager.stations)
+		for (const PlcDevice &device : station.devices)
+			for (const PlcModule &module : device.modules)
+				for (const PlcChannel &channel : module.channels) {
+					const bool will_change = targets.contains(channel.uuid)
+							&& (overwrite_existing
+								|| channel.tag.trimmed().isEmpty());
+					if (!will_change && !channel.tag.trimmed().isEmpty())
+						used_tags.insert(channel.tag.trimmed());
+				}
+
+	QList<PlcTagProposal> proposals;
+	for (const PlcStation &station : manager.stations) {
+		for (const PlcDevice &device : station.devices) {
+			for (const PlcModule &module : device.modules) {
+				for (const PlcChannel &channel : module.channels) {
+					if (!targets.contains(channel.uuid))
+						continue;
+					if (!overwrite_existing
+							&& !channel.tag.trimmed().isEmpty())
+						continue;
+					const QString fallback = tr("Channel_%1").arg(channel.number);
+					const QString tag = PlcAddressing::suggestTag(
+								channel.function_text, fallback, used_tags);
+					used_tags.insert(tag);
+					PlcTagProposal proposal;
+					proposal.channel_uuid = channel.uuid;
+					proposal.current_tag = channel.tag;
+					proposal.proposed_tag = tag;
+					proposals << proposal;
+				}
+			}
+		}
+	}
+	return proposals;
+}
+
+bool PlcEditService::generateTags(
+		QETProject *project, const QList<QUuid> &channel_uuids,
+		bool overwrite_existing, QString *error)
+{
+	const QList<PlcTagProposal> proposals = previewTags(
+				project, channel_uuids, overwrite_existing, error);
+	if (proposals.isEmpty())
+		return false;
+	const PlcManager before = project->plcManager();
+	PlcManager after = before;
+	bool changed = false;
+	for (const PlcTagProposal &proposal : proposals) {
+		ChannelLocation location = findChannel(after, proposal.channel_uuid);
+		if (!location.channel || location.channel->tag == proposal.proposed_tag)
+			continue;
+		location.channel->tag = proposal.proposed_tag;
+		changed = true;
+	}
+	if (!changed)
+		return false;
+	return pushChange(project, before, after, tr("Generate tags"));
 }

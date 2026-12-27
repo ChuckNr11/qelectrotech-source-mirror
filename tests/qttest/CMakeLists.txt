@@ -3447,3 +3447,8 @@ target_compile_definitions(tst_plcnavigator PRIVATE
 qet_add_app_test(tst_plcediting tst_plcediting.cpp)
 target_compile_definitions(tst_plcediting PRIVATE
   QET_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+# PLC Navigator P7: Siemens S7 address parsing/formatting/validation,
+# automatic address assignment and tag generation with undo.
+qet_add_app_test(tst_plcaddressing tst_plcaddressing.cpp)
+target_compile_definitions(tst_plcaddressing PRIVATE
+  QET_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
