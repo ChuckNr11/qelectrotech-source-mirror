@@ -671,8 +671,16 @@ QDomDocument PlcDisplayRenderer::definition(
 		const int top = -height / 2;
 		Context base;
 		putModuleContext(base, module);
-		const bool has_channel = !module.channels.isEmpty();
-		const PlcDisplayChannel *channel = has_channel ? &module.channels.first() : nullptr;
+		const PlcDisplayChannel *channel = nullptr;
+		if (!module.focus_channel_uuid.isNull()) {
+			for (const PlcDisplayChannel &candidate : module.channels)
+				if (candidate.channel_uuid == module.focus_channel_uuid) {
+					channel = &candidate;
+					break;
+				}
+		}
+		if (!channel && !module.channels.isEmpty())
+			channel = &module.channels.first();
 		if (channel) {
 			putChannelContext(base, *channel, 0, module.channels.size());
 			for (const PlcTerminal &terminal : module.terminals)
@@ -835,7 +843,8 @@ QDomDocument PlcDisplayRenderer::summaryDefinition(
 		terminals += module.terminals.size();
 	}
 	put(base, QStringLiteral("station.count"), QStringLiteral("1"));
-	put(base, QStringLiteral("device.count"), QStringLiteral("1"));
+	put(base, QStringLiteral("device.count"),
+		QString::number(qMax(1, rack.device_count)));
 	put(base, QStringLiteral("module.count"), QString::number(rack.modules.size()));
 	put(base, QStringLiteral("channel.count"), QString::number(channels));
 	put(base, QStringLiteral("terminal.count"), QString::number(terminals));

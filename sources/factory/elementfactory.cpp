@@ -23,6 +23,7 @@
 #include <qetgraphicsitem/simpleelement.h>
 #include <qetgraphicsitem/slaveelement.h>
 #include <qetgraphicsitem/terminalelement.h>
+#include <plcmanager/PlcBoundElement.h>
 
 #include <QDomElement>
 
@@ -47,8 +48,16 @@ Element * ElementFactory::createElement(const ElementsLocation &location, QGraph
 		//running a second, pugixml parse of the same definition: this
 		//dispatch runs once per element instance on project load, and the
 		//pugixml detour was ~4 % of the whole load time of a big project.
+	const QDomElement definition = location.xml();
 	const QString link_type =
-		location.xml().attribute(QStringLiteral("link_type"));
+			definition.attribute(QStringLiteral("link_type"));
+	const QDomElement kinds =
+			definition.firstChildElement(QStringLiteral("kindInformations"));
+	for (QDomElement kind = kinds.firstChildElement(QStringLiteral("kindInformation"));
+		 !kind.isNull() ; kind = kind.nextSiblingElement(QStringLiteral("kindInformation"))) {
+		if (kind.attribute(QStringLiteral("name")) == QLatin1String("plc_display"))
+			return new PlcBoundElement(location, QUuid(), qgi, state);
+	}
 	if (!link_type.isEmpty())
 	{
 		if (link_type == QLatin1String("next_report") || link_type == QLatin1String("previous_report"))

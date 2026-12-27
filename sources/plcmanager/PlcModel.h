@@ -171,6 +171,7 @@ struct PlcPlacement
 {
 	QUuid uuid;
 	QUuid model_uuid;
+	QUuid template_uuid;
 	QString template_id;
 	std::optional<int> template_version;
 	QUuid folio_uuid;

@@ -22,6 +22,7 @@
 #include "factory/elementfactory.h"
 #include "factory/elementpicturefactory.h"
 #include "plcmanager/PlcBoundElement.h"
+#include "plcmanager/PlcEditService.h"
 #include "plcmanager/PlcDisplayRenderer.h"
 #include "plcmanager/PlcDisplayTemplate.h"
 #include "plcmanager/ui/PlcDisplayTemplateDialog.h"
@@ -30,6 +31,7 @@
 #include "qetgraphicsitem/element.h"
 #include "qetgraphicsitem/terminal.h"
 #include "qetproject.h"
+#include "qetresult.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -42,6 +44,7 @@
 #include <QPushButton>
 #include <QSpinBox>
 #include <QTableWidget>
+#include <QTextStream>
 #include <QTreeWidget>
 #include <QPicture>
 #include <QTemporaryDir>
@@ -718,6 +721,168 @@ private slots:
 		QCOMPARE(dialog.selectedTemplateUuid(), saved.uuid);
 		QVERIFY(remove->isEnabled());
 		dialog.reject();
+	}
+
+	void placementCreateUndoMoveRemoveAndReload()
+	{
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		Diagram *folio = project.diagrams().first();
+		QVERIFY(folio);
+		project.buildFolioToShow(folio);
+		const PlcModule &module = project.plcManager().stations.first()
+				.devices.first().modules.first();
+		const PlcDisplayTemplate display_template =
+				PlcDisplayTemplate::builtInTemplate(QStringLiteral("module_card"));
+		QString error;
+		const QUuid placement_uuid = PlcEditService::placeDisplay(
+					&project, module.uuid, display_template, folio,
+					QPointF(120.0, 140.0), &error);
+		QVERIFY2(!placement_uuid.isNull(), qPrintable(error));
+		const PlcPlacement *placement =
+				project.plcManager().placement(placement_uuid);
+		QVERIFY(placement);
+		QCOMPARE(placement->model_uuid, module.uuid);
+		QCOMPARE(placement->template_uuid, display_template.uuid);
+		QCOMPARE(placement->template_id, display_template.id);
+		QCOMPARE(placement->role, QStringLiteral("module_card"));
+		QCOMPARE(placement->folio_uuid, folio->uuid());
+		QVERIFY(placement->x.has_value());
+		QCOMPARE(placement->x.value(), 120.0);
+		QVERIFY(placement->y.has_value());
+		QCOMPARE(placement->y.value(), 140.0);
+		QVERIFY(!placement->element_uuid.isNull());
+		const QUuid element_uuid = placement->element_uuid;
+		auto find_bound = [&folio, &element_uuid]() -> PlcBoundElement * {
+			for (Element *element : folio->elements())
+				if (element && element->uuid() == element_uuid)
+					return dynamic_cast<PlcBoundElement *>(element);
+			return nullptr;
+		};
+		PlcBoundElement *bound = find_bound();
+		QVERIFY(bound);
+		QVERIFY(bound->hasPlacementBinding());
+		QCOMPARE(bound->placementUuid(), placement_uuid);
+		QCOMPARE(bound->modelUuid(), module.uuid);
+		QCOMPARE(bound->templateUuid(), display_template.uuid);
+		QCOMPARE(bound->templateKind(), QStringLiteral("module_card"));
+		QCOMPARE(bound->bindingUuid(), module.uuid);
+		QCOMPARE(bound->terminals().size(), 20);
+		QCOMPARE(bound->pos(), QPointF(120.0, 140.0));
+
+		project.undoStack()->undo();
+		QVERIFY(!project.plcManager().placement(placement_uuid));
+		QVERIFY(!find_bound());
+		project.undoStack()->redo();
+		QVERIFY(project.plcManager().placement(placement_uuid));
+		bound = find_bound();
+		QVERIFY(bound);
+		QCOMPARE(bound->placementUuid(), placement_uuid);
+		QCOMPARE(bound->terminals().size(), 20);
+
+		QVERIFY(PlcEditService::movePlacement(
+					&project, placement_uuid, QPointF(300.0, 320.0)));
+		QCOMPARE(project.plcManager().placement(placement_uuid)->x.value(), 300.0);
+		QCOMPARE(bound->pos(), QPointF(300.0, 320.0));
+		project.undoStack()->undo();
+		QCOMPARE(project.plcManager().placement(placement_uuid)->x.value(), 120.0);
+		QCOMPARE(bound->pos(), QPointF(120.0, 140.0));
+		project.undoStack()->redo();
+		QCOMPARE(project.plcManager().placement(placement_uuid)->x.value(), 300.0);
+		QCOMPARE(bound->pos(), QPointF(300.0, 320.0));
+
+		QVERIFY(PlcEditService::removePlacement(&project, placement_uuid));
+		QVERIFY(!project.plcManager().placement(placement_uuid));
+		QVERIFY(!find_bound());
+		project.undoStack()->undo();
+		QVERIFY(project.plcManager().placement(placement_uuid));
+		bound = find_bound();
+		QVERIFY(bound);
+		QCOMPARE(bound->pos(), QPointF(300.0, 320.0));
+
+		QTemporaryDir dir;
+		QVERIFY(dir.isValid());
+		const QString path = dir.filePath(QStringLiteral("placement.qet"));
+		project.setFilePath(path);
+		const QETResult written = project.write();
+		QVERIFY2(written.isOk(), qPrintable(written.errorMessage()));
+		QETProject reopened(path);
+		QCOMPARE(reopened.state(), QETProject::Ok);
+		const PlcPlacement *saved_placement =
+				reopened.plcManager().placement(placement_uuid);
+		QVERIFY(saved_placement);
+		QCOMPARE(saved_placement->template_uuid, display_template.uuid);
+		QCOMPARE(saved_placement->model_uuid, module.uuid);
+		QCOMPARE(saved_placement->role, QStringLiteral("module_card"));
+		Diagram *saved_folio = reopened.diagramByUuid(folio->uuid());
+		QVERIFY(saved_folio);
+		reopened.buildFolioToShow(saved_folio);
+		PlcBoundElement *saved_bound = nullptr;
+		for (Element *element : saved_folio->elements())
+			if (element && element->uuid() == element_uuid)
+				saved_bound = dynamic_cast<PlcBoundElement *>(element);
+		QVERIFY(saved_bound);
+		QVERIFY(saved_bound->hasPlacementBinding());
+		QCOMPARE(saved_bound->placementUuid(), placement_uuid);
+		QCOMPARE(saved_bound->modelUuid(), module.uuid);
+		QCOMPARE(saved_bound->templateUuid(), display_template.uuid);
+		QCOMPARE(saved_bound->templateKind(), QStringLiteral("module_card"));
+		QCOMPARE(saved_bound->bindingUuid(), module.uuid);
+		QCOMPARE(saved_bound->terminals().size(), 20);
+		QCOMPARE(saved_bound->pos(), QPointF(300.0, 320.0));
+	}
+
+	void placementSupportsAllTemplateKinds()
+	{
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		Diagram *folio = project.diagrams().first();
+		QVERIFY(folio);
+		project.buildFolioToShow(folio);
+		const PlcStation &station = project.plcManager().stations.first();
+		const PlcDevice &device = station.devices.first();
+		const PlcModule &module = device.modules.first();
+		const PlcChannel &channel = module.channels.first();
+		const int initial_index = project.undoStack()->index();
+		const QList<QPair<QString, QUuid>> targets{
+			{QStringLiteral("summary"), station.uuid},
+			{QStringLiteral("rack_overview"), device.uuid},
+			{QStringLiteral("module_card"), module.uuid},
+			{QStringLiteral("table"), module.uuid},
+			{QStringLiteral("channel_exploded"), channel.uuid}};
+		for (const auto &target : targets) {
+			const PlcDisplayTemplate display_template =
+					PlcDisplayTemplate::builtInTemplate(target.first);
+			QVERIFY(!display_template.isNull());
+			QString error;
+			const QUuid placement_uuid = PlcEditService::placeDisplay(
+					&project, target.second, display_template, folio,
+					QPointF(80.0, 80.0), &error);
+			QVERIFY2(!placement_uuid.isNull(),
+					 qPrintable(target.first + QStringLiteral(": ") + error));
+			const PlcPlacement *placement =
+					project.plcManager().placement(placement_uuid);
+			QVERIFY(placement);
+			QCOMPARE(placement->template_uuid, display_template.uuid);
+			QCOMPARE(placement->role, target.first);
+			PlcBoundElement *bound = nullptr;
+			for (Element *element : folio->elements())
+				if (element && element->uuid() == placement->element_uuid)
+					bound = dynamic_cast<PlcBoundElement *>(element);
+			QVERIFY(bound);
+			QCOMPARE(bound->templateKind(), target.first);
+			QCOMPARE(bound->templateUuid(), display_template.uuid);
+			QCOMPARE(bound->modelUuid(), target.second);
+			if (target.first == QLatin1String("channel_exploded"))
+				QCOMPARE(bound->terminals().size(), 1);
+			else if (target.first == QLatin1String("module_card"))
+				QCOMPARE(bound->terminals().size(), 20);
+			else
+				QVERIFY(bound->terminals().isEmpty());
+			project.undoStack()->undo();
+			QVERIFY(!project.plcManager().placement(placement_uuid));
+			QCOMPARE(project.undoStack()->index(), initial_index);
+		}
 	}
 
 	void fixtureLoadsAndKeepsItsData()

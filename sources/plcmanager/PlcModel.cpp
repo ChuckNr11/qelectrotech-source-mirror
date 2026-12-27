@@ -258,6 +258,7 @@ QDomElement placementToXml(const PlcPlacement &placement, QDomDocument &document
 	QDomElement element = document.createElement(QStringLiteral("plc_placement"));
 	element.setAttribute(QStringLiteral("uuid"), placement.uuid.toString());
 	setUuid(element, QStringLiteral("model_uuid"), placement.model_uuid);
+	setUuid(element, QStringLiteral("template_uuid"), placement.template_uuid);
 	setString(element, QStringLiteral("template_id"), placement.template_id);
 	setOptionalInt(element, QStringLiteral("template_version"), placement.template_version);
 	setUuid(element, QStringLiteral("folio_uuid"), placement.folio_uuid);
@@ -443,6 +444,7 @@ PlcPlacement placementFromXml(const QDomElement &element, QSet<QUuid> &seen)
 	PlcPlacement placement;
 	placement.uuid = uniqueUuid(element, seen, QStringLiteral("plc_placement"));
 	placement.model_uuid = QUuid(element.attribute(QStringLiteral("model_uuid")));
+	placement.template_uuid = QUuid(element.attribute(QStringLiteral("template_uuid")));
 	placement.template_id = element.attribute(QStringLiteral("template_id"));
 	placement.template_version = optionalInt(element, QStringLiteral("template_version"));
 	placement.folio_uuid = QUuid(element.attribute(QStringLiteral("folio_uuid")));
@@ -453,8 +455,9 @@ PlcPlacement placementFromXml(const QDomElement &element, QSet<QUuid> &seen)
 	placement.visibility = element.attribute(QStringLiteral("visibility"));
 	placement.filter = element.attribute(QStringLiteral("filter"));
 	static const QSet<QString> known_attributes{
-		QStringLiteral("uuid"), QStringLiteral("model_uuid"), QStringLiteral("template_id"),
-		QStringLiteral("template_version"), QStringLiteral("folio_uuid"), QStringLiteral("x"),
+		QStringLiteral("uuid"), QStringLiteral("model_uuid"), QStringLiteral("template_uuid"),
+		QStringLiteral("template_id"), QStringLiteral("template_version"),
+		QStringLiteral("folio_uuid"), QStringLiteral("x"),
 		QStringLiteral("y"), QStringLiteral("role"), QStringLiteral("element_uuid"),
 		QStringLiteral("visibility"), QStringLiteral("filter")};
 	readUnknownAttributes(element, known_attributes, placement.unknown_attributes);
@@ -646,6 +649,7 @@ bool PlcStation::operator==(const PlcStation &other) const
 bool PlcPlacement::operator==(const PlcPlacement &other) const
 {
 	return uuid == other.uuid && model_uuid == other.model_uuid
+			&& template_uuid == other.template_uuid
 			&& template_id == other.template_id
 			&& template_version == other.template_version
 			&& folio_uuid == other.folio_uuid && x == other.x && y == other.y

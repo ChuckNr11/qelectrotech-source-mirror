@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 /*
 	Copyright 2006-2026 The QElectroTech Team
 	This file is part of QElectroTech.
@@ -22,13 +23,16 @@
 
 #include <QUuid>
 
+class Diagram;
+class QETProject;
+
 /**
 	@brief The PlcBoundElement class
 	A real QElectroTech element whose definition was generated from PLC
 	data and a display template. Its terminals are ordinary Terminal
 	objects, so conductors and the rest of the folio see no difference.
-	The P0 prototype stores only the binding UUID; model persistence and
-	template lookup follow in later steps.
+	The element keeps its placement/model/template binding, restored from
+	the project's plc_manager placements when a project is opened.
 */
 class PlcBoundElement : public Element
 {
@@ -42,9 +46,33 @@ class PlcBoundElement : public Element
 		~PlcBoundElement() override;
 
 		QUuid bindingUuid() const { return m_binding_uuid; }
+		QUuid placementUuid() const { return m_placement_uuid; }
+		QUuid modelUuid() const { return m_model_uuid; }
+		QUuid templateUuid() const { return m_template_uuid; }
+		QString templateKind() const { return m_template_kind; }
+		bool hasPlacementBinding() const {return !m_placement_uuid.isNull();}
+
+		void setPlacementBinding(const QUuid &placement_uuid,
+								 const QUuid &model_uuid,
+								 const QUuid &template_uuid,
+								 const QString &template_kind,
+								 const QUuid &binding_uuid = QUuid());
+		bool attachFromProject(QETProject *project);
+
+		bool fromXml(QDomElement &element,
+					 QHash<int, Terminal *> &table_id_adr) override;
+
+			/// Restore bindings of all loaded (or one specific) bound
+			/// elements of @p project from its plc_manager placements.
+		static void bindProjectPlacements(QETProject *project,
+										  Diagram *diagram = nullptr);
 
 	private:
 		QUuid m_binding_uuid;
+		QUuid m_placement_uuid;
+		QUuid m_model_uuid;
+		QUuid m_template_uuid;
+		QString m_template_kind;
 };
 
 #endif // PLCBOUNDELEMENT_H

@@ -78,6 +78,7 @@ struct PlcDisplayModule
 	QString deviceLabel;
 	QString deviceType;
 	QString deviceOrderNumber;
+	QUuid focus_channel_uuid;
 	QVector<PlcDisplayChannel> channels;
 	QList<PlcTerminal> terminals;
 };
@@ -96,6 +97,7 @@ struct PlcDisplayRack
 	QString deviceLabel;
 	QString deviceType;
 	QString deviceOrderNumber;
+	int device_count = 1;
 	QList<PlcTerminal> deviceTerminals;
 	QList<PlcDisplayModule> modules;
 };

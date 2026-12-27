@@ -1504,6 +1504,8 @@ set(QET_SRC_FILES
   ${QET_DIR}/sources/plcmanager/PlcEditService.h
   ${QET_DIR}/sources/plcmanager/PlcManagerCommand.cpp
   ${QET_DIR}/sources/plcmanager/PlcManagerCommand.h
+  ${QET_DIR}/sources/plcmanager/PlcPlacementCommand.cpp
+  ${QET_DIR}/sources/plcmanager/PlcPlacementCommand.h
   ${QET_DIR}/sources/plcmanager/PlcModel.cpp
   ${QET_DIR}/sources/plcmanager/PlcModel.h
   ${QET_DIR}/sources/plcmanager/PlcNavigatorModel.cpp

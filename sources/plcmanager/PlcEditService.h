@@ -20,13 +20,16 @@
 #define PLCEDITSERVICE_H
 
 #include "PlcCatalog.h"
+#include "PlcDisplayTemplate.h"
 #include "PlcModel.h"
 
 #include <QCoreApplication>
 #include <QList>
+#include <QPointF>
 #include <QString>
 #include <QUuid>
 
+class Diagram;
 class QETProject;
 
 /**
@@ -94,6 +97,15 @@ class PlcEditService
 		static bool moveDeviceBy(QETProject *project, const QUuid &uuid, int delta);
 		static bool moveModuleBy(QETProject *project, const QUuid &uuid, int delta);
 		static bool moveChannelBy(QETProject *project, const QUuid &uuid, int delta);
+
+		/// Create a bound display element on @p folio and its PlcPlacement.
+		static QUuid placeDisplay(QETProject *project, const QUuid &model_uuid,
+								  const PlcDisplayTemplate &display_template,
+								  Diagram *folio, const QPointF &position,
+								  QString *error = nullptr);
+		static bool removePlacement(QETProject *project, const QUuid &placement_uuid);
+		static bool movePlacement(QETProject *project, const QUuid &placement_uuid,
+								  const QPointF &position);
 };
 
 #endif // PLCEDITSERVICE_H

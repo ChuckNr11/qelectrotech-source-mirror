@@ -17,6 +17,7 @@
 */
 
 #include "qetproject.h"
+#include "plcmanager/PlcBoundElement.h"
 #include "devicebyid.h"
 #include "waitingcontacts.h"
 #include "qetunits.h"
@@ -1455,6 +1456,7 @@ void QETProject::folioLoaded(Diagram *folio)
 {
 	linkElementsToElementAutoNums(folio);
 	folio->refreshContents();
+	PlcBoundElement::bindProjectPlacements(this, folio);
 }
 
 /**
@@ -4906,6 +4908,7 @@ void QETProject::readProjectXml(QDomDocument &xml_project)
 	m_plc_manager = PlcManager::fromXml(
 			xml_project.documentElement().firstChildElement(QStringLiteral("plc_manager")));
 	m_data_base.queuePlcManager();
+	PlcBoundElement::bindProjectPlacements(this);
 
 		//Now that all are loaded we refresh content of the project.
 	refresh();

@@ -6830,6 +6830,7 @@ QStringList projectDataBase::publicViewStatements()
 			"WITH p AS (SELECT section, ord, "
 				"MAX(CASE WHEN name = 'uuid' THEN value END) AS placement_uuid, "
 				"MAX(CASE WHEN name = 'model_uuid' THEN value END) AS model_uuid, "
+				"MAX(CASE WHEN name = 'template_uuid' THEN value END) AS template_uuid, "
 				"MAX(CASE WHEN name = 'template_id' THEN value END) AS template_id, "
 				"MAX(CASE WHEN name = 'template_version' THEN CAST(value AS INTEGER) END) AS template_version, "
 				"MAX(CASE WHEN name = 'folio_uuid' THEN value END) AS folio_uuid, "
@@ -6842,7 +6843,8 @@ QStringList projectDataBase::publicViewStatements()
 				"FROM plc_manager_value WHERE section = 'plc_manager/plc_placement' "
 				"GROUP BY section, ord) "
 			"SELECT placement_uuid, model_uuid, template_id, template_version, folio_uuid, "
-			"x, y, role, element_uuid, visibility, placement_filter FROM p ORDER BY ord"),
+			"x, y, role, element_uuid, visibility, placement_filter, template_uuid "
+			"FROM p ORDER BY ord"),
 		QStringLiteral(
 			"CREATE VIEW qet_plc_terminal_refs AS "
 			"WITH r AS (SELECT section, ord, "

@@ -18,7 +18,9 @@
 */
 #include "diagram.h"
 #include "plcmanager/PlcBoundElement.h"
+#include "plcmanager/PlcEditService.h"
 #include "plcmanager/PlcDisplayRenderer.h"
+#include "plcmanager/PlcDisplayTemplate.h"
 #include "plcmanager/PlcNavigatorModel.h"
 #include "plcmanager/ui/PlcNavigatorDockWidget.h"
 #include "qetapptest.h"
@@ -506,6 +508,53 @@ private slots:
 		QVERIFY(dock.selectModelObject(start_channel->uuid, true));
 		QVERIFY(bound->isSelected());
 		QCOMPARE(dock.selectedModelUuid(), start_channel->uuid);
+	}
+
+	void servicePlacementJumpsAndSelects()
+	{
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		Diagram *folio = project.diagrams().first();
+		QVERIFY(folio);
+		project.buildFolioToShow(folio);
+		const PlcModule &module = project.plcManager().stations.first()
+				.devices.first().modules.first();
+		QString error;
+		const QUuid placement_uuid = PlcEditService::placeDisplay(
+					&project, module.uuid,
+					PlcDisplayTemplate::builtInTemplate(
+						QStringLiteral("module_card")),
+					folio, QPointF(150.0, 160.0), &error);
+		QVERIFY2(!placement_uuid.isNull(), qPrintable(error));
+		const PlcPlacement *placement =
+				project.plcManager().placement(placement_uuid);
+		QVERIFY(placement);
+		auto find_bound = [&folio, placement]() -> Element * {
+			for (Element *element : folio->elements())
+				if (element && element->uuid() == placement->element_uuid)
+					return element;
+			return nullptr;
+		};
+		Element *bound = find_bound();
+		QVERIFY(bound);
+		QVERIFY(dynamic_cast<PlcBoundElement *>(bound));
+
+		PlcNavigatorDockWidget dock;
+		dock.show();
+		dock.setProject(&project);
+		dock.reload();
+		folio->clearSelection();
+		QVERIFY(dock.jumpToModelObject(module.uuid));
+		QVERIFY(bound->isSelected());
+
+		folio->clearSelection();
+		bound->setSelected(true);
+		QCoreApplication::processEvents();
+		QCOMPARE(dock.selectedModelUuid(), module.uuid);
+
+		project.undoStack()->undo();
+		QVERIFY(!project.plcManager().placement(placement_uuid));
+		QVERIFY(!find_bound());
 	}
 
 	void tableVisibilityToggle()

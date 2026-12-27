@@ -18,9 +18,17 @@
 */
 #include "PlcEditService.h"
 
+#include "PlcBoundElement.h"
+#include "PlcDisplayRenderer.h"
 #include "PlcManagerCommand.h"
+#include "PlcPlacementCommand.h"
+#include "NameList/nameslist.h"
+#include "ElementsCollection/elementslocation.h"
+#include "ElementsCollection/xmlelementcollection.h"
+#include "diagram.h"
 #include "qetproject.h"
 
+#include <QDomDocument>
 #include <QSet>
 #include <QUndoStack>
 
@@ -274,6 +282,65 @@ QUuid addModuleInternal(QETProject *project, const QUuid &device_uuid,
 	if (!pushChange(project, before, after, text))
 		return QUuid();
 	return module.uuid;
+}
+
+struct PlcModelContext {
+	const PlcStation *station = nullptr;
+	const PlcDevice *device = nullptr;
+	const PlcModule *module = nullptr;
+	const PlcChannel *channel = nullptr;
+};
+
+PlcModelContext findModelContext(const PlcManager &manager, const QUuid &uuid)
+{
+	PlcModelContext context;
+	for (const PlcStation &station : manager.stations) {
+		if (station.uuid == uuid) {
+			context.station = &station;
+			return context;
+		}
+		for (const PlcDevice &device : station.devices) {
+			if (device.uuid == uuid) {
+				context.station = &station;
+				context.device = &device;
+				return context;
+			}
+			for (const PlcModule &module : device.modules) {
+				if (module.uuid == uuid) {
+					context.station = &station;
+					context.device = &device;
+					context.module = &module;
+					return context;
+				}
+				for (const PlcChannel &channel : module.channels) {
+					if (channel.uuid == uuid) {
+						context.station = &station;
+						context.device = &device;
+						context.module = &module;
+						context.channel = &channel;
+						return context;
+					}
+				}
+			}
+		}
+	}
+	return context;
+}
+
+Element *findElementByUuid(Diagram *diagram, const QUuid &uuid)
+{
+	if (!diagram || !diagram->isLoaded() || uuid.isNull())
+		return nullptr;
+	for (Element *element : diagram->elements())
+		if (element && element->uuid() == uuid)
+			return element;
+	return nullptr;
+}
+
+void setError(QString *error, const QString &message)
+{
+	if (error)
+		*error = message;
 }
 
 } // namespace
@@ -743,4 +810,202 @@ bool PlcEditService::moveChannelBy(QETProject *project, const QUuid &uuid, int d
 					}
 				}
 	return false;
+}
+
+QUuid PlcEditService::placeDisplay(QETProject *project, const QUuid &model_uuid,
+								   const PlcDisplayTemplate &display_template,
+								   Diagram *folio, const QPointF &position,
+								   QString *error)
+{
+	setError(error, QString());
+	if (!project || !folio || folio->project() != project) {
+		setError(error, tr("No target folio."));
+		return QUuid();
+	}
+	if (display_template.isNull()) {
+		setError(error, tr("Display template not found."));
+		return QUuid();
+	}
+	const PlcManager &manager = project->plcManager();
+	const PlcModelContext context = findModelContext(manager, model_uuid);
+	if (!context.station) {
+		setError(error, tr("The model object to place was not found."));
+		return QUuid();
+	}
+
+	const QString kind = display_template.kind;
+	const QUuid placement_uuid = QUuid::createUuid();
+	const QUuid definition_uuid = QUuid::createUuidV5(
+				placement_uuid, QByteArrayLiteral("definition"));
+	QDomDocument definition_document;
+	if (kind == QLatin1String("module_card")
+			|| kind == QLatin1String("table")) {
+		if (!context.module) {
+			setError(error, tr("Select a module for this display template."));
+			return QUuid();
+		}
+		const PlcDisplayModule module =
+				PlcDisplayRenderer::fromModel(*context.station, *context.device,
+											 *context.module);
+		definition_document = PlcDisplayRenderer::definition(
+					display_template, module, definition_uuid);
+	} else if (kind == QLatin1String("channel_exploded")) {
+		if (!context.channel || !context.module) {
+			setError(error, tr("Select a channel for this display template."));
+			return QUuid();
+		}
+		PlcDisplayModule module =
+				PlcDisplayRenderer::fromModel(*context.station, *context.device,
+											 *context.module);
+		module.focus_channel_uuid = context.channel->uuid;
+		definition_document = PlcDisplayRenderer::definition(
+					display_template, module, definition_uuid);
+	} else if (kind == QLatin1String("rack_overview")) {
+		if (!context.device) {
+			setError(error, tr("Select a device for this display template."));
+			return QUuid();
+		}
+		const PlcDisplayRack rack = PlcDisplayRenderer::rackFromModel(
+					*context.station, *context.device);
+		definition_document = PlcDisplayRenderer::rackOverviewDefinition(
+					display_template, rack, definition_uuid);
+	} else if (kind == QLatin1String("summary")) {
+		PlcDisplayRack rack;
+		if (context.device) {
+			rack = PlcDisplayRenderer::rackFromModel(
+					*context.station, *context.device);
+		} else {
+			rack.stationName = context.station->name;
+			rack.stationPlant = context.station->plant;
+			rack.stationLocation = context.station->location;
+			rack.device_count = context.station->devices.size();
+			for (const PlcDevice &device : context.station->devices) {
+				rack.deviceTerminals.append(device.terminals);
+				for (const PlcModule &module : device.modules)
+					rack.modules.append(PlcDisplayRenderer::fromModel(
+											*context.station, device, module));
+			}
+		}
+		definition_document = PlcDisplayRenderer::summaryDefinition(
+					display_template, rack, definition_uuid);
+	} else {
+		setError(error, tr("Unknown display template kind."));
+		return QUuid();
+	}
+	const QDomElement definition = definition_document.documentElement();
+	if (definition.isNull()) {
+		setError(error, tr("Could not generate the display definition."));
+		return QUuid();
+	}
+	XmlElementCollection *collection = project->embeddedElementCollection();
+	if (!collection
+			|| !collection->createDir(QStringLiteral("import"),
+									 QStringLiteral("plc_displays"), NamesList())) {
+		setError(error, tr("Could not prepare the project's embedded collection."));
+		return QUuid();
+	}
+	const QString directory_path = QStringLiteral("import/plc_displays");
+	const QString file_name = QStringLiteral("placement_%1.elmt")
+			.arg(placement_uuid.toString(QUuid::WithoutBraces)
+				 .remove(QLatin1Char('-')));
+	const QString path = directory_path + QLatin1Char('/') + file_name;
+	const bool stored = collection->element(path).isNull()
+			? collection->addElementDefinition(directory_path, file_name, definition)
+			: collection->replaceElementDefinition(path, definition);
+	if (!stored) {
+		setError(error, tr("Could not store the display definition."));
+		return QUuid();
+	}
+
+	const ElementsLocation location(QStringLiteral("embed://") + path, project);
+	int state = 0;
+	auto *bound = new PlcBoundElement(location, model_uuid, nullptr, &state);
+	if (state != 0 || !bound) {
+		delete bound;
+		setError(error, tr("Could not create the display element."));
+		return QUuid();
+	}
+	bound->setPlacementBinding(placement_uuid, model_uuid,
+							   display_template.uuid, kind, model_uuid);
+
+	PlcPlacement placement;
+	placement.uuid = placement_uuid;
+	placement.model_uuid = model_uuid;
+	placement.template_uuid = display_template.uuid;
+	placement.template_id = display_template.id;
+	placement.template_version = display_template.version;
+	placement.folio_uuid = folio->uuid();
+	placement.x = position.x();
+	placement.y = position.y();
+	placement.role = kind;
+	placement.element_uuid = bound->uuid();
+
+	PlcManager before = manager;
+	PlcManager after = before;
+	after.placements.append(placement);
+	project->undoStack()->push(new PlcPlacementCommand(
+			project, folio, bound, position, position, before, after,
+			tr("Place PLC display"), false, true));
+	return placement_uuid;
+}
+
+bool PlcEditService::removePlacement(QETProject *project, const QUuid &placement_uuid)
+{
+	if (!project)
+		return false;
+	const PlcManager &manager = project->plcManager();
+	int index = -1;
+	for (int i = 0 ; i < manager.placements.size() ; ++i)
+		if (manager.placements.at(i).uuid == placement_uuid) {
+			index = i;
+			break;
+		}
+	if (index < 0)
+		return false;
+	const PlcPlacement placement = manager.placements.at(index);
+	Diagram *diagram = placement.folio_uuid.isNull()
+			? nullptr : project->diagramByUuid(placement.folio_uuid);
+	auto *bound = dynamic_cast<PlcBoundElement *>(
+				findElementByUuid(diagram, placement.element_uuid));
+	PlcManager before = manager;
+	PlcManager after = before;
+	after.placements.removeAt(index);
+	const QPointF position(placement.x.value_or(0.0), placement.y.value_or(0.0));
+	project->undoStack()->push(new PlcPlacementCommand(
+			project, diagram, bound, position, position, before, after,
+			tr("Remove PLC display"), true, false));
+	return true;
+}
+
+bool PlcEditService::movePlacement(QETProject *project, const QUuid &placement_uuid,
+								   const QPointF &position)
+{
+	if (!project)
+		return false;
+	const PlcManager &manager = project->plcManager();
+	int index = -1;
+	for (int i = 0 ; i < manager.placements.size() ; ++i)
+		if (manager.placements.at(i).uuid == placement_uuid) {
+			index = i;
+			break;
+		}
+	if (index < 0)
+		return false;
+	const PlcPlacement placement = manager.placements.at(index);
+	const QPointF before_position(
+				placement.x.value_or(0.0), placement.y.value_or(0.0));
+	if (before_position == position)
+		return false;
+	Diagram *diagram = placement.folio_uuid.isNull()
+			? nullptr : project->diagramByUuid(placement.folio_uuid);
+	auto *bound = dynamic_cast<PlcBoundElement *>(
+				findElementByUuid(diagram, placement.element_uuid));
+	PlcManager before = manager;
+	PlcManager after = before;
+	after.placements[index].x = position.x();
+	after.placements[index].y = position.y();
+	project->undoStack()->push(new PlcPlacementCommand(
+			project, diagram, bound, before_position, position, before, after,
+			tr("Move PLC display"), true, true));
+	return true;
 }
