@@ -125,6 +125,20 @@ class PlcIoImport
 		static bool readXlsxFile(const QString &path, const QString &sheet_name,
 								 PlcTableData *data,
 								 QString *error = nullptr);
+		static bool xlsxSheetNames(const QString &path, QStringList *names,
+								   QString *error = nullptr);
+
+		static QStringList profileNames();
+		static bool saveProfile(const QString &name,
+								const PlcIoImportOptions &options,
+								QString *error = nullptr);
+		static bool loadProfile(const QString &name,
+								PlcIoImportOptions *options,
+								QString *error = nullptr);
+		static bool removeProfile(const QString &name,
+								  QString *error = nullptr);
+		static QString lastDirectory();
+		static void setLastDirectory(const QString &directory);
 
 		static QStringList targetFields();
 		static QString targetFieldLabel(const QString &key);

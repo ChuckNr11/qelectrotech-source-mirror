@@ -46,24 +46,33 @@ class PlcIoImportDialog : public QDialog
 								   const QString &path = QString(),
 								   QWidget *parent = nullptr);
 
-		bool loadFile(const QString &path, QString *error = nullptr);
+		bool loadFile(const QString &path, QString *error = nullptr,
+					  const QString &sheet_name = QString());
 		PlcIoImportOptions options() const;
 		const PlcIoImportPreview &preview() const {return m_preview;}
 		const PlcTableData &tableData() const {return m_data;}
 		void updatePreview();
+		bool saveProfile(const QString &name, QString *error = nullptr);
+		bool loadProfile(const QString &name);
 		void accept() override;
 
 	private slots:
 		void browse();
 		void mappingChanged();
+		void saveProfileClicked();
+		void deleteProfileClicked();
 
 	private:
 		void fillMappingCombos();
+		void refreshProfiles(const QString &selected = QString());
 
 		QETProject *m_project = nullptr;
 		PlcTableData m_data;
 		PlcIoImportPreview m_preview;
 		QLineEdit *m_file_edit = nullptr;
+		QComboBox *m_sheet_combo = nullptr;
+		QComboBox *m_profile_combo = nullptr;
+		QString m_current_path;
 		QHash<QString, QComboBox *> m_mapping_combos;
 		QComboBox *m_match_combo = nullptr;
 		QComboBox *m_policy_combo = nullptr;

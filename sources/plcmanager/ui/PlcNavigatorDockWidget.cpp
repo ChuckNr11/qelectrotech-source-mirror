@@ -599,7 +599,7 @@ void PlcNavigatorDockWidget::importIoList()
 	if (!m_project)
 		return;
 	const QString path = QFileDialog::getOpenFileName(
-				this, tr("Import I/O list"), QString(),
+				this, tr("Import I/O list"), PlcIoImport::lastDirectory(),
 				tr("I/O lists (*.csv *.xlsx);;CSV files (*.csv);;"
 				   "Excel workbooks (*.xlsx)"));
 	if (path.isEmpty())

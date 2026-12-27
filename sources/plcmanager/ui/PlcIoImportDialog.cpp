@@ -24,9 +24,11 @@
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QInputDialog>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
@@ -54,6 +56,11 @@ PlcIoImportDialog::PlcIoImportDialog(QETProject *project,
 	auto *browse_button = new QPushButton(tr("Browse..."), this);
 	browse_button->setObjectName(QStringLiteral("plc_io_import_browse"));
 	file_row->addWidget(browse_button);
+	file_row->addWidget(new QLabel(tr("Sheet:"), this));
+	m_sheet_combo = new QComboBox(this);
+	m_sheet_combo->setObjectName(QStringLiteral("plc_io_import_sheet"));
+	m_sheet_combo->setEnabled(false);
+	file_row->addWidget(m_sheet_combo);
 	layout->addLayout(file_row);
 
 	auto *mapping_group = new QGridLayout();
@@ -73,6 +80,20 @@ PlcIoImportDialog::PlcIoImportDialog(QETProject *project,
 		mapping_group->addWidget(combo, row, col + 1);
 	}
 	layout->addLayout(mapping_group);
+
+	auto *profile_row = new QHBoxLayout();
+	profile_row->addWidget(new QLabel(tr("Profile:"), this));
+	m_profile_combo = new QComboBox(this);
+	m_profile_combo->setObjectName(QStringLiteral("plc_io_import_profile"));
+	profile_row->addWidget(m_profile_combo);
+	auto *save_profile_button = new QPushButton(tr("Save profile..."), this);
+	save_profile_button->setObjectName(QStringLiteral("plc_io_import_save_profile"));
+	profile_row->addWidget(save_profile_button);
+	auto *delete_profile_button = new QPushButton(tr("Delete profile"), this);
+	delete_profile_button->setObjectName(QStringLiteral("plc_io_import_delete_profile"));
+	profile_row->addWidget(delete_profile_button);
+	profile_row->addStretch(1);
+	layout->addLayout(profile_row);
 
 	auto *options_row = new QHBoxLayout();
 	options_row->addWidget(new QLabel(tr("Match by:"), this));
@@ -140,9 +161,25 @@ PlcIoImportDialog::PlcIoImportDialog(QETProject *project,
 			this, [this](int) {updatePreview();});
 	connect(m_create_missing, &QCheckBox::toggled,
 			this, [this](bool) {updatePreview();});
+	connect(m_sheet_combo, &QComboBox::currentTextChanged,
+			this, [this](const QString &sheet) {
+		if (!m_current_path.isEmpty())
+			loadFile(m_current_path, nullptr, sheet);
+	});
+	connect(save_profile_button, &QPushButton::clicked,
+			this, &PlcIoImportDialog::saveProfileClicked);
+	connect(delete_profile_button, &QPushButton::clicked,
+			this, &PlcIoImportDialog::deleteProfileClicked);
+	connect(m_profile_combo, qOverload<int>(&QComboBox::currentIndexChanged),
+			this, [this](int index) {
+		const QString name = m_profile_combo->itemData(index).toString();
+		if (!name.isEmpty())
+			loadProfile(name);
+	});
 	layout->addWidget(buttons);
 
 	m_apply_button->setEnabled(false);
+	refreshProfiles();
 	if (!path.isEmpty())
 		loadFile(path);
 }
@@ -150,17 +187,42 @@ PlcIoImportDialog::PlcIoImportDialog(QETProject *project,
 void PlcIoImportDialog::browse()
 {
 	const QString path = QFileDialog::getOpenFileName(
-				this, tr("Import I/O list"), QString(),
+				this, tr("Import I/O list"), PlcIoImport::lastDirectory(),
 				tr("I/O lists (*.csv *.xlsx);;CSV files (*.csv);;"
 				   "Excel workbooks (*.xlsx)"));
 	if (!path.isEmpty())
 		loadFile(path);
 }
 
-bool PlcIoImportDialog::loadFile(const QString &path, QString *error)
+bool PlcIoImportDialog::loadFile(const QString &path, QString *error,
+								 const QString &sheet_name)
 {
 	QString load_error;
-	if (!PlcIoImport::readFile(path, QString(), QString(), &m_data, &load_error)) {
+	m_current_path = path;
+	if (path.endsWith(QStringLiteral(".xlsx"), Qt::CaseInsensitive)) {
+		QStringList sheets;
+		if (!PlcIoImport::xlsxSheetNames(path, &sheets, &load_error)) {
+			if (error)
+				*error = load_error;
+			m_status->setText(load_error);
+			m_apply_button->setEnabled(false);
+			return false;
+		}
+		const QSignalBlocker blocker(m_sheet_combo);
+		m_sheet_combo->clear();
+		m_sheet_combo->addItems(sheets);
+		m_sheet_combo->setEnabled(true);
+		if (!sheet_name.isEmpty() && sheets.contains(sheet_name))
+			m_sheet_combo->setCurrentText(sheet_name);
+	} else {
+		const QSignalBlocker blocker(m_sheet_combo);
+		m_sheet_combo->clear();
+		m_sheet_combo->setEnabled(false);
+	}
+	QString chosen = sheet_name;
+	if (chosen.isEmpty() && m_sheet_combo->isEnabled())
+		chosen = m_sheet_combo->currentText();
+	if (!PlcIoImport::readFile(path, chosen, QString(), &m_data, &load_error)) {
 		if (error)
 			*error = load_error;
 		m_status->setText(load_error);
@@ -168,11 +230,101 @@ bool PlcIoImportDialog::loadFile(const QString &path, QString *error)
 		return false;
 	}
 	m_file_edit->setText(path);
+	PlcIoImport::setLastDirectory(QFileInfo(path).absolutePath());
 	fillMappingCombos();
 	updatePreview();
 	if (error)
 		error->clear();
 	return true;
+}
+
+void PlcIoImportDialog::refreshProfiles(const QString &selected)
+{
+	if (!m_profile_combo)
+		return;
+	const QSignalBlocker blocker(m_profile_combo);
+	m_profile_combo->clear();
+	m_profile_combo->addItem(tr("(no profile)"), QString());
+	const QStringList names = PlcIoImport::profileNames();
+	for (const QString &name : names)
+		m_profile_combo->addItem(name, name);
+	if (!selected.isEmpty()) {
+		const int index = m_profile_combo->findData(selected);
+		if (index >= 0)
+			m_profile_combo->setCurrentIndex(index);
+	}
+}
+
+bool PlcIoImportDialog::saveProfile(const QString &name, QString *error)
+{
+	if (!PlcIoImport::saveProfile(name, options(), error))
+		return false;
+	refreshProfiles(name);
+	return true;
+}
+
+bool PlcIoImportDialog::loadProfile(const QString &name)
+{
+	PlcIoImportOptions saved;
+	QString error;
+	if (!PlcIoImport::loadProfile(name, &saved, &error)) {
+		m_status->setText(error);
+		return false;
+	}
+	for (auto it = m_mapping_combos.begin() ; it != m_mapping_combos.end() ; ++it) {
+		QComboBox *combo = it.value();
+		const QSignalBlocker blocker(combo);
+		const int column = saved.column_map.value(it.key(), -1);
+		const int index = combo->findData(column);
+		combo->setCurrentIndex(index >= 0 ? index : 0);
+	}
+	const auto set_combo = [](QComboBox *combo, int value) {
+		const QSignalBlocker blocker(combo);
+		const int index = combo->findData(value);
+		if (index >= 0)
+			combo->setCurrentIndex(index);
+	};
+	set_combo(m_match_combo, int(saved.match_key));
+	set_combo(m_policy_combo, int(saved.conflict_policy));
+	{
+		const QSignalBlocker blocker(m_scheme_combo);
+		const int index = m_scheme_combo->findData(saved.address_scheme);
+		if (index >= 0)
+			m_scheme_combo->setCurrentIndex(index);
+	}
+	m_create_missing->setChecked(saved.create_missing);
+	updatePreview();
+	return true;
+}
+
+void PlcIoImportDialog::saveProfileClicked()
+{
+	bool ok = false;
+	const QString name = QInputDialog::getText(
+				this, tr("Save import profile"), tr("Profile name:"),
+				QLineEdit::Normal, QString(), &ok).trimmed();
+	if (!ok || name.isEmpty())
+		return;
+	QString error;
+	if (!saveProfile(name, &error))
+		QMessageBox::warning(this, tr("Save import profile"), error);
+}
+
+void PlcIoImportDialog::deleteProfileClicked()
+{
+	const QString name = m_profile_combo->currentData().toString();
+	if (name.isEmpty())
+		return;
+	if (QMessageBox::question(this, tr("Delete import profile"),
+							  tr("Delete profile '%1'?").arg(name))
+			!= QMessageBox::Yes)
+		return;
+	QString error;
+	if (!PlcIoImport::removeProfile(name, &error)) {
+		m_status->setText(error);
+		return;
+	}
+	refreshProfiles();
 }
 
 void PlcIoImportDialog::fillMappingCombos()

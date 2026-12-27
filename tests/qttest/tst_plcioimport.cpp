@@ -112,13 +112,16 @@ private slots:
 				"<?xml version=\"1.0\"?>"
 				"<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" "
 				"xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">"
-				"<sheets><sheet name=\"IO\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>"), true};
+				"<sheets><sheet name=\"IO\" sheetId=\"1\" r:id=\"rId1\"/>"
+				"<sheet name=\"Second\" sheetId=\"2\" r:id=\"rId2\"/></sheets></workbook>"), true};
 		entries << QetZip::Entry{QStringLiteral("xl/_rels/workbook.xml.rels"),
 			QByteArrayLiteral(
 				"<?xml version=\"1.0\"?>"
 				"<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
 				"<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" "
-				"Target=\"worksheets/sheet1.xml\"/></Relationships>"), true};
+				"Target=\"worksheets/sheet1.xml\"/>"
+				"<Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" "
+				"Target=\"worksheets/sheet2.xml\"/></Relationships>"), true};
 		entries << QetZip::Entry{QStringLiteral("xl/sharedStrings.xml"),
 			QByteArrayLiteral(
 				"<?xml version=\"1.0\"?>"
@@ -153,6 +156,17 @@ private slots:
 				"<c r=\"G3\" t=\"b\"><v>1</v></c>"
 				"</row>"
 				"</sheetData></worksheet>"), true};
+		entries << QetZip::Entry{QStringLiteral("xl/worksheets/sheet2.xml"),
+			QByteArrayLiteral(
+				"<?xml version=\"1.0\"?>"
+				"<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
+				"<sheetData><row r=\"1\">"
+				"<c r=\"A1\" t=\"inlineStr\"><is><t>Station</t></is></c>"
+				"<c r=\"B1\" t=\"inlineStr\"><is><t>Tag</t></is></c>"
+				"</row><row r=\"2\">"
+				"<c r=\"A2\" t=\"inlineStr\"><is><t>S2</t></is></c>"
+				"<c r=\"B2\" t=\"inlineStr\"><is><t>Tag2</t></is></c>"
+				"</row></sheetData></worksheet>"), true};
 		QString error;
 		QVERIFY2(QetZip::write(path, entries, &error), qPrintable(error));
 		PlcTableData data;
@@ -172,6 +186,72 @@ private slots:
 		QVERIFY(!PlcIoImport::readFile(path, QStringLiteral("Missing"),
 									   QString(), &data, &error));
 		QVERIFY(!error.isEmpty());
+		QStringList sheets;
+		QVERIFY2(PlcIoImport::xlsxSheetNames(path, &sheets, &error),
+				 qPrintable(error));
+		QCOMPARE(sheets, QStringList({QStringLiteral("IO"),
+									  QStringLiteral("Second")}));
+		QVERIFY2(PlcIoImport::readFile(path, QStringLiteral("Second"),
+									   QString(), &data, &error), qPrintable(error));
+		QCOMPARE(data.sheet_name, QStringLiteral("Second"));
+		QCOMPARE(data.headers, QStringList({QStringLiteral("Station"),
+											QStringLiteral("Tag")}));
+		QCOMPARE(data.rows.size(), 1);
+		QCOMPARE(data.rows.first().at(0), QStringLiteral("S2"));
+
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		PlcIoImportDialog dialog(&project, path);
+		auto *sheet_combo = dialog.findChild<QComboBox *>(
+					QStringLiteral("plc_io_import_sheet"));
+		QVERIFY(sheet_combo);
+		QVERIFY(sheet_combo->isEnabled());
+		QCOMPARE(sheet_combo->count(), 2);
+		QCOMPARE(dialog.tableData().sheet_name, QStringLiteral("IO"));
+		sheet_combo->setCurrentIndex(1);
+		QCOMPARE(dialog.tableData().sheet_name, QStringLiteral("Second"));
+		QCOMPARE(dialog.tableData().headers.first(), QStringLiteral("Station"));
+	}
+
+	void profilesAndLastDirectoryRoundTrip()
+	{
+		PlcIoImportOptions options;
+		options.column_map = {
+			{QStringLiteral("station"), 0},
+			{QStringLiteral("channel"), 5},
+			{QStringLiteral("tag"), 10}};
+		options.match_key = PlcIoMatchKey::Tag;
+		options.conflict_policy = PlcIoConflictPolicy::FillEmptyOnly;
+		options.address_scheme = QStringLiteral("iec_61131");
+		options.create_missing = false;
+		options.default_station = QStringLiteral("S1");
+		options.default_device = QStringLiteral("CPU1");
+		options.default_module = QStringLiteral("M1");
+		const QString name = QStringLiteral("TIA Line 1");
+		QString error;
+		QVERIFY2(PlcIoImport::saveProfile(name, options, &error),
+				 qPrintable(error));
+		QVERIFY(PlcIoImport::profileNames().contains(name));
+		PlcIoImportOptions loaded;
+		QVERIFY2(PlcIoImport::loadProfile(name, &loaded, &error),
+				 qPrintable(error));
+		QCOMPARE(loaded.column_map, options.column_map);
+		QCOMPARE(loaded.match_key, options.match_key);
+		QCOMPARE(loaded.conflict_policy, options.conflict_policy);
+		QCOMPARE(loaded.address_scheme, options.address_scheme);
+		QCOMPARE(loaded.create_missing, options.create_missing);
+		QCOMPARE(loaded.default_station, options.default_station);
+		QCOMPARE(loaded.default_device, options.default_device);
+		QCOMPARE(loaded.default_module, options.default_module);
+		QVERIFY2(PlcIoImport::removeProfile(name, &error), qPrintable(error));
+		QVERIFY(!PlcIoImport::profileNames().contains(name));
+		QVERIFY(!PlcIoImport::loadProfile(name, &loaded, &error));
+		QVERIFY(!error.isEmpty());
+
+		const QString previous = PlcIoImport::lastDirectory();
+		PlcIoImport::setLastDirectory(QStringLiteral("/tmp/plc-io-test"));
+		QCOMPARE(PlcIoImport::lastDirectory(),
+				 QStringLiteral("/tmp/plc-io-test"));
+		PlcIoImport::setLastDirectory(previous);
 	}
 
 	void mappingDetectsCommonHeaders()

@@ -27,6 +27,7 @@
 #include <QHash>
 #include <QMap>
 #include <QSet>
+#include <QSettings>
 #include <QStringDecoder>
 #include <QXmlStreamReader>
 
@@ -37,6 +38,12 @@ bool setError(QString *error, const QString &message)
 	if (error)
 		*error = message;
 	return false;
+}
+
+QString profileKey(const QString &name)
+{
+	return QString::fromLatin1(name.trimmed().toUtf8().toBase64(
+			QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals));
 }
 
 QString decodeText(const QByteArray &bytes, QString *error)
@@ -783,6 +790,159 @@ bool PlcIoImport::readXlsxFile(const QString &path, const QString &sheet_name,
 		data->row_numbers << it.key();
 	}
 	return true;
+}
+
+bool PlcIoImport::xlsxSheetNames(const QString &path, QStringList *names,
+								  QString *error)
+{
+	if (error)
+		error->clear();
+	if (!names)
+		return setError(error, tr("No result list."));
+	names->clear();
+	QList<QetZip::Entry> entries;
+	if (!QetZip::read(path, &entries, error))
+		return false;
+	QByteArray workbook;
+	for (const QetZip::Entry &entry : entries) {
+		QString name = entry.name;
+		while (name.startsWith(QLatin1Char('/')))
+			name.remove(0, 1);
+		if (name == QLatin1String("xl/workbook.xml")) {
+			workbook = entry.data;
+			break;
+		}
+	}
+	if (workbook.isEmpty())
+		return setError(error, tr("No xl/workbook.xml found in the workbook."));
+	QXmlStreamReader xml(workbook);
+	while (!xml.atEnd()) {
+		xml.readNext();
+		if (xml.isStartElement() && xml.name() == QLatin1String("sheet")) {
+			const QString name = xml.attributes().value(
+						QStringLiteral("name")).toString();
+			if (!name.isEmpty())
+				*names << name;
+		}
+	}
+	if (xml.hasError())
+		return setError(error, tr("Could not read xl/workbook.xml."));
+	if (names->isEmpty())
+		return setError(error, tr("The workbook contains no worksheet."));
+	return true;
+}
+
+QStringList PlcIoImport::profileNames()
+{
+	QSettings settings;
+	QStringList result;
+	settings.beginGroup(QStringLiteral("plc_io_import/profiles"));
+	const QStringList groups = settings.childGroups();
+	for (const QString &group : groups) {
+		const QString name = settings.value(
+					group + QStringLiteral("/name")).toString();
+		if (!name.isEmpty())
+			result << name;
+	}
+	settings.endGroup();
+	result.sort(Qt::CaseInsensitive);
+	return result;
+}
+
+bool PlcIoImport::saveProfile(const QString &name,
+							  const PlcIoImportOptions &options,
+							  QString *error)
+{
+	const QString trimmed = name.trimmed();
+	if (trimmed.isEmpty())
+		return setError(error, tr("Profile name is empty."));
+	QSettings settings;
+	const QString base = QStringLiteral("plc_io_import/profiles/")
+			+ profileKey(trimmed);
+	settings.remove(base);
+	settings.beginGroup(base);
+	settings.setValue(QStringLiteral("name"), trimmed);
+	settings.setValue(QStringLiteral("match_key"), int(options.match_key));
+	settings.setValue(QStringLiteral("conflict_policy"),
+					  int(options.conflict_policy));
+	settings.setValue(QStringLiteral("address_scheme"),
+					  options.address_scheme);
+	settings.setValue(QStringLiteral("create_missing"), options.create_missing);
+	settings.setValue(QStringLiteral("default_station"), options.default_station);
+	settings.setValue(QStringLiteral("default_device"), options.default_device);
+	settings.setValue(QStringLiteral("default_module"), options.default_module);
+	settings.beginGroup(QStringLiteral("column_map"));
+	for (auto it = options.column_map.cbegin() ;
+		 it != options.column_map.cend() ; ++it)
+		settings.setValue(it.key(), it.value());
+	settings.endGroup();
+	settings.endGroup();
+	settings.sync();
+	if (error)
+		error->clear();
+	return true;
+}
+
+bool PlcIoImport::loadProfile(const QString &name,
+							  PlcIoImportOptions *options, QString *error)
+{
+	if (error)
+		error->clear();
+	if (!options)
+		return setError(error, tr("No profile result."));
+	QSettings settings;
+	const QString base = QStringLiteral("plc_io_import/profiles/")
+			+ profileKey(name);
+	if (!settings.contains(base + QStringLiteral("/name")))
+		return setError(error, tr("Profile '%1' not found.").arg(name));
+	settings.beginGroup(base);
+	PlcIoImportOptions result;
+	result.match_key = static_cast<PlcIoMatchKey>(
+				settings.value(QStringLiteral("match_key"), 0).toInt());
+	result.conflict_policy = static_cast<PlcIoConflictPolicy>(
+				settings.value(QStringLiteral("conflict_policy"), 0).toInt());
+	result.address_scheme = settings.value(QStringLiteral("address_scheme")).toString();
+	result.create_missing = settings.value(QStringLiteral("create_missing"), true).toBool();
+	result.default_station = settings.value(QStringLiteral("default_station"),
+											 QStringLiteral("Station_1")).toString();
+	result.default_device = settings.value(QStringLiteral("default_device"),
+										   QStringLiteral("Device_1")).toString();
+	result.default_module = settings.value(QStringLiteral("default_module"),
+										   QStringLiteral("Module")).toString();
+	settings.beginGroup(QStringLiteral("column_map"));
+	for (const QString &key : settings.childKeys())
+		result.column_map.insert(key, settings.value(key).toInt());
+	settings.endGroup();
+	settings.endGroup();
+	*options = result;
+	return true;
+}
+
+bool PlcIoImport::removeProfile(const QString &name, QString *error)
+{
+	if (error)
+		error->clear();
+	QSettings settings;
+	const QString base = QStringLiteral("plc_io_import/profiles/")
+			+ profileKey(name);
+	if (!settings.contains(base + QStringLiteral("/name")))
+		return setError(error, tr("Profile '%1' not found.").arg(name));
+	settings.remove(base);
+	settings.sync();
+	return true;
+}
+
+QString PlcIoImport::lastDirectory()
+{
+	return QSettings().value(QStringLiteral("plc_io_import/last_directory"))
+			.toString();
+}
+
+void PlcIoImport::setLastDirectory(const QString &directory)
+{
+	QSettings settings;
+	settings.setValue(QStringLiteral("plc_io_import/last_directory"), directory);
+	settings.sync();
 }
 
 QHash<QString, int> PlcIoImport::detectColumnMapping(const QStringList &headers)
