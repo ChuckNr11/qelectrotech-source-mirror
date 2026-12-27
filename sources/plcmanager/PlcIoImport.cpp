@@ -308,6 +308,8 @@ PlcChannel mergeChannel(const PlcChannel &existing, const PlcChannel &imported,
 	take(merged.tag, imported.tag);
 	take(merged.function_text, imported.function_text);
 	take(merged.comment, imported.comment);
+	take(merged.status, imported.status);
+	take(merged.unit, imported.unit);
 	return merged;
 }
 
@@ -386,23 +388,77 @@ QUuid ensureTerminal(PlcModule &module, const QString &terminal_text,
 	return terminal.uuid;
 }
 
+PlcStation *mutableStationByUuid(PlcManager &manager, const QUuid &uuid)
+{
+	for (PlcStation &station : manager.stations)
+		if (station.uuid == uuid)
+			return &station;
+	return nullptr;
+}
+
+bool applyStationFields(PlcStation &station, const PlcIoImportRow &row)
+{
+	bool changed = false;
+	const auto set = [&changed](QString &target, const QString &value) {
+		if (!value.isEmpty() && target != value) {
+			target = value;
+			changed = true;
+		}
+	};
+	set(station.plant, row.plant);
+	set(station.location, row.location);
+	set(station.higher_plant, row.higher_plant);
+	set(station.higher_location, row.higher_location);
+	return changed;
+}
+
+bool applyFieldDevice(PlcManager &manager, const QUuid &channel_uuid,
+					  const QString &field_device)
+{
+	if (field_device.isEmpty() || channel_uuid.isNull())
+		return false;
+	for (PlcTargetRef &ref : manager.target_refs) {
+		if (ref.channel_uuid != channel_uuid
+				|| ref.role != QLatin1String("field_device"))
+			continue;
+		if (ref.comment == field_device)
+			return false;
+		ref.comment = field_device;
+		return true;
+	}
+	PlcTargetRef ref;
+	ref.uuid = QUuid::createUuid();
+	ref.channel_uuid = channel_uuid;
+	ref.role = QStringLiteral("field_device");
+	ref.comment = field_device;
+	manager.target_refs.append(ref);
+	return true;
+}
+
 } // namespace
 
 QStringList PlcIoImport::targetFields()
 {
-	return {QStringLiteral("station"), QStringLiteral("device"),
+	return {QStringLiteral("station"), QStringLiteral("plant"),
+			QStringLiteral("location"), QStringLiteral("higher_plant"),
+			QStringLiteral("higher_location"), QStringLiteral("device"),
 			QStringLiteral("slot"), QStringLiteral("module"),
 			QStringLiteral("type"), QStringLiteral("order_number"),
 			QStringLiteral("channel"), QStringLiteral("io_type"),
 			QStringLiteral("signal_kind"), QStringLiteral("data_type"),
 			QStringLiteral("address"), QStringLiteral("tag"),
 			QStringLiteral("function_text"), QStringLiteral("comment"),
-			QStringLiteral("terminal")};
+			QStringLiteral("terminal"), QStringLiteral("status"),
+			QStringLiteral("unit"), QStringLiteral("field_device")};
 }
 
 QString PlcIoImport::targetFieldLabel(const QString &key)
 {
 	if (key == QLatin1String("station")) return tr("Station");
+	if (key == QLatin1String("plant")) return tr("Plant");
+	if (key == QLatin1String("location")) return tr("Location");
+	if (key == QLatin1String("higher_plant")) return tr("Higher plant");
+	if (key == QLatin1String("higher_location")) return tr("Higher location");
 	if (key == QLatin1String("device")) return tr("Device / CPU");
 	if (key == QLatin1String("slot")) return tr("Slot / Rack");
 	if (key == QLatin1String("module")) return tr("Module");
@@ -417,6 +473,9 @@ QString PlcIoImport::targetFieldLabel(const QString &key)
 	if (key == QLatin1String("function_text")) return tr("Function text");
 	if (key == QLatin1String("comment")) return tr("Comment");
 	if (key == QLatin1String("terminal")) return tr("Terminal");
+	if (key == QLatin1String("status")) return tr("Status");
+	if (key == QLatin1String("unit")) return tr("Unit");
+	if (key == QLatin1String("field_device")) return tr("Field device");
 	return key;
 }
 
@@ -950,6 +1009,12 @@ QHash<QString, int> PlcIoImport::detectColumnMapping(const QStringList &headers)
 	struct Alias { const char *alias; const char *target; };
 	static const Alias aliases[] = {
 		{"station", "station"}, {"anlage", "station"}, {"plc", "station"},
+		{"plant", "plant"}, {"werk", "plant"},
+		{"location", "location"}, {"ort", "location"},
+		{"standort", "location"},
+		{"higher plant", "higher_plant"}, {"oberanlage", "higher_plant"},
+		{"higher location", "higher_location"},
+		{"oberort", "higher_location"},
 		{"cpu", "device"}, {"device", "device"}, {"geraet", "device"},
 		{"gerät", "device"}, {"gerat", "device"},
 		{"device name", "device"}, {"cpu name", "device"},
@@ -978,7 +1043,12 @@ QHash<QString, int> PlcIoImport::detectColumnMapping(const QStringList &headers)
 		{"comment", "comment"}, {"kommentar", "comment"},
 		{"bemerkung", "comment"}, {"description", "comment"},
 		{"terminal", "terminal"}, {"klemme", "terminal"},
-		{"anschluss", "terminal"}, {"pin", "terminal"}
+		{"anschluss", "terminal"}, {"pin", "terminal"},
+		{"status", "status"}, {"zustand", "status"},
+		{"unit", "unit"}, {"einheit", "unit"}, {"masseinheit", "unit"},
+		{"field device", "field_device"}, {"fielddevice", "field_device"},
+		{"feldgerät", "field_device"}, {"feldgeraet", "field_device"},
+		{"felddevice", "field_device"}, {"instrument", "field_device"}
 	};
 	QHash<QString, int> mapping;
 	const QStringList normalized = normalizedHeaders(headers);
@@ -1028,6 +1098,17 @@ PlcIoImportPreview PlcIoImport::preview(
 	const QString scheme_id = options.address_scheme.trimmed().isEmpty()
 			? PlcAddressing::defaultSchemeId() : options.address_scheme.trimmed();
 	const bool scheme_ok = PlcAddressing::isSupportedScheme(scheme_id);
+	const auto merge_text = [&options](const QString &existing,
+									   const QString &imported) {
+		if (imported.isEmpty())
+			return existing;
+		if (options.conflict_policy == PlcIoConflictPolicy::SkipExisting)
+			return existing;
+		if (options.conflict_policy == PlcIoConflictPolicy::FillEmptyOnly
+				&& !existing.trimmed().isEmpty())
+			return existing;
+		return imported;
+	};
 	QSet<QString> file_tags;
 	QSet<QString> file_addresses;
 	QSet<QString> file_channels;
@@ -1040,6 +1121,10 @@ PlcIoImportPreview PlcIoImport::preview(
 		row.station_name = cellFor(cells, options, QStringLiteral("station"));
 		if (row.station_name.isEmpty())
 			row.station_name = options.default_station;
+		row.plant = cellFor(cells, options, QStringLiteral("plant"));
+		row.location = cellFor(cells, options, QStringLiteral("location"));
+		row.higher_plant = cellFor(cells, options, QStringLiteral("higher_plant"));
+		row.higher_location = cellFor(cells, options, QStringLiteral("higher_location"));
 		row.device_name = cellFor(cells, options, QStringLiteral("device"));
 		if (row.device_name.isEmpty())
 			row.device_name = options.default_device;
@@ -1051,6 +1136,7 @@ PlcIoImportPreview PlcIoImport::preview(
 		row.module_order_number = cellFor(cells, options,
 										 QStringLiteral("order_number"));
 		row.terminal_text = cellFor(cells, options, QStringLiteral("terminal"));
+		row.field_device = cellFor(cells, options, QStringLiteral("field_device"));
 		const QString channel_number_text =
 				cellFor(cells, options, QStringLiteral("channel"));
 		bool number_ok = false;
@@ -1076,6 +1162,8 @@ PlcIoImportPreview PlcIoImport::preview(
 		channel.function_text =
 				cellFor(cells, options, QStringLiteral("function_text"));
 		channel.comment = cellFor(cells, options, QStringLiteral("comment"));
+		channel.status = cellFor(cells, options, QStringLiteral("status"));
+		channel.unit = cellFor(cells, options, QStringLiteral("unit"));
 		if (channel.io_type.isEmpty()) {
 			row.state = PlcIoImportState::Error;
 			addMessage(&row, tr("Direction / IO type '%1' is invalid.").arg(io_raw));
@@ -1119,6 +1207,36 @@ PlcIoImportPreview PlcIoImport::preview(
 		const FoundDevice found = findExisting(manager, row, options.match_key);
 		if (found.channel) {
 			row.existing_channel_uuid = found.channel->uuid;
+			bool station_changed = false;
+			if (found.station) {
+				row.existing_station_uuid = found.station->uuid;
+				row.plant = merge_text(found.station->plant, row.plant);
+				row.location = merge_text(found.station->location, row.location);
+				row.higher_plant = merge_text(found.station->higher_plant,
+											  row.higher_plant);
+				row.higher_location = merge_text(found.station->higher_location,
+												 row.higher_location);
+				station_changed = row.plant != found.station->plant
+						|| row.location != found.station->location
+						|| row.higher_plant != found.station->higher_plant
+						|| row.higher_location != found.station->higher_location;
+			}
+			const PlcTargetRef *existing_target = nullptr;
+			for (const PlcTargetRef &ref : manager.target_refs)
+				if (ref.channel_uuid == found.channel->uuid
+						&& ref.role == QLatin1String("field_device")) {
+					existing_target = &ref;
+					break;
+				}
+			const QString existing_field_device = existing_target
+					? existing_target->comment : QString();
+			const QString final_field_device = merge_text(
+						existing_field_device, row.field_device);
+			const bool target_changed = options.conflict_policy
+					!= PlcIoConflictPolicy::SkipExisting
+					&& !row.field_device.isEmpty()
+					&& final_field_device != existing_field_device;
+			row.field_device = final_field_device;
 			if (options.conflict_policy == PlcIoConflictPolicy::SkipExisting) {
 				row.state = PlcIoImportState::Unchanged;
 				row.channel = *found.channel;
@@ -1127,14 +1245,24 @@ PlcIoImportPreview PlcIoImport::preview(
 				row.channel = mergeChannel(*found.channel, channel,
 										   options.conflict_policy);
 				row.channel.uuid = found.channel->uuid;
-				row.state = row.channel == *found.channel
-						? PlcIoImportState::Unchanged
-						: PlcIoImportState::Update;
+				const bool channel_changed = row.channel != *found.channel;
+				row.state = (channel_changed || station_changed || target_changed)
+						? PlcIoImportState::Update
+						: PlcIoImportState::Unchanged;
 				if (options.conflict_policy == PlcIoConflictPolicy::FillEmptyOnly
 						&& row.state == PlcIoImportState::Unchanged)
 					addMessage(&row, tr("Existing values kept."));
 			}
 		} else {
+			if (found.station) {
+				row.existing_station_uuid = found.station->uuid;
+				row.plant = merge_text(found.station->plant, row.plant);
+				row.location = merge_text(found.station->location, row.location);
+				row.higher_plant = merge_text(found.station->higher_plant,
+											  row.higher_plant);
+				row.higher_location = merge_text(found.station->higher_location,
+												 row.higher_location);
+			}
 			const bool missing_structure = !found.station
 					|| !found.device || !found.module;
 			if (missing_structure && !options.create_missing) {
@@ -1223,17 +1351,27 @@ bool PlcIoImport::apply(QETProject *project, const PlcIoImportPreview &preview,
 	PlcManager before = project->plcManager();
 	PlcManager after = before;
 	bool changed = false;
+	const auto mark = [&changed](bool value) {
+		if (value)
+			changed = true;
+	};
 	for (const PlcIoImportRow &row : preview.rows) {
 		if (row.state == PlcIoImportState::Update) {
 			PlcChannel *target = mutableChannel(after, row.existing_channel_uuid);
-			if (!target)
-				continue;
-			PlcChannel updated = row.channel;
-			updated.uuid = target->uuid;
-			if (updated == *target)
-				continue;
-			*target = updated;
-			changed = true;
+			if (target) {
+				PlcChannel updated = row.channel;
+				updated.uuid = target->uuid;
+				if (updated != *target) {
+					*target = updated;
+					mark(true);
+				}
+			}
+			if (!row.existing_station_uuid.isNull())
+				if (PlcStation *station = mutableStationByUuid(
+							after, row.existing_station_uuid))
+					mark(applyStationFields(*station, row));
+			mark(applyFieldDevice(after, row.existing_channel_uuid,
+								  row.field_device));
 			continue;
 		}
 		if (row.state != PlcIoImportState::Create)
@@ -1245,6 +1383,9 @@ bool PlcIoImport::apply(QETProject *project, const PlcIoImportPreview &preview,
 			created.name = row.station_name;
 			after.stations.append(created);
 			station = &after.stations.last();
+			mark(applyStationFields(*station, row));
+		} else if (!row.existing_station_uuid.isNull()) {
+			mark(applyStationFields(*station, row));
 		}
 		PlcDevice *device = mutableDevice(after, station, row.device_name);
 		if (!device) {
@@ -1272,6 +1413,7 @@ bool PlcIoImport::apply(QETProject *project, const PlcIoImportPreview &preview,
 		if (!row.terminal_text.isEmpty())
 			channel.terminal_uuid = ensureTerminal(*module, row.terminal_text, channel);
 		module->channels.append(channel);
+		mark(applyFieldDevice(after, channel.uuid, row.field_device));
 		changed = true;
 	}
 	if (!changed)

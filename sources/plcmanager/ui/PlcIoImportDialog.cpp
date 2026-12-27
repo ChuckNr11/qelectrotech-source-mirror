@@ -129,11 +129,12 @@ PlcIoImportDialog::PlcIoImportDialog(QETProject *project,
 
 	m_table = new QTableWidget(this);
 	m_table->setObjectName(QStringLiteral("plc_io_import_preview"));
-	m_table->setColumnCount(13);
+	m_table->setColumnCount(16);
 	m_table->setHorizontalHeaderLabels({
-		tr("State"), tr("Row"), tr("Station"), tr("Device"), tr("Slot"),
-		tr("Channel"), tr("Address"), tr("Tag"), tr("IO"), tr("Signal"),
-		tr("Data type"), tr("Function"), tr("Messages")});
+		tr("State"), tr("Row"), tr("Station"), tr("Plant / location"),
+		tr("Device"), tr("Slot"), tr("Channel"), tr("Address"), tr("Tag"),
+		tr("IO"), tr("Signal"), tr("Data type"), tr("Function"),
+		tr("Status / unit"), tr("Field device"), tr("Messages")});
 	m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
 	m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
 	m_table->horizontalHeader()->setStretchLastSection(true);
@@ -387,14 +388,23 @@ void PlcIoImportDialog::updatePreview()
 	m_table->setRowCount(m_preview.rows.size());
 	for (int i = 0 ; i < m_preview.rows.size() ; ++i) {
 		const PlcIoImportRow &row = m_preview.rows.at(i);
+		QString plant_location = row.plant;
+		if (!row.location.isEmpty())
+			plant_location += (plant_location.isEmpty() ? QString()
+												 : QStringLiteral(" / ")) + row.location;
+		QString status_unit = row.channel.status;
+		if (!row.channel.unit.isEmpty())
+			status_unit += (status_unit.isEmpty() ? QString()
+										  : QStringLiteral(" / ")) + row.channel.unit;
 		const QStringList cells = {
 			PlcIoImport::stateLabel(row.state),
 			QString::number(row.source_row),
-			row.station_name, row.device_name, row.module_position,
-			QString::number(row.channel.number),
+			row.station_name, plant_location, row.device_name,
+			row.module_position, QString::number(row.channel.number),
 			row.channel.address, row.channel.tag, row.channel.io_type,
 			row.channel.signal_kind, row.channel.data_type,
-			row.channel.function_text, row.messages.join(QStringLiteral("; "))
+			row.channel.function_text, status_unit, row.field_device,
+			row.messages.join(QStringLiteral("; "))
 		};
 		for (int column = 0 ; column < cells.size() ; ++column)
 			m_table->setItem(i, column, new QTableWidgetItem(cells.at(column)));

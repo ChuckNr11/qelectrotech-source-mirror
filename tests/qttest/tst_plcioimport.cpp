@@ -391,6 +391,70 @@ private slots:
 		QVERIFY(project.plcManager().stations.isEmpty());
 	}
 
+	void fieldGroupsUpdateStationAndFieldDevice()
+	{
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		QByteArray csv(
+				"Station;Plant;Location;Higher plant;Higher location;Device;"
+				"Slot;Channel;IO;Signal;DataType;Address;Tag;Function;Comment;"
+				"Terminal;Status;Unit;Field device\n");
+		csv += "Station_1;=A1;+L1;==H;+HL;-K1;1;0;DI;digital;bool;%I0.0;"
+			   "Start_PB;Start;Comment;X1;running;V;Motor_M1\n";
+		PlcTableData data;
+		QString error;
+		QVERIFY2(PlcIoImport::readCsvBytes(csv, QString(), &data, &error),
+				 qPrintable(error));
+		PlcIoImportOptions options;
+		options.column_map = PlcIoImport::detectColumnMapping(data.headers);
+		QCOMPARE(options.column_map.value(QStringLiteral("plant")), 1);
+		QCOMPARE(options.column_map.value(QStringLiteral("location")), 2);
+		QCOMPARE(options.column_map.value(QStringLiteral("higher_plant")), 3);
+		QCOMPARE(options.column_map.value(QStringLiteral("higher_location")), 4);
+		QCOMPARE(options.column_map.value(QStringLiteral("status")), 16);
+		QCOMPARE(options.column_map.value(QStringLiteral("unit")), 17);
+		QCOMPARE(options.column_map.value(QStringLiteral("field_device")), 18);
+		const PlcIoImportPreview preview =
+				PlcIoImport::preview(project.plcManager(), data, options);
+		QCOMPARE(preview.rows.size(), 1);
+		QCOMPARE(preview.rows.first().state, PlcIoImportState::Update);
+		QCOMPARE(preview.update_count, 1);
+		QCOMPARE(preview.rows.first().plant, QStringLiteral("=A1"));
+		QCOMPARE(preview.rows.first().location, QStringLiteral("+L1"));
+		QCOMPARE(preview.rows.first().channel.status, QStringLiteral("running"));
+		QCOMPARE(preview.rows.first().channel.unit, QStringLiteral("V"));
+		QCOMPARE(preview.rows.first().field_device, QStringLiteral("Motor_M1"));
+
+		const QUuid channel_uuid = project.plcManager().stations.first()
+				.devices.first().modules.first().channels.first().uuid;
+		QVERIFY2(PlcIoImport::apply(&project, preview, &error),
+				 qPrintable(error));
+		const PlcStation &station = project.plcManager().stations.first();
+		QCOMPARE(station.plant, QStringLiteral("=A1"));
+		QCOMPARE(station.location, QStringLiteral("+L1"));
+		QCOMPARE(station.higher_plant, QStringLiteral("==H"));
+		QCOMPARE(station.higher_location, QStringLiteral("+HL"));
+		const PlcChannel *channel = project.plcManager().channel(channel_uuid);
+		QVERIFY(channel);
+		QCOMPARE(channel->status, QStringLiteral("running"));
+		QCOMPARE(channel->unit, QStringLiteral("V"));
+		bool found_target = false;
+		for (const PlcTargetRef &ref : project.plcManager().target_refs)
+			if (ref.channel_uuid == channel_uuid
+					&& ref.role == QLatin1String("field_device")) {
+				found_target = true;
+				QCOMPARE(ref.comment, QStringLiteral("Motor_M1"));
+			}
+		QVERIFY(found_target);
+		project.undoStack()->undo();
+		QVERIFY(project.plcManager().target_refs.isEmpty());
+		QVERIFY(project.plcManager().stations.first().plant.isEmpty());
+		QVERIFY(project.plcManager().channel(channel_uuid)->status.isEmpty());
+		project.undoStack()->redo();
+		QCOMPARE(project.plcManager().stations.first().plant, QStringLiteral("=A1"));
+		QCOMPARE(project.plcManager().target_refs.size(), 1);
+	}
+
 	void fillOnlyAndSkipExistingProtectValues()
 	{
 		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));

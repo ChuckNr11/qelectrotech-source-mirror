@@ -84,12 +84,18 @@ struct PlcIoImportRow
 	PlcChannel channel;
 	QUuid existing_channel_uuid;
 	QString station_name;
+	QString plant;
+	QString location;
+	QString higher_plant;
+	QString higher_location;
+	QUuid existing_station_uuid;
 	QString device_name;
 	QString module_name;
 	QString module_type;
 	QString module_order_number;
 	QString module_position;
 	QString terminal_text;
+	QString field_device;
 	QStringList messages;
 };
 
