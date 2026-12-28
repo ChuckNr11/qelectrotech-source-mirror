@@ -63,6 +63,8 @@ void PlcPlacementCommand::redo()
 			m_diagram->removeItem(m_element);
 		}
 	}
+	if (m_project)
+		PlcBoundElement::updateProjectXrefs(m_project);
 	QUndoCommand::redo();
 }
 
@@ -79,5 +81,7 @@ void PlcPlacementCommand::undo()
 	}
 	if (m_project)
 		m_project->setPlcManager(m_before);
+	if (m_project)
+		PlcBoundElement::updateProjectXrefs(m_project);
 	QUndoCommand::undo();
 }

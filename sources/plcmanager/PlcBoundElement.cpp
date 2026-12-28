@@ -18,6 +18,7 @@
 */
 #include "PlcBoundElement.h"
 
+#include "PlcCrossRefItem.h"
 #include "PlcDisplayRenderer.h"
 #include "PlcDisplayTemplate.h"
 #include "ElementsCollection/elementslocation.h"
@@ -164,6 +165,7 @@ bool PlcBoundElement::attachFromProject(QETProject *project)
 			kind = placement.template_id;
 		setPlacementBinding(placement.uuid, placement.model_uuid,
 							placement.template_uuid, kind);
+		updateCrossReferences();
 		return true;
 	}
 	return false;
@@ -192,10 +194,46 @@ void PlcBoundElement::bindProjectPlacements(QETProject *project,
 		if (!folio)
 			continue;
 		for (Element *element : folio->elements()) {
-			if (auto *bound = dynamic_cast<PlcBoundElement *>(element))
+			if (auto *bound = dynamic_cast<PlcBoundElement *>(element)) {
 				bound->attachFromProject(project);
+				bound->updateCrossReferences();
+			}
 		}
 	}
+}
+
+void PlcBoundElement::updateProjectXrefs(QETProject *project)
+{
+	if (!project)
+		return;
+	const QList<Diagram *> diagrams = project->builtFolios();
+	for (Diagram *folio : diagrams) {
+		if (!folio)
+			continue;
+		for (Element *element : folio->elements())
+			if (auto *bound = dynamic_cast<PlcBoundElement *>(element))
+				bound->updateCrossReferences();
+	}
+}
+
+void PlcBoundElement::updateCrossReferences()
+{
+	if (!diagram())
+		return;
+	if (!m_cross_ref)
+		m_cross_ref = new PlcCrossRefItem(this);
+	else
+		m_cross_ref->updateReferences();
+}
+
+QVariant PlcBoundElement::itemChange(GraphicsItemChange change,
+									 const QVariant &value)
+{
+	if (change == QGraphicsItem::ItemSceneHasChanged && scene()
+			&& !m_cross_ref) {
+		m_cross_ref = new PlcCrossRefItem(this);
+	}
+	return Element::itemChange(change, value);
 }
 
 bool PlcBoundElement::refreshFromProject(QETProject *project)
@@ -249,6 +287,7 @@ bool PlcBoundElement::refreshFromProject(QETProject *project)
 		collection->replaceElementDefinition(path, previous_definition);
 		return false;
 	}
+	updateCrossReferences();
 	return true;
 }
 

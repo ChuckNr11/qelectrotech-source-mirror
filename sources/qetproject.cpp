@@ -1457,6 +1457,7 @@ void QETProject::folioLoaded(Diagram *folio)
 	linkElementsToElementAutoNums(folio);
 	folio->refreshContents();
 	PlcBoundElement::bindProjectPlacements(this, folio);
+	PlcBoundElement::updateProjectXrefs(this);
 }
 
 /**

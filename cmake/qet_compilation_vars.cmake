@@ -1498,6 +1498,8 @@ set(QET_SRC_FILES
   ${QET_DIR}/sources/plcmanager/PlcBoundElement.h
   ${QET_DIR}/sources/plcmanager/PlcCatalog.cpp
   ${QET_DIR}/sources/plcmanager/PlcCatalog.h
+  ${QET_DIR}/sources/plcmanager/PlcCrossRefItem.cpp
+  ${QET_DIR}/sources/plcmanager/PlcCrossRefItem.h
   ${QET_DIR}/sources/plcmanager/PlcDisplayRenderer.cpp
   ${QET_DIR}/sources/plcmanager/PlcDisplayRenderer.h
   ${QET_DIR}/sources/plcmanager/PlcDisplayTemplate.cpp

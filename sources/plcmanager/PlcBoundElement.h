@@ -24,6 +24,7 @@
 #include <QUuid>
 
 class Diagram;
+class PlcCrossRefItem;
 class QETProject;
 
 /**
@@ -59,6 +60,8 @@ class PlcBoundElement : public Element
 								 const QUuid &binding_uuid = QUuid());
 		bool attachFromProject(QETProject *project);
 		bool refreshFromProject(QETProject *project);
+		PlcCrossRefItem *crossReferenceItem() const {return m_cross_ref;}
+		void updateCrossReferences();
 
 		bool fromXml(QDomElement &element,
 					 QHash<int, Terminal *> &table_id_adr) override;
@@ -68,6 +71,11 @@ class PlcBoundElement : public Element
 		static void bindProjectPlacements(QETProject *project,
 										  Diagram *diagram = nullptr);
 		static void refreshProjectPlacements(QETProject *project);
+		static void updateProjectXrefs(QETProject *project);
+
+	protected:
+		QVariant itemChange(GraphicsItemChange change,
+							const QVariant &value) override;
 
 	private:
 		QUuid m_binding_uuid;
@@ -75,6 +83,7 @@ class PlcBoundElement : public Element
 		QUuid m_model_uuid;
 		QUuid m_template_uuid;
 		QString m_template_kind;
+		PlcCrossRefItem *m_cross_ref = nullptr;
 };
 
 #endif // PLCBOUNDELEMENT_H

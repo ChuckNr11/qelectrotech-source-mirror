@@ -23,6 +23,7 @@
 #include "factory/elementfactory.h"
 #include "factory/elementpicturefactory.h"
 #include "plcmanager/PlcBoundElement.h"
+#include "plcmanager/PlcCrossRefItem.h"
 #include "plcmanager/PlcEditService.h"
 #include "plcmanager/PlcDisplayRenderer.h"
 #include "plcmanager/PlcDisplayTemplate.h"
@@ -1264,6 +1265,97 @@ private slots:
 				 QStringLiteral("Place PLC display"));
 		project.undoStack()->undo();
 		QVERIFY(project.plcManager().placements.isEmpty());
+	}
+
+	void placedDisplaysShowAndUpdateCrossReferences()
+	{
+		QETProject project(QStringLiteral(QET_FIXTURES_DIR "/plc-demo.qet"));
+		QCOMPARE(project.state(), QETProject::Ok);
+		QList<Diagram *> folios = project.folios();
+		QVERIFY(folios.size() >= 2);
+		Diagram *overview_folio = folios.at(0);
+		Diagram *channel_folio = folios.at(1);
+		project.buildFolioToShow(overview_folio);
+		project.buildFolioToShow(channel_folio);
+		const PlcModule &module = project.plcManager().stations.first()
+				.devices.first().modules.first();
+		const PlcChannel &channel = module.channels.first();
+		XRefProperties xrp = project.defaultXRefProperties(QStringLiteral("plc"));
+		xrp.setDisplayHas(XRefProperties::Cross);
+		xrp.setSnapTo(XRefProperties::Bottom);
+		xrp.setMasterLabel(QStringLiteral("O:%F-%c"));
+		xrp.setSlaveLabel(QStringLiteral("C:%F-%c"));
+		project.setDefaultXRefProperties(QStringLiteral("plc"), xrp);
+
+		QString error;
+		const QUuid overview_placement = PlcEditService::placeDisplay(
+					&project, module.uuid,
+					PlcDisplayTemplate::builtInTemplate(
+						QStringLiteral("module_card")),
+					overview_folio, QPointF(120.0, 140.0), &error);
+		QVERIFY2(!overview_placement.isNull(), qPrintable(error));
+		const QUuid channel_placement = PlcEditService::placeDisplay(
+					&project, channel.uuid,
+					PlcDisplayTemplate::builtInTemplate(
+						QStringLiteral("channel_exploded")),
+					channel_folio, QPointF(240.0, 200.0), &error);
+		QVERIFY2(!channel_placement.isNull(), qPrintable(error));
+		auto bound_for = [&project](const QUuid &placement_uuid) {
+			const PlcPlacement *placement =
+					project.plcManager().placement(placement_uuid);
+			if (!placement)
+				return static_cast<PlcBoundElement *>(nullptr);
+			Diagram *folio = project.diagramByUuid(placement->folio_uuid);
+			if (!folio)
+				return static_cast<PlcBoundElement *>(nullptr);
+			for (Element *element : folio->elements())
+				if (element && element->uuid() == placement->element_uuid)
+					return dynamic_cast<PlcBoundElement *>(element);
+			return static_cast<PlcBoundElement *>(nullptr);
+		};
+		PlcBoundElement *overview = bound_for(overview_placement);
+		PlcBoundElement *channel_bound = bound_for(channel_placement);
+		QVERIFY(overview && channel_bound);
+		PlcCrossRefItem *overview_xref = overview->crossReferenceItem();
+		PlcCrossRefItem *channel_xref = channel_bound->crossReferenceItem();
+		QVERIFY(overview_xref && channel_xref);
+		QCOMPARE(overview_xref->targetElements().size(), 1);
+		QCOMPARE(overview_xref->targetElements().first(), channel_bound);
+		QCOMPARE(channel_xref->targetElements().size(), 1);
+		QCOMPARE(channel_xref->targetElements().first(), overview);
+		QVERIFY(overview_xref->text().startsWith(QStringLiteral("O:")));
+		QVERIFY(channel_xref->text().startsWith(QStringLiteral("C:")));
+		QVERIFY(overview_xref->isVisible());
+		QVERIFY(channel_xref->isVisible());
+		QVERIFY(overview_xref->boundingRect().width() > 0.0);
+
+		const QString previous_overview_text = overview_xref->text();
+		channel_bound->setPos(QPointF(1400.0, 1200.0));
+		QVERIFY(overview_xref->text() != previous_overview_text);
+
+		overview_folio->clearSelection();
+		channel_bound->setSelected(false);
+		QVERIFY(channel_xref->jumpAt(channel_xref->boundingRect().center()));
+		QVERIFY(overview->isSelected());
+		QVERIFY(overview_xref->jumpAt(overview_xref->boundingRect().center()));
+		QVERIFY(channel_bound->isSelected());
+
+		project.undoStack()->undo();
+		QVERIFY(!project.plcManager().placement(channel_placement));
+		QVERIFY(!overview_xref->hasReferences());
+		QVERIFY(!overview_xref->isVisible());
+		project.undoStack()->redo();
+		channel_bound = bound_for(channel_placement);
+		QVERIFY(channel_bound);
+		overview_xref = overview->crossReferenceItem();
+		channel_xref = channel_bound->crossReferenceItem();
+		QVERIFY(overview_xref && channel_xref);
+		QCOMPARE(overview_xref->targetElements().size(), 1);
+		QCOMPARE(channel_xref->targetElements().size(), 1);
+
+		xrp.setMasterLabel(QStringLiteral("M2:%F-%c"));
+		project.setDefaultXRefProperties(QStringLiteral("plc"), xrp);
+		QVERIFY(overview_xref->text().startsWith(QStringLiteral("M2:")));
 	}
 
 	void fixtureLoadsAndKeepsItsData()
