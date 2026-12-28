@@ -19,6 +19,7 @@
 #include "PlcReportsDialog.h"
 
 #include "PlcReportQueryWidget.h"
+#include "../PlcExports.h"
 #include "../PlcModel.h"
 #include "qetmessagebox.h"
 #include "qetproject.h"
@@ -29,6 +30,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QHBoxLayout>
+#include <QInputDialog>
 #include <QHeaderView>
 #include <QLabel>
 #include <QPushButton>
@@ -84,9 +86,11 @@ PlcReportsDialog::PlcReportsDialog(QETProject *project, QWidget *parent) :
 	m_csv_button = buttons->addButton(tr("Export to CSV..."), QDialogButtonBox::ActionRole);
 	m_xlsx_button = buttons->addButton(tr("Export to XLSX..."), QDialogButtonBox::ActionRole);
 	m_pdf_button = buttons->addButton(tr("Export to PDF..."), QDialogButtonBox::ActionRole);
+	m_mapping_button = buttons->addButton(tr("Export mapping..."), QDialogButtonBox::ActionRole);
 	m_csv_button->setObjectName(QStringLiteral("plc_reports_csv"));
 	m_xlsx_button->setObjectName(QStringLiteral("plc_reports_xlsx"));
 	m_pdf_button->setObjectName(QStringLiteral("plc_reports_pdf"));
+	m_mapping_button->setObjectName(QStringLiteral("plc_reports_mapping"));
 	layout->addWidget(buttons);
 
 	connect(refresh_button, &QPushButton::clicked, this, [this]() { refresh(); });
@@ -94,6 +98,26 @@ PlcReportsDialog::PlcReportsDialog(QETProject *project, QWidget *parent) :
 	connect(m_csv_button, &QPushButton::clicked, this, [this]() { exportCsv(); });
 	connect(m_xlsx_button, &QPushButton::clicked, this, [this]() { exportXlsx(); });
 	connect(m_pdf_button, &QPushButton::clicked, this, [this]() { exportPdf(); });
+	connect(m_mapping_button, &QPushButton::clicked, this, [this]() {
+		const QList<PlcExports::MappingFormat> formats = PlcExports::mappingFormats();
+		QStringList titles;
+		QStringList ids;
+		for (const PlcExports::MappingFormat &format : formats) {
+			titles << format.title;
+			ids << format.id;
+		}
+		bool ok = false;
+		const QString title = QInputDialog::getItem(this, tr("Export mapping"),
+				tr("Format:"), titles, 0, false, &ok);
+		if (!ok)
+			return;
+		const QString format = ids.value(titles.indexOf(title), QStringLiteral("tia"));
+		const QString path = chooseFile(tr("Mapping list (*.csv *.xlsx *.json)"),
+										format == QLatin1String("tia")
+										? QStringLiteral(".csv") : QStringLiteral(".csv"));
+		if (!path.isEmpty())
+			exportMapping(format, path);
+	});
 	connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
 	connect(m_report_combo, qOverload<int>(&QComboBox::currentIndexChanged),
 			this, [this](int index) {
@@ -259,5 +283,18 @@ bool PlcReportsDialog::exportPdf(const QString &given)
 		return false;
 	}
 	m_status->setText(tr("%n page(s) written to %1.", nullptr, pages).arg(path));
+	return true;
+}
+
+bool PlcReportsDialog::exportMapping(const QString &format, const QString &path)
+{
+	QString error;
+	if (!PlcExports::writeMapping(m_project, format, path,
+								  currentStation(), &error)) {
+		QET::QetMessageBox::critical(this, tr("Export mapping"),
+			tr("Cannot write the file:\n%1").arg(error));
+		return false;
+	}
+	m_status->setText(tr("Mapping list written to %1.").arg(path));
 	return true;
 }

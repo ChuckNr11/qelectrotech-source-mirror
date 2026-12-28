@@ -53,6 +53,8 @@ namespace CLIExport {
 		  qelectrotech --export-wiring  <project.qet> <output.csv|.xlsx>
 		  qelectrotech --export-nets    <project.qet> <output.json>  (JSON only: no .xlsx)
 		  qelectrotech --export-links   <project.qet> <output.csv|.xlsx>
+		  qelectrotech --export-plc-report  <project.qet> <output.csv|.xlsx|.pdf> io|modules|addresses|crossref|terminals|parts|open|overview [--station S] [--columns a,b,...]
+		  qelectrotech --export-plc-mapping <project.qet> <output.csv|.xlsx|.json> [tia|generic] [--station S]
 		  qelectrotech --check-device-types <project.qet> <output.csv>
 		  qelectrotech --export-device-types <project.qet> <output.csv>
 		  qelectrotech --export-device-types-brief <project.qet> <output.csv>
@@ -129,6 +131,13 @@ namespace CLIExport {
 		nets: electrical nets (connected-terminal groups) as JSON.
 		links: element cross-references (coil/contact) as CSV, with
 		       unresolved links flagged.
+		plc-report: one of the PLC Navigator's standard lists (io, modules,
+		       addresses, crossref, terminals, parts, open, overview) as
+		       CSV, XLSX or PDF; --station limits it to one station by name
+		       or uuid, --columns chooses a comma-separated column set.
+		plc-mapping: PLC channel mapping list for controller engineering
+		       tools as CSV, XLSX or JSON; tia writes a TIA Portal tag
+		       table, generic a neutral manufacturer mapping list.
 		info: structural project summary as JSON (stdout, or a file) —
 		      per-page element / conductor counts and unconnected terminals.
 		check-elements: validate .elmt file(s) against the element schema.

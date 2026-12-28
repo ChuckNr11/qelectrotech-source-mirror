@@ -56,6 +56,7 @@ class PlcReportsDialog : public QDialog
 		bool exportCsv(const QString &path = QString());
 		bool exportXlsx(const QString &path = QString());
 		bool exportPdf(const QString &path = QString());
+		bool exportMapping(const QString &format, const QString &path);
 
 	private:
 		QUuid currentStation() const;
@@ -69,6 +70,7 @@ class PlcReportsDialog : public QDialog
 		QPushButton *m_csv_button = nullptr;
 		QPushButton *m_xlsx_button = nullptr;
 		QPushButton *m_pdf_button = nullptr;
+		QPushButton *m_mapping_button = nullptr;
 		QString m_report_id = QStringLiteral("io");
 		QHash<QString, QStringList> m_columns_by_report;
 		PlcReports::Table m_table;

@@ -3465,3 +3465,7 @@ target_compile_definitions(tst_plcaml PRIVATE
 qet_add_app_test(tst_plcreports tst_plcreports.cpp)
 target_compile_definitions(tst_plcreports PRIVATE
   QET_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+# PLC Navigator P11: standard report/mapping exports and CLI verbs.
+qet_add_app_test(tst_plcexports tst_plcexports.cpp)
+target_compile_definitions(tst_plcexports PRIVATE
+  QET_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")

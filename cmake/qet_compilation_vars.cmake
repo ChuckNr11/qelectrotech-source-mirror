@@ -1506,6 +1506,8 @@ set(QET_SRC_FILES
   ${QET_DIR}/sources/plcmanager/PlcDisplayRenderer.h
   ${QET_DIR}/sources/plcmanager/PlcDisplayTemplate.cpp
   ${QET_DIR}/sources/plcmanager/PlcDisplayTemplate.h
+  ${QET_DIR}/sources/plcmanager/PlcExports.cpp
+  ${QET_DIR}/sources/plcmanager/PlcExports.h
   ${QET_DIR}/sources/plcmanager/PlcIoImport.cpp
   ${QET_DIR}/sources/plcmanager/PlcIoImport.h
   ${QET_DIR}/sources/plcmanager/PlcEditService.cpp
