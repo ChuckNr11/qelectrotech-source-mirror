@@ -121,6 +121,10 @@ QStringList PlcAddressing::schemeIds()
 
 QString PlcAddressing::defaultSchemeId()
 {
+	const QString configured = QSettings().value(
+				QStringLiteral("plc_navigator/default_address_scheme")).toString().trimmed();
+	if (!configured.isEmpty() && isSupportedScheme(configured))
+		return configured;
 	return QString::fromLatin1(SiemensS7);
 }
 

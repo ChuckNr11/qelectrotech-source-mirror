@@ -19,6 +19,7 @@
 #include "PlcPlacementDialog.h"
 
 #include "../PlcModel.h"
+#include "../PlcSettings.h"
 #include "diagram.h"
 #include "qetproject.h"
 
@@ -77,6 +78,15 @@ PlcPlacementDialog::PlcPlacementDialog(QETProject *project,
 	m_template_combo->setObjectName(QStringLiteral("plc_placement_template"));
 	for (const PlcDisplayTemplate &item : m_templates)
 		m_template_combo->addItem(tr("%1 (%2)").arg(item.name, item.kind));
+	for (int i = 0 ; i < m_templates.size() ; ++i) {
+		const QString preferred = PlcSettings::defaultTemplateId(
+					m_project, m_templates.at(i).kind);
+		if (!preferred.isEmpty()
+				&& m_templates.at(i).uuid.toString() == preferred) {
+			m_template_combo->setCurrentIndex(i);
+			break;
+		}
+	}
 	form->addRow(tr("Template:"), m_template_combo);
 
 	m_folio_combo = new QComboBox(this);

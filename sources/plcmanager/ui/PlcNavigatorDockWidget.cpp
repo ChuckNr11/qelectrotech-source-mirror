@@ -19,11 +19,13 @@
 #include "PlcNavigatorDockWidget.h"
 #include "PlcDisplayTemplateLibraryDialog.h"
 #include "PlcAddressingDialog.h"
+#include "PlcCatalogDialog.h"
 #include "PlcDistributeDialog.h"
 #include "PlcIoImportDialog.h"
 #include "PlcMarshallingDialog.h"
 #include "PlcReportsDialog.h"
 #include "PlcPlacementDialog.h"
+#include "PlcSettingsDialog.h"
 #include "PlcEditorDialog.h"
 #include "PlcTreeColumnsDialog.h"
 #include "../PlcBoundElement.h"
@@ -31,6 +33,7 @@
 #include "../PlcDisplayRenderer.h"
 #include "../PlcDisplayTemplate.h"
 #include "../PlcEditService.h"
+#include "../PlcSettings.h"
 #include "../../diagram.h"
 #include "../../diagramview.h"
 #include "../../qetgraphicsitem/element.h"
@@ -219,6 +222,16 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 	m_reports_button->setText(tr("Reports..."));
 	m_reports_button->setToolTip(tr("Show the PLC Navigator lists and export them"));
 	edit_layout->addWidget(m_reports_button);
+	m_catalog_button = new QToolButton(contents);
+	m_catalog_button->setObjectName(QStringLiteral("plc_navigator_catalog"));
+	m_catalog_button->setText(tr("Catalog..."));
+	m_catalog_button->setToolTip(tr("Browse and edit the PLC module catalogs"));
+	edit_layout->addWidget(m_catalog_button);
+	m_settings_button = new QToolButton(contents);
+	m_settings_button->setObjectName(QStringLiteral("plc_navigator_settings"));
+	m_settings_button->setText(tr("Settings..."));
+	m_settings_button->setToolTip(tr("PLC Navigator settings"));
+	edit_layout->addWidget(m_settings_button);
 	edit_layout->addStretch(1);
 	layout->addLayout(edit_layout);
 
@@ -330,6 +343,10 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 			this, &PlcNavigatorDockWidget::importIoList);
 	connect(m_reports_button, &QToolButton::clicked,
 			this, &PlcNavigatorDockWidget::showReports);
+	connect(m_catalog_button, &QToolButton::clicked,
+			this, &PlcNavigatorDockWidget::editCatalog);
+	connect(m_settings_button, &QToolButton::clicked,
+			this, &PlcNavigatorDockWidget::editSettings);
 
 	restoreTreeColumnWidths();
 	updateStatus();
@@ -624,6 +641,19 @@ void PlcNavigatorDockWidget::editMarshalling()
 											 m_selected_drawing_element, this);
 	dialog->setAttribute(Qt::WA_DeleteOnClose);
 	dialog->show();
+}
+
+void PlcNavigatorDockWidget::editCatalog()
+{
+	PlcCatalogDialog dialog(this);
+	dialog.exec();
+}
+
+void PlcNavigatorDockWidget::editSettings()
+{
+	PlcSettingsDialog dialog(m_project, this);
+	if (dialog.exec() == QDialog::Accepted && m_project)
+		reload();
 }
 
 void PlcNavigatorDockWidget::importIoList()
@@ -1834,13 +1864,18 @@ void PlcNavigatorDockWidget::onAddMenuAboutToShow()
 	QAction *channel_action = m_add_menu->addAction(
 				tr("Add channel..."), this, &PlcNavigatorDockWidget::addChannel);
 	channel_action->setEnabled(!contextModuleUuid().isNull());
+	m_add_menu->addSeparator();
+	m_add_menu->addAction(tr("Manage catalogs..."), this,
+						  &PlcNavigatorDockWidget::editCatalog);
 }
 
 void PlcNavigatorDockWidget::addStation()
 {
 	if (!m_project) return;
+	PlcStation station;
+	station.name = PlcSettings::defaultStationName(m_project);
 	PlcEditorDialog dialog(PlcEditorDialog::Kind::Station, this);
-	dialog.setStation(PlcStation());
+	dialog.setStation(station);
 	if (dialog.exec() != QDialog::Accepted) return;
 	const QUuid uuid = PlcEditService::addStation(m_project, dialog.station());
 	if (!uuid.isNull())
@@ -1858,6 +1893,7 @@ void PlcNavigatorDockWidget::addDevice()
 	}
 	PlcDevice device;
 	device.kind = QStringLiteral("cpu");
+	device.name = PlcSettings::defaultDeviceName(m_project);
 	PlcEditorDialog dialog(PlcEditorDialog::Kind::Device, this);
 	dialog.setDevice(device);
 	if (dialog.exec() != QDialog::Accepted) return;
@@ -1918,8 +1954,10 @@ void PlcNavigatorDockWidget::addModule()
 								 tr("Select a device first."));
 		return;
 	}
+	PlcModule module;
+	module.name = PlcSettings::defaultModuleName(m_project);
 	PlcEditorDialog dialog(PlcEditorDialog::Kind::Module, this);
-	dialog.setModule(PlcModule());
+	dialog.setModule(module);
 	if (dialog.exec() != QDialog::Accepted) return;
 	const QUuid uuid = PlcEditService::addModule(
 				m_project, device_uuid, dialog.module());

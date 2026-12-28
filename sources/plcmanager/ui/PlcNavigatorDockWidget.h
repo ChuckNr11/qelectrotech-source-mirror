@@ -117,6 +117,8 @@ class PlcNavigatorDockWidget : public QDockWidget
 		void importIoList();
 		void showReports();
 		void editMarshalling();
+		void editCatalog();
+		void editSettings();
 		void addStation();
 		void addDevice();
 		void addDeviceFromCatalog();
@@ -194,6 +196,8 @@ class PlcNavigatorDockWidget : public QDockWidget
 		QToolButton *m_templates_button = nullptr;
 		QToolButton *m_import_button = nullptr;
 		QToolButton *m_reports_button = nullptr;
+		QToolButton *m_catalog_button = nullptr;
+		QToolButton *m_settings_button = nullptr;
 		QMenu *m_add_menu = nullptr;
 		QSplitter *m_splitter = nullptr;
 		QList<int> m_splitter_sizes;

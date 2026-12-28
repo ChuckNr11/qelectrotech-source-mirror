@@ -20,6 +20,7 @@
 
 #include "../PlcEditService.h"
 #include "../PlcModel.h"
+#include "../PlcSettings.h"
 #include "qetproject.h"
 
 #include <QCheckBox>
@@ -65,7 +66,7 @@ PlcAddressingDialog::PlcAddressingDialog(QETProject *project,
 	options->addWidget(new QLabel(tr("Scheme:"), this));
 	m_scheme = new QComboBox(this);
 	m_scheme->setObjectName(QStringLiteral("plc_addressing_scheme"));
-	QString default_scheme = PlcAddressing::defaultSchemeId();
+	QString default_scheme = PlcSettings::defaultScheme(m_project);
 	if (m_project && !m_channel_uuids.isEmpty()) {
 		const PlcManager &manager = m_project->plcManager();
 		QUuid device_uuid;

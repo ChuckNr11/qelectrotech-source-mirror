@@ -17,6 +17,7 @@
 	along with QElectroTech.  If not, see <http://www.gnu.org/licenses/>.
 */
 #include "PlcCatalog.h"
+#include "PlcSettings.h"
 
 #include <QDebug>
 #include <QDir>
@@ -1011,7 +1012,7 @@ PlcCatalogLibrary::PlcCatalogLibrary(const QString &directory) :
 
 QString PlcCatalogLibrary::defaultDirectory()
 {
-	return QDir(QETApp::configDir()).filePath(QStringLiteral("plccatalogs"));
+	return PlcSettings::catalogDirectory();
 }
 
 void PlcCatalogLibrary::setDirectory(const QString &directory)
@@ -1167,6 +1168,30 @@ bool PlcCatalogLibrary::importCatalog(const QString &path, QString *error)
 		return false;
 	}
 	return saveCatalog(incoming, error);
+}
+
+bool PlcCatalogLibrary::removeCatalog(const QUuid &catalog_uuid, QString *error)
+{
+	const auto path_it = m_paths.constFind(catalog_uuid);
+	if (path_it == m_paths.constEnd()) {
+		if (error)
+			*error = QStringLiteral("unknown PLC catalog %1")
+					.arg(catalog_uuid.toString());
+		return false;
+	}
+	const QString path = path_it.value();
+	if (!path.isEmpty() && QFileInfo::exists(path) && !QFile::remove(path)) {
+		if (error)
+			*error = QStringLiteral("cannot remove %1").arg(path);
+		return false;
+	}
+	m_paths.remove(catalog_uuid);
+	for (int i = 0 ; i < m_catalogs.size() ; ++i)
+		if (m_catalogs.at(i).uuid == catalog_uuid) {
+			m_catalogs.removeAt(i);
+			break;
+		}
+	return true;
 }
 
 bool PlcCatalogLibrary::exportCatalog(const QUuid &catalog_uuid, const QString &path,

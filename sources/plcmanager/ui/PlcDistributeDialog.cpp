@@ -19,6 +19,7 @@
 #include "PlcDistributeDialog.h"
 
 #include "../PlcModel.h"
+#include "../PlcSettings.h"
 #include "diagram.h"
 #include "qetproject.h"
 
@@ -86,6 +87,16 @@ PlcDistributeDialog::PlcDistributeDialog(QETProject *project,
 	m_template_combo->setObjectName(QStringLiteral("plc_distribute_template"));
 	for (const PlcDisplayTemplate &item : m_templates)
 		m_template_combo->addItem(tr("%1 (%2)").arg(item.name, item.kind));
+	{
+		const QString preferred = PlcSettings::defaultTemplateId(
+					m_project, QStringLiteral("channel_exploded"));
+		for (int i = 0 ; i < m_templates.size() ; ++i)
+			if (!preferred.isEmpty()
+					&& m_templates.at(i).uuid.toString() == preferred) {
+				m_template_combo->setCurrentIndex(i);
+				break;
+			}
+	}
 	form->addRow(tr("Template:"), m_template_combo);
 
 	m_folio_combo = new QComboBox(this);

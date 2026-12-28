@@ -19,6 +19,7 @@
 #include "PlcIoImportDialog.h"
 
 #include "../PlcAmlImport.h"
+#include "../PlcSettings.h"
 #include "../PlcVendorImport.h"
 #include "qetproject.h"
 
@@ -121,6 +122,12 @@ PlcIoImportDialog::PlcIoImportDialog(QETProject *project,
 	m_scheme_combo->setObjectName(QStringLiteral("plc_io_import_scheme"));
 	for (const QString &id : PlcAddressing::schemeIds())
 		m_scheme_combo->addItem(PlcAddressing::schemeDisplayName(id), id);
+	{
+		const int default_index = m_scheme_combo->findData(
+					PlcSettings::defaultScheme(m_project));
+		if (default_index >= 0)
+			m_scheme_combo->setCurrentIndex(default_index);
+	}
 	options_row->addWidget(m_scheme_combo);
 	m_create_missing = new QCheckBox(tr("Create missing station/device/module"), this);
 	m_create_missing->setObjectName(QStringLiteral("plc_io_import_create_missing"));
@@ -398,6 +405,9 @@ PlcIoImportOptions PlcIoImportDialog::options() const
 				m_policy_combo->currentData().toInt());
 	result.address_scheme = m_scheme_combo->currentData().toString();
 	result.create_missing = m_create_missing->isChecked();
+	result.default_station = PlcSettings::defaultStationName(m_project);
+	result.default_device = PlcSettings::defaultDeviceName(m_project);
+	result.default_module = PlcSettings::defaultModuleName(m_project);
 	return result;
 }
 

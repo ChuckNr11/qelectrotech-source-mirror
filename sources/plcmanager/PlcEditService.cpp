@@ -22,6 +22,7 @@
 #include "PlcDisplayRenderer.h"
 #include "PlcManagerCommand.h"
 #include "PlcPlacementCommand.h"
+#include "PlcSettings.h"
 #include "NameList/nameslist.h"
 #include "ElementsCollection/elementslocation.h"
 #include "ElementsCollection/xmlelementcollection.h"
@@ -1055,7 +1056,7 @@ QList<QUuid> PlcEditService::placeChannelSequence(
 
 namespace {
 
-QString addressSchemeForDevice(const PlcManager &manager,
+QString addressSchemeForDevice(QETProject *project, const PlcManager &manager,
 							   const PlcDevice &device)
 {
 	for (const PlcAddressSchemeConfig &scheme : manager.address_schemes)
@@ -1068,7 +1069,7 @@ QString addressSchemeForDevice(const PlcManager &manager,
 					&& !scheme.scheme_id.trimmed().isEmpty())
 				return scheme.scheme_id.trimmed();
 	}
-	return PlcAddressing::defaultSchemeId();
+	return PlcSettings::defaultScheme(project);
 }
 
 QUuid addressOwnerUuid(const PlcManager &manager, const PlcDevice &device)
@@ -1195,7 +1196,7 @@ QList<PlcAddressProposal> PlcEditService::previewAutoAddress(
 	for (const PlcStation &station : manager.stations) {
 		for (const PlcDevice &device : station.devices) {
 			const QString scheme_id = override_scheme.isEmpty()
-					? addressSchemeForDevice(manager, device) : override_scheme;
+					? addressSchemeForDevice(project, manager, device) : override_scheme;
 			if (!PlcAddressing::isSupportedScheme(scheme_id)) {
 				setError(error, tr("Unknown address scheme '%1'.").arg(scheme_id));
 				return {};
@@ -1221,7 +1222,7 @@ QList<PlcAddressProposal> PlcEditService::previewAutoAddress(
 	for (const PlcStation &station : manager.stations) {
 		for (const PlcDevice &device : station.devices) {
 			const QString scheme_id = override_scheme.isEmpty()
-					? addressSchemeForDevice(manager, device) : override_scheme;
+					? addressSchemeForDevice(project, manager, device) : override_scheme;
 			if (!PlcAddressing::isSupportedScheme(scheme_id)) {
 				setError(error, tr("Unknown address scheme '%1'.").arg(scheme_id));
 				return {};

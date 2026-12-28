@@ -17,6 +17,7 @@
 	along with QElectroTech.  If not, see <http://www.gnu.org/licenses/>.
 */
 #include "PlcDisplayTemplate.h"
+#include "PlcSettings.h"
 
 #include <QDebug>
 #include <QDir>
@@ -471,7 +472,7 @@ PlcDisplayTemplateLibrary::PlcDisplayTemplateLibrary(const QString &directory) :
 
 QString PlcDisplayTemplateLibrary::defaultDirectory()
 {
-	return QDir(QETApp::configDir()).filePath(QStringLiteral("plcdisplays"));
+	return PlcSettings::templateDirectory();
 }
 
 void PlcDisplayTemplateLibrary::setDirectory(const QString &directory)

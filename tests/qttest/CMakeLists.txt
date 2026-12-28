@@ -3475,3 +3475,5 @@ qet_add_app_test(tst_plcchecks tst_plcchecks.cpp)
 qet_add_app_test(tst_plcmarshalling tst_plcmarshalling.cpp)
 # PLC Navigator P14: TIA / Rockwell / TwinCAT / EtherCAT / EPLAN list imports.
 qet_add_app_test(tst_plcvendorimport tst_plcvendorimport.cpp)
+# PLC Navigator P15: settings dialog/project defaults and catalog manager.
+qet_add_app_test(tst_plcsettings tst_plcsettings.cpp)

@@ -250,6 +250,9 @@ class PlcCatalogLibrary
 			/// Write a loaded catalog to @p path
 		bool exportCatalog(const QUuid &catalog_uuid, const QString &path,
 						   QString *error = nullptr) const;
+			/// Remove a loaded catalog and its .qetplc file from the library
+		bool removeCatalog(const QUuid &catalog_uuid,
+						   QString *error = nullptr);
 
 	private:
 		QString m_directory;

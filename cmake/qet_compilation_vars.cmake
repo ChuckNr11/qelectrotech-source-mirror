@@ -1524,6 +1524,8 @@ set(QET_SRC_FILES
   ${QET_DIR}/sources/plcmanager/PlcPlacementCommand.h
   ${QET_DIR}/sources/plcmanager/PlcReports.cpp
   ${QET_DIR}/sources/plcmanager/PlcReports.h
+  ${QET_DIR}/sources/plcmanager/PlcSettings.cpp
+  ${QET_DIR}/sources/plcmanager/PlcSettings.h
   ${QET_DIR}/sources/plcmanager/PlcModel.cpp
   ${QET_DIR}/sources/plcmanager/PlcModel.h
   ${QET_DIR}/sources/plcmanager/PlcNavigatorModel.cpp
@@ -1534,6 +1536,8 @@ set(QET_SRC_FILES
   ${QET_DIR}/sources/plcmanager/ui/PlcDisplayTemplateLibraryDialog.h
   ${QET_DIR}/sources/plcmanager/ui/PlcAddressingDialog.cpp
   ${QET_DIR}/sources/plcmanager/ui/PlcAddressingDialog.h
+  ${QET_DIR}/sources/plcmanager/ui/PlcCatalogDialog.cpp
+  ${QET_DIR}/sources/plcmanager/ui/PlcCatalogDialog.h
   ${QET_DIR}/sources/plcmanager/ui/PlcDistributeDialog.cpp
   ${QET_DIR}/sources/plcmanager/ui/PlcDistributeDialog.h
   ${QET_DIR}/sources/plcmanager/ui/PlcIoImportDialog.cpp
@@ -1550,6 +1554,8 @@ set(QET_SRC_FILES
   ${QET_DIR}/sources/plcmanager/ui/PlcReportQueryWidget.h
   ${QET_DIR}/sources/plcmanager/ui/PlcReportsDialog.cpp
   ${QET_DIR}/sources/plcmanager/ui/PlcReportsDialog.h
+  ${QET_DIR}/sources/plcmanager/ui/PlcSettingsDialog.cpp
+  ${QET_DIR}/sources/plcmanager/ui/PlcSettingsDialog.h
   ${QET_DIR}/sources/plcmanager/ui/PlcTreeColumnsDialog.cpp
   ${QET_DIR}/sources/plcmanager/ui/PlcTreeColumnsDialog.h
   )
