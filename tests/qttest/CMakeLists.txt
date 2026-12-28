@@ -3457,3 +3457,7 @@ target_compile_definitions(tst_plcaddressing PRIVATE
 qet_add_app_test(tst_plcioimport tst_plcioimport.cpp)
 target_compile_definitions(tst_plcioimport PRIVATE
   QET_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+# PLC Navigator P9: AutomationML .aml/.amlx reader feeding the P8 pipeline.
+qet_add_app_test(tst_plcaml tst_plcaml.cpp)
+target_compile_definitions(tst_plcaml PRIVATE
+  QET_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")

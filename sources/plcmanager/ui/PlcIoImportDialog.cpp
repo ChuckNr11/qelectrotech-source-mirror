@@ -18,6 +18,7 @@
 */
 #include "PlcIoImportDialog.h"
 
+#include "../PlcAmlImport.h"
 #include "qetproject.h"
 
 #include <QCheckBox>
@@ -200,30 +201,42 @@ bool PlcIoImportDialog::loadFile(const QString &path, QString *error,
 {
 	QString load_error;
 	m_current_path = path;
-	if (path.endsWith(QStringLiteral(".xlsx"), Qt::CaseInsensitive)) {
-		QStringList sheets;
-		if (!PlcIoImport::xlsxSheetNames(path, &sheets, &load_error)) {
-			if (error)
-				*error = load_error;
-			m_status->setText(load_error);
-			m_apply_button->setEnabled(false);
-			return false;
-		}
-		const QSignalBlocker blocker(m_sheet_combo);
-		m_sheet_combo->clear();
-		m_sheet_combo->addItems(sheets);
-		m_sheet_combo->setEnabled(true);
-		if (!sheet_name.isEmpty() && sheets.contains(sheet_name))
-			m_sheet_combo->setCurrentText(sheet_name);
-	} else {
+	const bool is_aml = path.endsWith(QStringLiteral(".aml"), Qt::CaseInsensitive)
+			|| path.endsWith(QStringLiteral(".amlx"), Qt::CaseInsensitive);
+	bool loaded = false;
+	if (is_aml) {
 		const QSignalBlocker blocker(m_sheet_combo);
 		m_sheet_combo->clear();
 		m_sheet_combo->setEnabled(false);
+		loaded = PlcAmlImport::readFile(path, &m_data, &load_error);
+	} else {
+		if (path.endsWith(QStringLiteral(".xlsx"), Qt::CaseInsensitive)) {
+			QStringList sheets;
+			if (!PlcIoImport::xlsxSheetNames(path, &sheets, &load_error)) {
+				if (error)
+					*error = load_error;
+				m_status->setText(load_error);
+				m_apply_button->setEnabled(false);
+				return false;
+			}
+			const QSignalBlocker blocker(m_sheet_combo);
+			m_sheet_combo->clear();
+			m_sheet_combo->addItems(sheets);
+			m_sheet_combo->setEnabled(true);
+			if (!sheet_name.isEmpty() && sheets.contains(sheet_name))
+				m_sheet_combo->setCurrentText(sheet_name);
+		} else {
+			const QSignalBlocker blocker(m_sheet_combo);
+			m_sheet_combo->clear();
+			m_sheet_combo->setEnabled(false);
+		}
+		QString chosen = sheet_name;
+		if (chosen.isEmpty() && m_sheet_combo->isEnabled())
+			chosen = m_sheet_combo->currentText();
+		loaded = PlcIoImport::readFile(path, chosen, QString(), &m_data,
+									  &load_error);
 	}
-	QString chosen = sheet_name;
-	if (chosen.isEmpty() && m_sheet_combo->isEnabled())
-		chosen = m_sheet_combo->currentText();
-	if (!PlcIoImport::readFile(path, chosen, QString(), &m_data, &load_error)) {
+	if (!loaded) {
 		if (error)
 			*error = load_error;
 		m_status->setText(load_error);

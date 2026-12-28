@@ -210,7 +210,7 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 	m_import_button = new QToolButton(contents);
 	m_import_button->setObjectName(QStringLiteral("plc_navigator_import"));
 	m_import_button->setText(tr("Import I/O..."));
-	m_import_button->setToolTip(tr("Import an I/O list from CSV or XLSX"));
+	m_import_button->setToolTip(tr("Import an I/O list from CSV, XLSX or AML"));
 	edit_layout->addWidget(m_import_button);
 	edit_layout->addStretch(1);
 	layout->addLayout(edit_layout);
@@ -600,8 +600,8 @@ void PlcNavigatorDockWidget::importIoList()
 		return;
 	const QString path = QFileDialog::getOpenFileName(
 				this, tr("Import I/O list"), PlcIoImport::lastDirectory(),
-				tr("I/O lists (*.csv *.xlsx);;CSV files (*.csv);;"
-				   "Excel workbooks (*.xlsx)"));
+				tr("I/O lists (*.csv *.xlsx *.aml *.amlx);;CSV files (*.csv);;"
+				   "Excel workbooks (*.xlsx);;AutomationML (*.aml *.amlx)"));
 	if (path.isEmpty())
 		return;
 	PlcIoImportDialog dialog(m_project, path, this);
