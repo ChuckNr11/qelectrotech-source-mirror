@@ -3193,6 +3193,21 @@ Möchten Sie diese ebenfalls neu nummerieren?</numerusform>
         <extracomment>%1 is a label, such as &quot;-K3&quot;</extracomment>
         <translation>Betriebsmittelkennzeichen %1 vergeben</translation>
     </message>
+    <message>
+        <location filename="../sources/projectcheck/checkfixes.cpp" line="197"/>
+        <source>Remove orphaned PLC placement</source>
+        <translation type="unfinished">Verwaiste SPS-Platzierung entfernen</translation>
+    </message>
+    <message>
+        <location filename="../sources/projectcheck/checkfixes.cpp" line="217"/>
+        <source>Remove orphaned PLC reference</source>
+        <translation type="unfinished">Verwaisten SPS-Verweis entfernen</translation>
+    </message>
+    <message>
+        <location filename="../sources/projectcheck/checkfixes.cpp" line="268"/>
+        <source>Set address offset and length from %1</source>
+        <translation type="unfinished">Adressversatz und -länge aus %1 setzen</translation>
+    </message>
 </context>
 <context>
     <name>CheckPanelDockWidget</name>
@@ -31103,6 +31118,22 @@ Um daraus ein Skript zu machen, bitten Sie Ihren KI-Assistenten: Die Schaltfläc
         <source>From a manufacturer macro package (ZIP)…</source>
         <translation>Aus einem Hersteller-Makropaket (ZIP)…</translation>
     </message>
+    <message>
+        <location filename="../sources/qetdiagrameditor.cpp" line="1848"/>
+        <source>Add a PLC Navigator list</source>
+        <translation type="unfinished">Eine SPS-Navigator-Liste hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../sources/qetdiagrameditor.cpp" line="1849"/>
+        <source>Adds one of the PLC Navigator standard lists as a table on the folio</source>
+        <comment>status bar tip</comment>
+        <translation type="unfinished">Fügt eine der Standardlisten des SPS-Navigators als Tabelle auf der Seite hinzu</translation>
+    </message>
+    <message>
+        <location filename="../sources/qetdiagrameditor.cpp" line="3168"/>
+        <source>Show or hide the PLC Navigator</source>
+        <translation type="unfinished">Den SPS-Navigator ein- oder ausblenden</translation>
+    </message>
 </context>
 <context>
     <name>QETElementEditor</name>
@@ -36756,6 +36787,11 @@ Wie möchten Sie sie platzieren?</translation>
         <source>Do not keep the routes of wires</source>
         <comment>undo caption</comment>
         <translation>Leiterverläufe nicht beibehalten</translation>
+    </message>
+    <message>
+        <location filename="../sources/factory/qetgraphicstablefactory.cpp" line="219"/>
+        <source>Add a PLC Navigator list</source>
+        <translation type="unfinished">Eine SPS-Navigator-Liste hinzufügen</translation>
     </message>
 </context>
 <context>
@@ -46869,6 +46905,4286 @@ Möchten Sie die Datei ersetzen?</translation>
         <location filename="../sources/SearchAndReplace/ui/replaceadvanceddialog.ui" line="92"/>
         <source>What:</source>
         <translation>Was:</translation>
+    </message>
+</context>
+<context>
+    <name>PlcAddressing</name>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="136"/>
+        <source>Siemens S7</source>
+        <translation type="unfinished">Siemens S7</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="138"/>
+        <source>IEC 61131-3</source>
+        <translation type="unfinished">IEC 61131-3</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="140"/>
+        <source>Beckhoff TwinCAT</source>
+        <translation type="unfinished">Beckhoff TwinCAT</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="142"/>
+        <source>Rockwell Logix</source>
+        <translation type="unfinished">Rockwell Logix</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="187"/>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="434"/>
+        <source>No address result.</source>
+        <translation type="unfinished">Kein Adressergebnis.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="194"/>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="438"/>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="549"/>
+        <source>Unknown address scheme '%1'.</source>
+        <translation type="unfinished">Unbekanntes Adressschema „%1“.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="200"/>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="262"/>
+        <source>Address contains whitespace.</source>
+        <translation type="unfinished">Adresse enthält Leerzeichen.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="205"/>
+        <source>Address '%1' is not a Local:slot:I.Data address.</source>
+        <translation type="unfinished">Adresse „%1“ ist keine Local:slot:I.Data-Adresse.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="210"/>
+        <source>Address '%1' has no valid slot.</source>
+        <translation type="unfinished">Adresse „%1“ hat keinen gültigen Slot.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="216"/>
+        <source>Address '%1' has no Data part.</source>
+        <translation type="unfinished">Adresse „%1“ hat keinen Data-Teil.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="224"/>
+        <source>Address '%1' has no I/O area.</source>
+        <translation type="unfinished">Adresse „%1“ hat keinen E/A-Bereich.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="238"/>
+        <source>Address '%1' has no valid bit 0 to 31.</source>
+        <translation type="unfinished">Adresse „%1“ hat kein gültiges Bit 0 bis 31.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="256"/>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="260"/>
+        <source>Address is empty.</source>
+        <translation type="unfinished">Adresse ist leer.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="270"/>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="276"/>
+        <source>Address '%1' has an unsupported area.</source>
+        <translation type="unfinished">Adresse „%1“ hat einen nicht unterstützten Bereich.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="292"/>
+        <source>Address '%1' has no known area.</source>
+        <translation type="unfinished">Adresse „%1“ hat keinen bekannten Bereich.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="296"/>
+        <source>Address '%1' is incomplete.</source>
+        <translation type="unfinished">Adresse „%1“ ist unvollständig.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="310"/>
+        <source>Peripheral address '%1' needs B, W or D.</source>
+        <translation type="unfinished">Peripherieadresse „%1“ benötigt B, W oder D.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="318"/>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="337"/>
+        <source>Address '%1' has no byte number.</source>
+        <translation type="unfinished">Adresse „%1“ hat keine Byte-Nummer.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="321"/>
+        <source>Bit address '%1' needs a .bit part.</source>
+        <translation type="unfinished">Bitadresse „%1“ benötigt einen .bit-Teil.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="325"/>
+        <source>Bit address '%1' has no bit number.</source>
+        <translation type="unfinished">Bitadresse „%1“ hat keine Bit-Nummer.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="328"/>
+        <source>Bit number in '%1' must be 0 to 7.</source>
+        <translation type="unfinished">Bit-Nummer in „%1“ muss 0 bis 7 sein.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="331"/>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="340"/>
+        <source>Address '%1' has trailing characters.</source>
+        <translation type="unfinished">Adresse „%1“ enthält nachfolgende Zeichen.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="343"/>
+        <source>Byte number must not be negative.</source>
+        <translation type="unfinished">Byte-Nummer darf nicht negativ sein.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="352"/>
+        <source>Address '%1' is not aligned for %2 bits.</source>
+        <translation type="unfinished">Adresse „%1“ ist nicht auf %2 Bit ausgerichtet.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="440"/>
+        <source>Address area is unknown.</source>
+        <translation type="unfinished">Adressbereich ist unbekannt.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="442"/>
+        <source>Byte offset must not be negative.</source>
+        <translation type="unfinished">Byte-Versatz darf nicht negativ sein.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="445"/>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="469"/>
+        <source>Unsupported address width %1 bits.</source>
+        <translation type="unfinished">Nicht unterstützte Adressbreite %1 Bit.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="448"/>
+        <source>Address offset %1 is not aligned for 32 bits.</source>
+        <translation type="unfinished">Adressversatz %1 ist nicht auf 32 Bit ausgerichtet.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="462"/>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="489"/>
+        <source>Address cannot be formatted.</source>
+        <translation type="unfinished">Adresse kann nicht formatiert werden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="473"/>
+        <source>Address offset %1 is not aligned for %2 bits.</source>
+        <translation type="unfinished">Adressversatz %1 ist nicht auf %2 Bit ausgerichtet.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="555"/>
+        <source>Address is missing.</source>
+        <translation type="unfinished">Adresse fehlt.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="563"/>
+        <source>Address '%1' is not interpreted: %2</source>
+        <translation type="unfinished">Adresse „%1“ wird nicht interpretiert: %2</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="570"/>
+        <source>Address offset %1 does not match %2.</source>
+        <translation type="unfinished">Adressversatz %1 entspricht nicht %2.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="576"/>
+        <source>Address length %1 does not match %2 bits.</source>
+        <translation type="unfinished">Adresslänge %1 entspricht nicht %2 Bit.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="584"/>
+        <source>Channel direction %1 does not match address area %2.</source>
+        <translation type="unfinished">Kanalrichtung %1 entspricht nicht dem Adressbereich %2.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="590"/>
+        <source>Data type %1 needs %2 bits, address has %3.</source>
+        <translation type="unfinished">Datentyp %1 benötigt %2 Bit, die Adresse hat %3.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="617"/>
+        <source>Tag is empty.</source>
+        <translation type="unfinished">Tag ist leer.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="619"/>
+        <source>Tag must not start or end with whitespace.</source>
+        <translation type="unfinished">Tag darf nicht mit Leerzeichen beginnen oder enden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="622"/>
+        <source>Tag must start with a letter or underscore.</source>
+        <translation type="unfinished">Tag muss mit einem Buchstaben oder Unterstrich beginnen.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcAddressing.cpp" line="625"/>
+        <source>Tag contains invalid character '%1'.</source>
+        <translation type="unfinished">Tag enthält ungültiges Zeichen „%1“.</translation>
+    </message>
+</context>
+<context>
+    <name>PlcAddressingDialog</name>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcAddressingDialog.cpp" line="44"/>
+        <source>Auto-address channels</source>
+        <translation type="unfinished">Kanäle automatisch adressieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcAddressingDialog.cpp" line="61"/>
+        <source>Only fill empty fields</source>
+        <translation type="unfinished">Nur leere Felder füllen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcAddressingDialog.cpp" line="66"/>
+        <source>Scheme:</source>
+        <translation type="unfinished">Schema:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcAddressingDialog.cpp" line="95"/>
+        <source>Address mode:</source>
+        <translation type="unfinished">Adressmodus:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcAddressingDialog.cpp" line="98"/>
+        <source>First free</source>
+        <translation type="unfinished">Erste freie</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcAddressingDialog.cpp" line="99"/>
+        <source>Append</source>
+        <translation type="unfinished">Anhängen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcAddressingDialog.cpp" line="107"/>
+        <source>Channel</source>
+        <translation type="unfinished">Kanal</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcAddressingDialog.cpp" line="107"/>
+        <source>Address</source>
+        <translation type="unfinished">Adresse</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcAddressingDialog.cpp" line="107"/>
+        <source>Proposed address</source>
+        <translation type="unfinished">Vorgeschlagene Adresse</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcAddressingDialog.cpp" line="108"/>
+        <source>Tag</source>
+        <translation type="unfinished">Tag</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcAddressingDialog.cpp" line="108"/>
+        <source>Proposed tag</source>
+        <translation type="unfinished">Vorgeschlagenes Tag</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcAddressingDialog.cpp" line="122"/>
+        <source>Apply</source>
+        <translation type="unfinished">Anwenden</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcAddressingDialog.cpp" line="177"/>
+        <source>Channel %1</source>
+        <translation type="unfinished">Kanal %1</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcAddressingDialog.cpp" line="248"/>
+        <location filename="../sources/plcmanager/ui/PlcAddressingDialog.cpp" line="263"/>
+        <source>No changes to apply.</source>
+        <translation type="unfinished">Keine Änderungen anzuwenden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcAddressingDialog.cpp" line="251"/>
+        <source>%1 address and %2 tag proposals.</source>
+        <translation type="unfinished">%1 Adressvorschläge und %2 Tag-Vorschläge.</translation>
+    </message>
+</context>
+<context>
+    <name>PlcCatalogDialog</name>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="85"/>
+        <source>PLC Catalog</source>
+        <translation type="unfinished">SPS-Katalog</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="95"/>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="228"/>
+        <source>Name</source>
+        <translation type="unfinished">Name</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="95"/>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="228"/>
+        <source>Kind</source>
+        <translation type="unfinished">Art</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="95"/>
+        <source>Manufacturer</source>
+        <translation type="unfinished">Hersteller</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="95"/>
+        <source>Order / Type</source>
+        <translation type="unfinished">Bestell-Nr. / Typ</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="121"/>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="179"/>
+        <source>Name:</source>
+        <translation type="unfinished">Name:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="122"/>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="181"/>
+        <source>Manufacturer:</source>
+        <translation type="unfinished">Hersteller:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="123"/>
+        <source>Series:</source>
+        <translation type="unfinished">Serie:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="124"/>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="184"/>
+        <source>Comment:</source>
+        <translation type="unfinished">Kommentar:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="128"/>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="723"/>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="1003"/>
+        <source>New catalog</source>
+        <translation type="unfinished">Neuer Katalog</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="130"/>
+        <source>Duplicate</source>
+        <translation type="unfinished">Duplizieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="132"/>
+        <source>Delete</source>
+        <translation type="unfinished">Löschen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="141"/>
+        <source>Import .qetplc...</source>
+        <translation type="unfinished">.qetplc importieren...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="143"/>
+        <source>Export .qetplc...</source>
+        <translation type="unfinished">.qetplc exportieren...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="145"/>
+        <source>Import table...</source>
+        <translation type="unfinished">Tabelle importieren...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="147"/>
+        <source>Install example catalog</source>
+        <translation type="unfinished">Beispielkatalog installieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="155"/>
+        <source>Catalog changes are written to the user catalog folder with Save. The catalog is used by Add device/module from catalog.</source>
+        <translation type="unfinished">Katalogänderungen werden mit „Speichern“ in den Benutzer-Katalogordner geschrieben. Der Katalog wird von „Gerät/Modul aus Katalog hinzufügen“ verwendet.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="161"/>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="392"/>
+        <source>Catalog</source>
+        <translation type="unfinished">Katalog</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="178"/>
+        <source>Kind:</source>
+        <translation type="unfinished">Art:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="182"/>
+        <source>Type:</source>
+        <translation type="unfinished">Typ:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="183"/>
+        <source>Order number:</source>
+        <translation type="unfinished">Bestellnummer:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="188"/>
+        <source>Add module</source>
+        <translation type="unfinished">Modul hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="190"/>
+        <source>Add device</source>
+        <translation type="unfinished">Gerät hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="197"/>
+        <source>Channel templates</source>
+        <translation type="unfinished">Kanalvorlagen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="204"/>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="228"/>
+        <source>Number</source>
+        <translation type="unfinished">Nummer</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="204"/>
+        <source>Direction</source>
+        <translation type="unfinished">Richtung</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="204"/>
+        <source>Signal</source>
+        <translation type="unfinished">Signal</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="204"/>
+        <source>Data type</source>
+        <translation type="unfinished">Datentyp</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="205"/>
+        <source>Width (bits)</source>
+        <translation type="unfinished">Breite (Bit)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="205"/>
+        <source>Terminal</source>
+        <translation type="unfinished">Klemme</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="205"/>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="229"/>
+        <source>Comment</source>
+        <translation type="unfinished">Kommentar</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="211"/>
+        <source>Add channel</source>
+        <translation type="unfinished">Kanal hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="213"/>
+        <source>Remove channel</source>
+        <translation type="unfinished">Kanal entfernen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="221"/>
+        <source>Terminals</source>
+        <translation type="unfinished">Klemmen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="228"/>
+        <source>Connector</source>
+        <translation type="unfinished">Anschluss</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="229"/>
+        <source>Description</source>
+        <translation type="unfinished">Beschreibung</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="235"/>
+        <source>Add terminal</source>
+        <translation type="unfinished">Klemme hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="237"/>
+        <source>Remove terminal</source>
+        <translation type="unfinished">Klemme entfernen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="245"/>
+        <source>Module / Device</source>
+        <translation type="unfinished">Modul / Gerät</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="257"/>
+        <source>Save</source>
+        <translation type="unfinished">Speichern</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="300"/>
+        <source>No user catalogs yet. Create one, import a .qetplc file or install the example catalog.</source>
+        <translation type="unfinished">Noch keine Benutzerkataloge. Einen anlegen, eine .qetplc-Datei importieren oder den Beispielkatalog installieren.</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="302"/>
+        <source>%n catalog(s) loaded from %1.</source>
+        <translation type="unfinished">
+            <numerusform>%n Katalog aus %1 geladen.</numerusform>
+            <numerusform>%n Kataloge aus %1 geladen.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="391"/>
+        <source>(unnamed catalog)</source>
+        <translation type="unfinished">(unbenannter Katalog)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="400"/>
+        <source>(unnamed module)</source>
+        <translation type="unfinished">(unbenanntes Modul)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="401"/>
+        <source>Module</source>
+        <translation type="unfinished">Modul</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="416"/>
+        <source>(unnamed device)</source>
+        <translation type="unfinished">(unbenanntes Gerät)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="417"/>
+        <source>Device</source>
+        <translation type="unfinished">Gerät</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="743"/>
+        <source>New module</source>
+        <translation type="unfinished">Neues Modul</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="764"/>
+        <source>New device</source>
+        <translation type="unfinished">Neues Gerät</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="778"/>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="786"/>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="793"/>
+        <source> (copy)</source>
+        <translation type="unfinished"> (Kopie)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="781"/>
+        <source>Module duplicated. Use Save to write it to the catalog.</source>
+        <translation type="unfinished">Modul dupliziert. Mit „Speichern“ in den Katalog schreiben.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="789"/>
+        <source>Device duplicated. Use Save to write it to the catalog.</source>
+        <translation type="unfinished">Gerät dupliziert. Mit „Speichern“ in den Katalog schreiben.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="796"/>
+        <source>Catalog duplicated. Use Save to write it to the catalog.</source>
+        <translation type="unfinished">Katalog dupliziert. Mit „Speichern“ in den Katalog schreiben.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="842"/>
+        <source>Catalog removed.</source>
+        <translation type="unfinished">Katalog entfernt.</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="867"/>
+        <source>%n catalog(s) saved to %1.</source>
+        <translation type="unfinished">
+            <numerusform>%n Katalog in %1 gespeichert.</numerusform>
+            <numerusform>%n Kataloge in %1 gespeichert.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="880"/>
+        <source>Not a PLC catalog file.</source>
+        <translation type="unfinished">Keine SPS-Katalogdatei.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="888"/>
+        <source>The catalog already exists.</source>
+        <translation type="unfinished">Der Katalog ist bereits vorhanden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="896"/>
+        <source>Catalog imported: %1. Use Save to write it to the library.</source>
+        <translation type="unfinished">Katalog importiert: %1. Mit „Speichern“ in die Bibliothek schreiben.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="909"/>
+        <source>Select a catalog first.</source>
+        <translation type="unfinished">Zuerst einen Katalog auswählen.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="919"/>
+        <source>Exported to %1</source>
+        <translation type="unfinished">Exportiert nach %1</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="963"/>
+        <source>Catalog table imported. Use Save to write it to the library.</source>
+        <translation type="unfinished">Katalogtabelle importiert. Mit „Speichern“ in die Bibliothek schreiben.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="989"/>
+        <source>Example catalog installed in %1.</source>
+        <translation type="unfinished">Beispielkatalog in %1 installiert.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="997"/>
+        <source>Catalog name</source>
+        <translation type="unfinished">Katalogname</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="997"/>
+        <source>Catalog:</source>
+        <translation type="unfinished">Katalog:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="1032"/>
+        <source>Delete the catalog "%1" and its .qetplc file?</source>
+        <translation type="unfinished">Katalog „%1“ und seine .qetplc-Datei löschen?</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="1048"/>
+        <source>Import PLC catalog</source>
+        <translation type="unfinished">SPS-Katalog importieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="1049"/>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="1069"/>
+        <source>PLC catalogs (*.qetplc)</source>
+        <translation type="unfinished">SPS-Kataloge (*.qetplc)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="1068"/>
+        <source>Export PLC catalog</source>
+        <translation type="unfinished">SPS-Katalog exportieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="1077"/>
+        <source>Import catalog table</source>
+        <translation type="unfinished">Katalogtabelle importieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcCatalogDialog.cpp" line="1078"/>
+        <source>Tables (*.csv *.xlsx);;CSV files (*.csv);;Excel workbooks (*.xlsx)</source>
+        <translation type="unfinished">Tabellen (*.csv *.xlsx);;CSV-Dateien (*.csv);;Excel-Arbeitsmappen (*.xlsx)</translation>
+    </message>
+</context>
+<context>
+    <name>PlcChecks</name>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="50"/>
+        <source>Channel %1</source>
+        <translation type="unfinished">Kanal %1</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="258"/>
+        <source>Overlapping PLC addresses on %1: %2</source>
+        <translation type="unfinished">Überlappende SPS-Adressen auf %1: %2</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="308"/>
+        <source>Duplicate PLC tag '%1' on %2</source>
+        <translation type="unfinished">Doppeltes SPS-Tag „%1“ auf %2</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="332"/>
+        <source>PLC channel %1: address '%2' is invalid (%3)</source>
+        <translation type="unfinished">SPS-Kanal %1: Adresse „%2“ ist ungültig (%3)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="341"/>
+        <source>offset %1 does not match address offset %2</source>
+        <translation type="unfinished">Versatz %1 entspricht nicht Adressversatz %2</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="345"/>
+        <source>length %1 does not match address width %2</source>
+        <translation type="unfinished">Länge %1 entspricht nicht Adressbreite %2</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="349"/>
+        <source>direction %1 does not match the address area</source>
+        <translation type="unfinished">Richtung %1 entspricht nicht dem Adressbereich</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="353"/>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="421"/>
+        <source>PLC channel %1: %2</source>
+        <translation type="unfinished">SPS-Kanal %1: %2</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="376"/>
+        <source>PLC channel %1: tag '%2' is invalid (%3)</source>
+        <translation type="unfinished">SPS-Kanal %1: Tag „%2“ ist ungültig (%3)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="397"/>
+        <source>analog signal with data type %1</source>
+        <translation type="unfinished">Analogsignal mit Datentyp %1</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="403"/>
+        <source>digital signal with data type %1</source>
+        <translation type="unfinished">Digitalsignal mit Datentyp %1</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="407"/>
+        <source>data type %1 needs %2 bits, channel has %3</source>
+        <translation type="unfinished">Datentyp %1 benötigt %2 Bit, der Kanal hat %3</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="414"/>
+        <source>data type %1 needs %2 bits, address has %3</source>
+        <translation type="unfinished">Datentyp %1 benötigt %2 Bit, die Adresse hat %3</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="440"/>
+        <source>PLC station '%1' has no UUID</source>
+        <translation type="unfinished">SPS-Station „%1“ hat keine UUID</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="445"/>
+        <source>PLC device '%1' has no UUID</source>
+        <translation type="unfinished">SPS-Gerät „%1“ hat keine UUID</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="449"/>
+        <source>PLC device %1 refers to a missing address owner</source>
+        <translation type="unfinished">SPS-Gerät %1 verweist auf einen fehlenden Adressbesitzer</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="454"/>
+        <source>PLC device %1 refers to a missing parent device</source>
+        <translation type="unfinished">SPS-Gerät %1 verweist auf ein fehlendes übergeordnetes Gerät</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="463"/>
+        <source>PLC module %1 has no UUID</source>
+        <translation type="unfinished">SPS-Modul %1 hat keine UUID</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="467"/>
+        <source>PLC channel %1 has no UUID</source>
+        <translation type="unfinished">SPS-Kanal %1 hat keine UUID</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="500"/>
+        <source>Orphaned PLC placement (model object no longer exists)</source>
+        <translation type="unfinished">Verwaiste SPS-Platzierung (Modellobjekt existiert nicht mehr)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="501"/>
+        <source>PLC placement without a folio</source>
+        <translation type="unfinished">SPS-Platzierung ohne Seite</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="526"/>
+        <source>PLC channel %1 is placed %2 times</source>
+        <translation type="unfinished">SPS-Kanal %1 ist %2-mal platziert</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="533"/>
+        <source>Overview missing for placed PLC channel %1</source>
+        <translation type="unfinished">Übersicht für platzierten SPS-Kanal %1 fehlt</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="558"/>
+        <source>PLC module %1 is not in a catalog</source>
+        <translation type="unfinished">SPS-Modul %1 ist in keinem Katalog</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="563"/>
+        <source>PLC module %1 has no order number</source>
+        <translation type="unfinished">SPS-Modul %1 hat keine Bestellnummer</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="588"/>
+        <source>Free PLC channel %1</source>
+        <translation type="unfinished">Freier SPS-Kanal %1</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="602"/>
+        <source>PLC module %1 has no channels</source>
+        <translation type="unfinished">SPS-Modul %1 hat keine Kanäle</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="623"/>
+        <source>Field device reference points to a missing PLC channel</source>
+        <translation type="unfinished">Feldgeräte-Verweis zeigt auf einen fehlenden SPS-Kanal</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="651"/>
+        <source>PLC channel %1 has conflicting field device assignments</source>
+        <translation type="unfinished">SPS-Kanal %1 hat widersprüchliche Feldgerätzuordnungen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="659"/>
+        <source>Terminal reference points to a missing PLC channel</source>
+        <translation type="unfinished">Klemmenverweis zeigt auf einen fehlenden SPS-Kanal</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="693"/>
+        <source>PLC terminal is assigned more than once: %1</source>
+        <translation type="unfinished">SPS-Klemme ist mehrfach zugeordnet: %1</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="731"/>
+        <source>PLC addresses used twice or overlapping</source>
+        <translation type="unfinished">Doppelt verwendete oder überlappende SPS-Adressen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="733"/>
+        <source>Duplicate PLC tags</source>
+        <translation type="unfinished">Doppelte SPS-Tags</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="735"/>
+        <source>Invalid PLC addresses</source>
+        <translation type="unfinished">Ungültige SPS-Adressen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="737"/>
+        <source>Invalid PLC tags</source>
+        <translation type="unfinished">Ungültige SPS-Tags</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="739"/>
+        <source>PLC data types and signal kinds</source>
+        <translation type="unfinished">SPS-Datentypen und Signalarten</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="741"/>
+        <source>PLC model structure</source>
+        <translation type="unfinished">SPS-Modellstruktur</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="743"/>
+        <source>PLC placements and overviews</source>
+        <translation type="unfinished">SPS-Platzierungen und Übersichten</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="745"/>
+        <source>PLC modules without catalog or order number</source>
+        <translation type="unfinished">SPS-Module ohne Katalog oder Bestellnummer</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="747"/>
+        <source>Free PLC channels and unused modules</source>
+        <translation type="unfinished">Freie SPS-Kanäle und ungenutzte Module</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="749"/>
+        <source>PLC field device and terminal assignments</source>
+        <translation type="unfinished">SPS-Feldgerät- und Klemmenzuordnungen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="758"/>
+        <source>Channels of the same CPU whose PLC addresses overlap, including the same address used twice.</source>
+        <translation type="unfinished">Kanäle derselben CPU, deren SPS-Adressen sich überlappen, einschließlich derselben doppelt verwendeten Adresse.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="761"/>
+        <source>PLC channels sharing a tag in the configured tag scope (address owner or project).</source>
+        <translation type="unfinished">SPS-Kanäle mit gemeinsamem Tag im konfigurierten Tag-Bereich (Adressbesitzer oder Projekt).</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="764"/>
+        <source>PLC channels whose address cannot be read as the CPU's address scheme, or whose offset, width or direction does not match the address.</source>
+        <translation type="unfinished">SPS-Kanäle, deren Adresse nicht als Adressschema der CPU gelesen werden kann oder deren Versatz, Breite oder Richtung nicht zur Adresse passt.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="768"/>
+        <source>PLC channels whose tag does not follow the tag rules (starts with a letter or underscore, letters, digits, underscore only).</source>
+        <translation type="unfinished">SPS-Kanäle, deren Tag nicht den Tag-Regeln folgt (beginnt mit Buchstabe oder Unterstrich, nur Buchstaben, Ziffern und Unterstriche).</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="772"/>
+        <source>PLC channels whose data type does not fit the signal kind or the address width.</source>
+        <translation type="unfinished">SPS-Kanäle, deren Datentyp nicht zur Signalart oder Adressbreite passt.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="775"/>
+        <source>PLC model objects with missing UUIDs or references to missing devices.</source>
+        <translation type="unfinished">SPS-Modellobjekte mit fehlenden UUIDs oder Verweisen auf fehlende Geräte.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="778"/>
+        <source>PLC channels placed more than once, channels whose overview is missing, and orphaned or folio-less placements.</source>
+        <translation type="unfinished">SPS-Kanäle, die mehrfach platziert sind, Kanäle ohne Übersicht sowie verwaiste Platzierungen oder solche ohne Seite.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="781"/>
+        <source>PLC modules that are not linked to a catalog or that have no order number.</source>
+        <translation type="unfinished">SPS-Module, die mit keinem Katalog verknüpft sind oder keine Bestellnummer haben.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="784"/>
+        <source>PLC channels with neither address, tag nor placement, and modules without channels. A hint; off until switched on in the project properties.</source>
+        <translation type="unfinished">SPS-Kanäle ohne Adresse, Tag und Platzierung sowie Module ohne Kanäle. Ein Hinweis; aus, bis er in den Projekteigenschaften eingeschaltet wird.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcChecks.cpp" line="788"/>
+        <source>Field device and terminal references to missing channels, conflicting field devices and terminals assigned more than once.</source>
+        <translation type="unfinished">Feldgeräte- und Klemmenverweise auf fehlende Kanäle, widersprüchliche Feldgeräte und mehrfach zugeordnete Klemmen.</translation>
+    </message>
+</context>
+<context>
+    <name>PlcDisplayRenderer</name>
+    <message>
+        <location filename="../sources/plcmanager/PlcDisplayRenderer.cpp" line="262"/>
+        <source>PLC display</source>
+        <translation type="unfinished">SPS-Anzeige</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcDisplayRenderer.cpp" line="333"/>
+        <source>PLC module</source>
+        <translation type="unfinished">SPS-Modul</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcDisplayRenderer.cpp" line="343"/>
+        <source>Slot %1</source>
+        <translation type="unfinished">Steckplatz %1</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcDisplayRenderer.cpp" line="474"/>
+        <source>empty PLC display definition</source>
+        <translation type="unfinished">leere SPS-Anzeigendefinition</translation>
+    </message>
+</context>
+<context>
+    <name>PlcDisplayTemplateDialog</name>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="60"/>
+        <source>Module card</source>
+        <translation type="unfinished">Modulkarte</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="62"/>
+        <source>Table</source>
+        <translation type="unfinished">Tabelle</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="64"/>
+        <source>Rack overview</source>
+        <translation type="unfinished">Rack-Übersicht</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="66"/>
+        <source>Channel symbol</source>
+        <translation type="unfinished">Kanalsymbol</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="68"/>
+        <source>Summary</source>
+        <translation type="unfinished">Zusammenfassung</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="97"/>
+        <source>PLC Display Template</source>
+        <translation type="unfinished">SPS-Darstellungsvorlage</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="118"/>
+        <source>ID</source>
+        <translation type="unfinished">ID</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="119"/>
+        <source>Name</source>
+        <translation type="unfinished">Name</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="120"/>
+        <source>Kind</source>
+        <translation type="unfinished">Art</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="121"/>
+        <source>Comment</source>
+        <translation type="unfinished">Kommentar</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="124"/>
+        <source>Parameters</source>
+        <translation type="unfinished">Parameter</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="142"/>
+        <source>Width</source>
+        <translation type="unfinished">Breite</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="145"/>
+        <source>Row height</source>
+        <translation type="unfinished">Zeilenhöhe</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="147"/>
+        <source>Header</source>
+        <translation type="unfinished">Kopfzeile</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="149"/>
+        <source>Bottom margin</source>
+        <translation type="unfinished">Unterer Rand</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="151"/>
+        <source>Show unused</source>
+        <translation type="unfinished">Unbenutzte anzeigen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="153"/>
+        <source>Show power</source>
+        <translation type="unfinished">Versorgung anzeigen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="155"/>
+        <source>Show communication</source>
+        <translation type="unfinished">Kommunikation anzeigen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="168"/>
+        <source>Bindings</source>
+        <translation type="unfinished">Bindungen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="174"/>
+        <source>Target</source>
+        <translation type="unfinished">Ziel</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="174"/>
+        <source>Source</source>
+        <translation type="unfinished">Quelle</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="174"/>
+        <source>Separator</source>
+        <translation type="unfinished">Trennzeichen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="174"/>
+        <source>Prefix</source>
+        <translation type="unfinished">Präfix</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="174"/>
+        <source>Suffix</source>
+        <translation type="unfinished">Suffix</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="175"/>
+        <source>Format</source>
+        <translation type="unfinished">Format</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="175"/>
+        <source>Empty text</source>
+        <translation type="unfinished">Leerer Text</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="175"/>
+        <source>Condition</source>
+        <translation type="unfinished">Bedingung</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="175"/>
+        <source>Omit if empty</source>
+        <translation type="unfinished">Bei leer weglassen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="192"/>
+        <source>Add binding</source>
+        <translation type="unfinished">Bindung hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="194"/>
+        <source>Remove binding</source>
+        <translation type="unfinished">Bindung entfernen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="196"/>
+        <source>Up</source>
+        <translation type="unfinished">Nach oben</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="198"/>
+        <source>Down</source>
+        <translation type="unfinished">Nach unten</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="208"/>
+        <source>Preview</source>
+        <translation type="unfinished">Vorschau</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp" line="443"/>
+        <source>No preview data</source>
+        <translation type="unfinished">Keine Vorschaudaten</translation>
+    </message>
+</context>
+<context>
+    <name>PlcDisplayTemplateLibraryDialog</name>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateLibraryDialog.cpp" line="46"/>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateLibraryDialog.cpp" line="235"/>
+        <source>PLC Display Templates</source>
+        <translation type="unfinished">SPS-Darstellungsvorlagen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateLibraryDialog.cpp" line="53"/>
+        <source>Name</source>
+        <translation type="unfinished">Name</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateLibraryDialog.cpp" line="53"/>
+        <source>Kind</source>
+        <translation type="unfinished">Art</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateLibraryDialog.cpp" line="53"/>
+        <source>ID</source>
+        <translation type="unfinished">ID</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateLibraryDialog.cpp" line="53"/>
+        <source>Source</source>
+        <translation type="unfinished">Quelle</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateLibraryDialog.cpp" line="64"/>
+        <source>Duplicate</source>
+        <translation type="unfinished">Duplizieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateLibraryDialog.cpp" line="66"/>
+        <source>Edit...</source>
+        <translation type="unfinished">Bearbeiten...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateLibraryDialog.cpp" line="68"/>
+        <source>Delete</source>
+        <translation type="unfinished">Löschen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateLibraryDialog.cpp" line="70"/>
+        <source>Import...</source>
+        <translation type="unfinished">Importieren...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateLibraryDialog.cpp" line="72"/>
+        <source>Export...</source>
+        <translation type="unfinished">Exportieren...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateLibraryDialog.cpp" line="153"/>
+        <source>built-in</source>
+        <translation type="unfinished">integriert</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateLibraryDialog.cpp" line="153"/>
+        <source>user</source>
+        <translation type="unfinished">Benutzer</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateLibraryDialog.cpp" line="185"/>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateLibraryDialog.cpp" line="216"/>
+        <source> (custom)</source>
+        <translation type="unfinished"> (benutzerdefiniert)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateLibraryDialog.cpp" line="188"/>
+        <source> (copy)</source>
+        <translation type="unfinished"> (Kopie)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateLibraryDialog.cpp" line="234"/>
+        <source>Delete the user template "%1"?</source>
+        <translation type="unfinished">Benutzervorlage „%1“ löschen?</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateLibraryDialog.cpp" line="251"/>
+        <source>Import PLC display template</source>
+        <translation type="unfinished">SPS-Darstellungsvorlage importieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateLibraryDialog.cpp" line="252"/>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateLibraryDialog.cpp" line="274"/>
+        <source>PLC display templates (*.qetplcdisp)</source>
+        <translation type="unfinished">SPS-Darstellungsvorlagen (*.qetplcdisp)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateLibraryDialog.cpp" line="273"/>
+        <source>Export PLC display template</source>
+        <translation type="unfinished">SPS-Darstellungsvorlage exportieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDisplayTemplateLibraryDialog.cpp" line="281"/>
+        <source>Exported to %1</source>
+        <translation type="unfinished">Exportiert nach %1</translation>
+    </message>
+</context>
+<context>
+    <name>PlcDistributeDialog</name>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDistributeDialog.cpp" line="45"/>
+        <source>Distribute channels</source>
+        <translation type="unfinished">Kanäle verteilen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDistributeDialog.cpp" line="58"/>
+        <source>Choose channels, folio and grid for the channel symbols.</source>
+        <translation type="unfinished">Kanäle, Seite und Raster für die Kanalsymbole wählen.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDistributeDialog.cpp" line="71"/>
+        <source>Channel %1</source>
+        <translation type="unfinished">Kanal %1</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDistributeDialog.cpp" line="84"/>
+        <source>Channels:</source>
+        <translation type="unfinished">Kanäle:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDistributeDialog.cpp" line="89"/>
+        <source>%1 (%2)</source>
+        <translation type="unfinished">%1 (%2)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDistributeDialog.cpp" line="100"/>
+        <source>Template:</source>
+        <translation type="unfinished">Vorlage:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDistributeDialog.cpp" line="108"/>
+        <source>Folio %1</source>
+        <translation type="unfinished">Seite %1</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDistributeDialog.cpp" line="109"/>
+        <source>Folio %1 – %2</source>
+        <translation type="unfinished">Seite %1 – %2</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDistributeDialog.cpp" line="111"/>
+        <source>Folio:</source>
+        <translation type="unfinished">Seite:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDistributeDialog.cpp" line="119"/>
+        <source>Start X:</source>
+        <translation type="unfinished">Start X:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDistributeDialog.cpp" line="127"/>
+        <source>Start Y:</source>
+        <translation type="unfinished">Start Y:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDistributeDialog.cpp" line="133"/>
+        <source>Columns:</source>
+        <translation type="unfinished">Spalten:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDistributeDialog.cpp" line="141"/>
+        <source>Horizontal spacing:</source>
+        <translation type="unfinished">Horizontaler Abstand:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDistributeDialog.cpp" line="149"/>
+        <source>Vertical spacing:</source>
+        <translation type="unfinished">Vertikaler Abstand:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDistributeDialog.cpp" line="208"/>
+        <source>Select at least one channel.</source>
+        <translation type="unfinished">Mindestens einen Kanal auswählen.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDistributeDialog.cpp" line="213"/>
+        <source>No channel display template is available.</source>
+        <translation type="unfinished">Keine Kanal-Darstellungsvorlage verfügbar.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDistributeDialog.cpp" line="218"/>
+        <source>Select a target folio.</source>
+        <translation type="unfinished">Eine Zielseite auswählen.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcDistributeDialog.cpp" line="223"/>
+        <source>The spacing must be greater than zero.</source>
+        <translation type="unfinished">Der Abstand muss größer als null sein.</translation>
+    </message>
+</context>
+<context>
+    <name>PlcEditService</name>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="364"/>
+        <source>Add station</source>
+        <translation type="unfinished">Station hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="384"/>
+        <source>Add device</source>
+        <translation type="unfinished">Gerät hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="404"/>
+        <source>Add module</source>
+        <translation type="unfinished">Modul hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="427"/>
+        <source>Add channel</source>
+        <translation type="unfinished">Kanal hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="442"/>
+        <source>Add module from catalog</source>
+        <translation type="unfinished">Modul aus Katalog hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="453"/>
+        <source>Edit station</source>
+        <translation type="unfinished">Station bearbeiten</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="464"/>
+        <source>Edit device</source>
+        <translation type="unfinished">Gerät bearbeiten</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="476"/>
+        <source>Edit module</source>
+        <translation type="unfinished">Modul bearbeiten</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="493"/>
+        <source>Edit channel</source>
+        <translation type="unfinished">Kanal bearbeiten</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="520"/>
+        <source>Edit channels</source>
+        <translation type="unfinished">Kanäle bearbeiten</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="531"/>
+        <source>Delete station</source>
+        <translation type="unfinished">Station löschen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="542"/>
+        <source>Delete device</source>
+        <translation type="unfinished">Gerät löschen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="553"/>
+        <source>Delete module</source>
+        <translation type="unfinished">Modul löschen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="564"/>
+        <source>Delete channel</source>
+        <translation type="unfinished">Kanal löschen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="583"/>
+        <source>Delete channels</source>
+        <translation type="unfinished">Kanäle löschen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="600"/>
+        <source>Duplicate station</source>
+        <translation type="unfinished">Station duplizieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="618"/>
+        <source>Duplicate device</source>
+        <translation type="unfinished">Gerät duplizieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="636"/>
+        <source>Duplicate module</source>
+        <translation type="unfinished">Modul duplizieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="655"/>
+        <source>Duplicate channel</source>
+        <translation type="unfinished">Kanal duplizieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="672"/>
+        <source>Move station</source>
+        <translation type="unfinished">Station verschieben</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="690"/>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="696"/>
+        <source>Move device</source>
+        <translation type="unfinished">Gerät verschieben</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="715"/>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="721"/>
+        <source>Move module</source>
+        <translation type="unfinished">Modul verschieben</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="740"/>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="749"/>
+        <source>Move channel</source>
+        <translation type="unfinished">Kanal verschieben</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="825"/>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="994"/>
+        <source>No target folio.</source>
+        <translation type="unfinished">Keine Zielseite.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="829"/>
+        <source>Display template not found.</source>
+        <translation type="unfinished">Darstellungsvorlage nicht gefunden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="835"/>
+        <source>The model object to place was not found.</source>
+        <translation type="unfinished">Das zu platzierende Modellobjekt wurde nicht gefunden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="843"/>
+        <source>Select a module for this display template.</source>
+        <translation type="unfinished">Ein Modul für diese Darstellungsvorlage auswählen.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="848"/>
+        <source>Select a channel for this display template.</source>
+        <translation type="unfinished">Einen Kanal für diese Darstellungsvorlage auswählen.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="853"/>
+        <source>Select a device for this display template.</source>
+        <translation type="unfinished">Ein Gerät für diese Darstellungsvorlage auswählen.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="857"/>
+        <source>Unknown display template kind.</source>
+        <translation type="unfinished">Unbekannte Darstellungsvorlagenart.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="868"/>
+        <source>Could not generate the display definition.</source>
+        <translation type="unfinished">Die Anzeigendefinition konnte nicht erzeugt werden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="875"/>
+        <source>Could not prepare the project's embedded collection.</source>
+        <translation type="unfinished">Die eingebettete Sammlung des Projekts konnte nicht vorbereitet werden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="887"/>
+        <source>Could not store the display definition.</source>
+        <translation type="unfinished">Die Anzeigendefinition konnte nicht gespeichert werden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="896"/>
+        <source>Could not create the display element.</source>
+        <translation type="unfinished">Das Anzeigeelement konnte nicht erstellt werden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="919"/>
+        <source>Place PLC display</source>
+        <translation type="unfinished">SPS-Anzeige platzieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="947"/>
+        <source>Remove PLC display</source>
+        <translation type="unfinished">SPS-Anzeige entfernen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="980"/>
+        <source>Move PLC display</source>
+        <translation type="unfinished">SPS-Anzeige verschieben</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="999"/>
+        <source>Select a channel display template.</source>
+        <translation type="unfinished">Eine Kanal-Darstellungsvorlage auswählen.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="1004"/>
+        <source>Select a module first.</source>
+        <translation type="unfinished">Zuerst ein Modul auswählen.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="1013"/>
+        <source>The selected channel does not belong to the module.</source>
+        <translation type="unfinished">Der ausgewählte Kanal gehört nicht zum Modul.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="1020"/>
+        <source>Select at least one channel.</source>
+        <translation type="unfinished">Mindestens einen Kanal auswählen.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="1025"/>
+        <source>The spacing must be greater than zero.</source>
+        <translation type="unfinished">Der Abstand muss größer als null sein.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="1030"/>
+        <source>Distribute PLC displays</source>
+        <translation type="unfinished">SPS-Anzeigen verteilen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="1049"/>
+        <source>Could not place all channels.</source>
+        <translation type="unfinished">Nicht alle Kanäle konnten platziert werden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="1168"/>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="1313"/>
+        <source>No project.</source>
+        <translation type="unfinished">Kein Projekt.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="1174"/>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="1201"/>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="1227"/>
+        <source>Unknown address scheme '%1'.</source>
+        <translation type="unfinished">Unbekanntes Adressschema „%1“.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="1181"/>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="1320"/>
+        <source>Channel not found.</source>
+        <translation type="unfinished">Kanal nicht gefunden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="1238"/>
+        <source>Channel %1 has no input/output type.</source>
+        <translation type="unfinished">Kanal %1 hat keinen Ein-/Ausgangstyp.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="1246"/>
+        <source>Channel %1 has unsupported width %2 bits.</source>
+        <translation type="unfinished">Kanal %1 hat nicht unterstützte Breite %2 Bit.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="1304"/>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="1442"/>
+        <source>Auto-address channels</source>
+        <translation type="unfinished">Kanäle automatisch adressieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="1351"/>
+        <source>Channel_%1</source>
+        <translation type="unfinished">Kanal_%1</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="1387"/>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="1443"/>
+        <source>Generate tags</source>
+        <translation type="unfinished">Tags erzeugen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcEditService.cpp" line="1441"/>
+        <source>Auto-address and tag channels</source>
+        <translation type="unfinished">Kanäle automatisch adressieren und mit Tags versehen</translation>
+    </message>
+</context>
+<context>
+    <name>PlcEditorDialog</name>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="76"/>
+        <source>PLC station</source>
+        <translation type="unfinished">SPS-Station</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="77"/>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="87"/>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="96"/>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="183"/>
+        <source>Name</source>
+        <translation type="unfinished">Name</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="78"/>
+        <source>Plant</source>
+        <translation type="unfinished">Anlage</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="79"/>
+        <source>Location</source>
+        <translation type="unfinished">Ort</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="80"/>
+        <source>Higher plant</source>
+        <translation type="unfinished">Übergeordnete Anlage</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="81"/>
+        <source>Higher location</source>
+        <translation type="unfinished">Übergeordneter Ort</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="82"/>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="92"/>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="102"/>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="166"/>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="184"/>
+        <source>Comment</source>
+        <translation type="unfinished">Kommentar</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="85"/>
+        <source>PLC device</source>
+        <translation type="unfinished">SPS-Gerät</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="86"/>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="183"/>
+        <source>Kind</source>
+        <translation type="unfinished">Art</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="88"/>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="97"/>
+        <source>Label (BMK)</source>
+        <translation type="unfinished">Kennzeichen (BMK)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="89"/>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="99"/>
+        <source>Manufacturer</source>
+        <translation type="unfinished">Hersteller</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="90"/>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="100"/>
+        <source>Type</source>
+        <translation type="unfinished">Typ</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="91"/>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="101"/>
+        <source>Order number</source>
+        <translation type="unfinished">Bestellnummer</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="95"/>
+        <source>PLC module</source>
+        <translation type="unfinished">SPS-Modul</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="98"/>
+        <source>Position</source>
+        <translation type="unfinished">Position</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="105"/>
+        <source>PLC channel</source>
+        <translation type="unfinished">SPS-Kanal</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="136"/>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="183"/>
+        <source>Number</source>
+        <translation type="unfinished">Nummer</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="140"/>
+        <source>Input</source>
+        <translation type="unfinished">Eingang</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="141"/>
+        <source>Output</source>
+        <translation type="unfinished">Ausgang</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="142"/>
+        <source>Bidirectional</source>
+        <translation type="unfinished">Bidirektional</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="146"/>
+        <source>Digital</source>
+        <translation type="unfinished">Digital</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="147"/>
+        <source>Analog</source>
+        <translation type="unfinished">Analog</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="151"/>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="376"/>
+        <source>(none)</source>
+        <translation type="unfinished">(keine)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="155"/>
+        <source>Direction</source>
+        <translation type="unfinished">Richtung</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="156"/>
+        <source>Signal</source>
+        <translation type="unfinished">Signal</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="157"/>
+        <source>Terminal</source>
+        <translation type="unfinished">Klemme</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="160"/>
+        <source>Data type</source>
+        <translation type="unfinished">Datentyp</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="161"/>
+        <source>Address</source>
+        <translation type="unfinished">Adresse</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="162"/>
+        <source>Address offset</source>
+        <translation type="unfinished">Adressversatz</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="163"/>
+        <source>Address length</source>
+        <translation type="unfinished">Adresslänge</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="164"/>
+        <source>Tag</source>
+        <translation type="unfinished">Tag</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="165"/>
+        <source>Function text</source>
+        <translation type="unfinished">Funktionstext</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="167"/>
+        <source>Scale minimum</source>
+        <translation type="unfinished">Skalenminimum</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="168"/>
+        <source>Scale maximum</source>
+        <translation type="unfinished">Skalenmaximum</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="169"/>
+        <source>Scale offset</source>
+        <translation type="unfinished">Skalenversatz</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="170"/>
+        <source>Scale factor</source>
+        <translation type="unfinished">Skalenfaktor</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="171"/>
+        <source>Unit</source>
+        <translation type="unfinished">Einheit</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="172"/>
+        <source>Status</source>
+        <translation type="unfinished">Status</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="177"/>
+        <source>Terminals</source>
+        <translation type="unfinished">Klemmen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="183"/>
+        <source>Connector</source>
+        <translation type="unfinished">Anschluss</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="184"/>
+        <source>Description</source>
+        <translation type="unfinished">Beschreibung</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="191"/>
+        <source>Add terminal</source>
+        <translation type="unfinished">Klemme hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="193"/>
+        <source>Remove terminal</source>
+        <translation type="unfinished">Klemme entfernen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="475"/>
+        <source>Please enter a station name.</source>
+        <translation type="unfinished">Bitte einen Stationsnamen eingeben.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="479"/>
+        <source>Please enter a device kind.</source>
+        <translation type="unfinished">Bitte eine Geräteart eingeben.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="481"/>
+        <source>Please enter a device name.</source>
+        <translation type="unfinished">Bitte einen Gerätenamen eingeben.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="485"/>
+        <source>Please enter a module name.</source>
+        <translation type="unfinished">Bitte einen Modulnamen eingeben.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="492"/>
+        <source>Please enter a valid channel number.</source>
+        <translation type="unfinished">Bitte eine gültige Kanalnummer eingeben.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="494"/>
+        <source>Please enter a data type.</source>
+        <translation type="unfinished">Bitte einen Datentyp eingeben.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="500"/>
+        <source>Please enter a valid address offset.</source>
+        <translation type="unfinished">Bitte einen gültigen Adressversatz eingeben.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="501"/>
+        <source>Please enter a valid address length.</source>
+        <translation type="unfinished">Bitte eine gültige Adresslänge eingeben.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcEditorDialog.cpp" line="509"/>
+        <source>Please enter a valid numeric scale value.</source>
+        <translation type="unfinished">Bitte einen gültigen numerischen Skalenwert eingeben.</translation>
+    </message>
+</context>
+<context>
+    <name>PlcExports</name>
+    <message>
+        <location filename="../sources/plcmanager/PlcExports.cpp" line="100"/>
+        <location filename="../sources/plcmanager/PlcExports.cpp" line="185"/>
+        <source>TIA Portal tag table</source>
+        <translation type="unfinished">TIA-Portal-Tag-Tabelle</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcExports.cpp" line="101"/>
+        <source>Neutral mapping list</source>
+        <translation type="unfinished">Neutrale Zuordnungsliste</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcExports.cpp" line="129"/>
+        <source>Unknown PLC mapping export format '%1'.</source>
+        <translation type="unfinished">Unbekanntes SPS-Zuordnungs-Exportformat „%1“.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcExports.cpp" line="204"/>
+        <source>PLC mapping list</source>
+        <translation type="unfinished">SPS-Zuordnungsliste</translation>
+    </message>
+</context>
+<context>
+    <name>PlcIoImport</name>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="69"/>
+        <source>File is not valid UTF-8.</source>
+        <translation type="unfinished">Datei ist nicht gültiges UTF-8.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="510"/>
+        <source>Station</source>
+        <translation type="unfinished">Station</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="511"/>
+        <source>Plant</source>
+        <translation type="unfinished">Anlage</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="512"/>
+        <source>Location</source>
+        <translation type="unfinished">Ort</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="513"/>
+        <source>Higher plant</source>
+        <translation type="unfinished">Übergeordnete Anlage</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="514"/>
+        <source>Higher location</source>
+        <translation type="unfinished">Übergeordneter Ort</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="515"/>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1573"/>
+        <source>Device / CPU</source>
+        <translation type="unfinished">Gerät / CPU</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="516"/>
+        <source>Slot / Rack</source>
+        <translation type="unfinished">Steckplatz / Rack</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="517"/>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1577"/>
+        <source>Module</source>
+        <translation type="unfinished">Modul</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="518"/>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1578"/>
+        <source>Module type</source>
+        <translation type="unfinished">Modultyp</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="519"/>
+        <source>Order number</source>
+        <translation type="unfinished">Bestellnummer</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="520"/>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1581"/>
+        <source>Channel number</source>
+        <translation type="unfinished">Kanalnummer</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="521"/>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1582"/>
+        <source>Direction / IO type</source>
+        <translation type="unfinished">Richtung / E/A-Typ</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="522"/>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1583"/>
+        <source>Signal kind</source>
+        <translation type="unfinished">Signalart</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="523"/>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1584"/>
+        <source>Data type</source>
+        <translation type="unfinished">Datentyp</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="524"/>
+        <source>Address</source>
+        <translation type="unfinished">Adresse</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="525"/>
+        <source>Tag</source>
+        <translation type="unfinished">Tag</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="526"/>
+        <source>Function text</source>
+        <translation type="unfinished">Funktionstext</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="527"/>
+        <source>Comment</source>
+        <translation type="unfinished">Kommentar</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="528"/>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1586"/>
+        <source>Terminal</source>
+        <translation type="unfinished">Klemme</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="529"/>
+        <source>Status</source>
+        <translation type="unfinished">Status</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="530"/>
+        <source>Unit</source>
+        <translation type="unfinished">Einheit</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="531"/>
+        <source>Field device</source>
+        <translation type="unfinished">Feldgerät</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="542"/>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="565"/>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="695"/>
+        <source>No import result.</source>
+        <translation type="unfinished">Kein Importergebnis.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="544"/>
+        <source>Old .xls files are not supported; please use .xlsx.</source>
+        <translation type="unfinished">Alte .xls-Dateien werden nicht unterstützt; bitte .xlsx verwenden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="575"/>
+        <source>The file is empty.</source>
+        <translation type="unfinished">Die Datei ist leer.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="642"/>
+        <source>Unclosed quote in the last row.</source>
+        <translation type="unfinished">Nicht geschlossenes Anführungszeichen in der letzten Zeile.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="664"/>
+        <source>No table row found.</source>
+        <translation type="unfinished">Keine Tabellenzeile gefunden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="711"/>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="980"/>
+        <source>No xl/workbook.xml found in the workbook.</source>
+        <translation type="unfinished">Keine xl/workbook.xml in der Arbeitsmappe gefunden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="729"/>
+        <source>Could not read xl/_rels/workbook.xml.rels.</source>
+        <translation type="unfinished">xl/_rels/workbook.xml.rels konnte nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="765"/>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="992"/>
+        <source>Could not read xl/workbook.xml.</source>
+        <translation type="unfinished">xl/workbook.xml konnte nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="768"/>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="994"/>
+        <source>The workbook contains no worksheet.</source>
+        <translation type="unfinished">Die Arbeitsmappe enthält kein Arbeitsblatt.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="773"/>
+        <source>Worksheet '%1' not found.</source>
+        <translation type="unfinished">Arbeitsblatt „%1“ nicht gefunden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="776"/>
+        <source>Worksheet '%1' is missing from the file.</source>
+        <translation type="unfinished">Arbeitsblatt „%1“ fehlt in der Datei.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="800"/>
+        <source>Could not read xl/sharedStrings.xml.</source>
+        <translation type="unfinished">xl/sharedStrings.xml konnte nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="907"/>
+        <source>Could not read worksheet '%1'.</source>
+        <translation type="unfinished">Arbeitsblatt „%1“ konnte nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="925"/>
+        <source>The worksheet is empty.</source>
+        <translation type="unfinished">Das Arbeitsblatt ist leer.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="935"/>
+        <source>No header row found.</source>
+        <translation type="unfinished">Keine Kopfzeile gefunden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="964"/>
+        <source>No result list.</source>
+        <translation type="unfinished">Keine Ergebnisliste.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1021"/>
+        <source>Profile name is empty.</source>
+        <translation type="unfinished">Profilname ist leer.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1055"/>
+        <source>No profile result.</source>
+        <translation type="unfinished">Kein Profilergebnis.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1060"/>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1092"/>
+        <source>Profile '%1' not found.</source>
+        <translation type="unfinished">Profil „%1“ nicht gefunden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1257"/>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1722"/>
+        <source>Channel number '%1' is invalid.</source>
+        <translation type="unfinished">Kanalnummer „%1“ ist ungültig.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1298"/>
+        <source>Direction / IO type '%1' is invalid.</source>
+        <translation type="unfinished">Richtung / E/A-Typ „%1“ ist ungültig.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1310"/>
+        <source>Unknown address scheme '%1'.</source>
+        <translation type="unfinished">Unbekanntes Adressschema „%1“.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1320"/>
+        <source>Address area does not match channel direction.</source>
+        <translation type="unfinished">Adressbereich passt nicht zur Kanalrichtung.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1324"/>
+        <source>Address '%1' is not interpreted: %2</source>
+        <translation type="unfinished">Adresse „%1“ wird nicht interpretiert: %2</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1372"/>
+        <source>Existing channel skipped.</source>
+        <translation type="unfinished">Vorhandener Kanal übersprungen.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1383"/>
+        <source>Existing values kept.</source>
+        <translation type="unfinished">Vorhandene Werte beibehalten.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1399"/>
+        <source>Station, device or module is missing and creation is disabled.</source>
+        <translation type="unfinished">Station, Gerät oder Modul fehlt und das Anlegen ist deaktiviert.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1427"/>
+        <source>Duplicate channel in import file.</source>
+        <translation type="unfinished">Doppelter Kanal in der Importdatei.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1434"/>
+        <source>Duplicate tag '%1' in import file.</source>
+        <translation type="unfinished">Doppeltes Tag „%1“ in der Importdatei.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1440"/>
+        <source>Tag '%1' is already used by another channel.</source>
+        <translation type="unfinished">Tag „%1“ wird bereits von einem anderen Kanal verwendet.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1447"/>
+        <source>Duplicate address '%1' in import file.</source>
+        <translation type="unfinished">Doppelte Adresse „%1“ in der Importdatei.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1453"/>
+        <source>Address '%1' is already used by another channel.</source>
+        <translation type="unfinished">Adresse „%1“ wird bereits von einem anderen Kanal verwendet.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1479"/>
+        <source>No project.</source>
+        <translation type="unfinished">Kein Projekt.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1549"/>
+        <source>No rows to import.</source>
+        <translation type="unfinished">Keine Zeilen zu importieren.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1551"/>
+        <source>Import I/O list</source>
+        <translation type="unfinished">E/A-Liste importieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1570"/>
+        <source>Catalog</source>
+        <translation type="unfinished">Katalog</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1571"/>
+        <source>Manufacturer</source>
+        <translation type="unfinished">Hersteller</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1572"/>
+        <source>Series</source>
+        <translation type="unfinished">Serie</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1574"/>
+        <source>Device type</source>
+        <translation type="unfinished">Gerätetyp</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1576"/>
+        <source>Device order number</source>
+        <translation type="unfinished">Geräte-Bestellnummer</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1579"/>
+        <source>Module order number</source>
+        <translation type="unfinished">Modul-Bestellnummer</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1580"/>
+        <source>Module comment</source>
+        <translation type="unfinished">Modulkommentar</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1585"/>
+        <source>Address width (bits)</source>
+        <translation type="unfinished">Adressbreite (Bit)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1587"/>
+        <source>Channel comment</source>
+        <translation type="unfinished">Kanalkommentar</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1647"/>
+        <source>No data rows loaded.</source>
+        <translation type="unfinished">Keine Datenzeilen geladen.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1745"/>
+        <source>Address width '%1' is invalid.</source>
+        <translation type="unfinished">Adressbreite „%1“ ist ungültig.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1778"/>
+        <source>Duplicate channel %1 in import file.</source>
+        <translation type="unfinished">Doppelter Kanal %1 in der Importdatei.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1788"/>
+        <source>No catalog modules found.</source>
+        <translation type="unfinished">Keine Katalogmodule gefunden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1797"/>
+        <source>New</source>
+        <translation type="unfinished">Neu</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1798"/>
+        <source>Changed</source>
+        <translation type="unfinished">Geändert</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1799"/>
+        <source>Unchanged</source>
+        <translation type="unfinished">Unverändert</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1800"/>
+        <source>Conflict</source>
+        <translation type="unfinished">Konflikt</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcIoImport.cpp" line="1801"/>
+        <source>Error</source>
+        <translation type="unfinished">Fehler</translation>
+    </message>
+</context>
+<context>
+    <name>PlcIoImportDialog</name>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="50"/>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="200"/>
+        <source>Import I/O list</source>
+        <translation type="unfinished">E/A-Liste importieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="59"/>
+        <source>Browse...</source>
+        <translation type="unfinished">Durchsuchen...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="62"/>
+        <source>Sheet:</source>
+        <translation type="unfinished">Seite:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="76"/>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="381"/>
+        <source>(not mapped)</source>
+        <translation type="unfinished">(nicht zugeordnet)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="88"/>
+        <source>Profile:</source>
+        <translation type="unfinished">Profil:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="92"/>
+        <source>Save profile...</source>
+        <translation type="unfinished">Profil speichern...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="95"/>
+        <source>Delete profile</source>
+        <translation type="unfinished">Profil löschen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="102"/>
+        <source>Match by:</source>
+        <translation type="unfinished">Abgleichen nach:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="105"/>
+        <source>Station / device / slot / channel</source>
+        <translation type="unfinished">Station / Gerät / Steckplatz / Kanal</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="107"/>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="144"/>
+        <source>Tag</source>
+        <translation type="unfinished">Tag</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="108"/>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="144"/>
+        <source>Address</source>
+        <translation type="unfinished">Adresse</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="110"/>
+        <source>Existing channel:</source>
+        <translation type="unfinished">Vorhandener Kanal:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="113"/>
+        <source>Update existing</source>
+        <translation type="unfinished">Vorhandenen aktualisieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="115"/>
+        <source>Fill empty fields only</source>
+        <translation type="unfinished">Nur leere Felder füllen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="117"/>
+        <source>Skip existing</source>
+        <translation type="unfinished">Vorhandene überspringen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="120"/>
+        <source>Scheme:</source>
+        <translation type="unfinished">Schema:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="132"/>
+        <source>Create missing station/device/module</source>
+        <translation type="unfinished">Fehlende Station/Gerät/Modul anlegen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="143"/>
+        <source>State</source>
+        <translation type="unfinished">Zustand</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="143"/>
+        <source>Row</source>
+        <translation type="unfinished">Zeile</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="143"/>
+        <source>Station</source>
+        <translation type="unfinished">Station</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="143"/>
+        <source>Plant / location</source>
+        <translation type="unfinished">Anlage / Ort</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="144"/>
+        <source>Device</source>
+        <translation type="unfinished">Gerät</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="144"/>
+        <source>Slot</source>
+        <translation type="unfinished">Steckplatz</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="144"/>
+        <source>Channel</source>
+        <translation type="unfinished">Kanal</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="145"/>
+        <source>IO</source>
+        <translation type="unfinished">E/A</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="145"/>
+        <source>Signal</source>
+        <translation type="unfinished">Signal</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="145"/>
+        <source>Data type</source>
+        <translation type="unfinished">Datentyp</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="145"/>
+        <source>Function</source>
+        <translation type="unfinished">Funktion</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="146"/>
+        <source>Status / unit</source>
+        <translation type="unfinished">Status / Einheit</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="146"/>
+        <source>Field device</source>
+        <translation type="unfinished">Feldgerät</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="146"/>
+        <source>Messages</source>
+        <translation type="unfinished">Meldungen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="158"/>
+        <source>Apply</source>
+        <translation type="unfinished">Anwenden</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="201"/>
+        <source>I/O lists (*.csv *.xlsx *.l5x *.l5k *.xti *.xml *.esi);;CSV files (*.csv);;Excel workbooks (*.xlsx);;Rockwell Studio 5000 (*.l5x *.l5k);;TwinCAT / EtherCAT (*.xti *.xml *.esi)</source>
+        <translation type="unfinished">E/A-Listen (*.csv *.xlsx *.l5x *.l5k *.xti *.xml *.esi);;CSV-Dateien (*.csv);;Excel-Arbeitsmappen (*.xlsx);;Rockwell Studio 5000 (*.l5x *.l5k);;TwinCAT / EtherCAT (*.xti *.xml *.esi)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="290"/>
+        <source>(no profile)</source>
+        <translation type="unfinished">(kein Profil)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="347"/>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="353"/>
+        <source>Save import profile</source>
+        <translation type="unfinished">Importprofil speichern</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="347"/>
+        <source>Profile name:</source>
+        <translation type="unfinished">Profilname:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="361"/>
+        <source>Delete import profile</source>
+        <translation type="unfinished">Importprofil löschen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="362"/>
+        <source>Delete profile '%1'?</source>
+        <translation type="unfinished">Profil „%1“ löschen?</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="383"/>
+        <source>%1: %2</source>
+        <translation type="unfinished">%1: %2</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="421"/>
+        <source>No project.</source>
+        <translation type="unfinished">Kein Projekt.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="427"/>
+        <source>No data rows loaded.</source>
+        <translation type="unfinished">Keine Datenzeilen geladen.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcIoImportDialog.cpp" line="459"/>
+        <source>%1 new, %2 changed, %3 unchanged, %4 conflicts, %5 errors%6</source>
+        <translation type="unfinished">%1 neu, %2 geändert, %3 unverändert, %4 Konflikte, %5 Fehler%6</translation>
+    </message>
+</context>
+<context>
+    <name>PlcMarshalling</name>
+    <message>
+        <location filename="../sources/plcmanager/PlcMarshalling.cpp" line="55"/>
+        <source>spare</source>
+        <translation type="unfinished">Reserve</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcMarshalling.cpp" line="107"/>
+        <location filename="../sources/plcmanager/PlcMarshalling.cpp" line="148"/>
+        <location filename="../sources/plcmanager/PlcMarshalling.cpp" line="185"/>
+        <source>No project.</source>
+        <translation type="unfinished">Kein Projekt.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcMarshalling.cpp" line="112"/>
+        <location filename="../sources/plcmanager/PlcMarshalling.cpp" line="153"/>
+        <source>The PLC channel does not exist.</source>
+        <translation type="unfinished">Der SPS-Kanal existiert nicht.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcMarshalling.cpp" line="138"/>
+        <source>Assign PLC terminal</source>
+        <translation type="unfinished">SPS-Klemme zuordnen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcMarshalling.cpp" line="163"/>
+        <location filename="../sources/plcmanager/PlcMarshalling.cpp" line="196"/>
+        <source>The PLC terminal assignment does not exist.</source>
+        <translation type="unfinished">Die SPS-Klemmenzuordnung existiert nicht.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcMarshalling.cpp" line="175"/>
+        <source>Edit PLC terminal assignment</source>
+        <translation type="unfinished">SPS-Klemmenzuordnung bearbeiten</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcMarshalling.cpp" line="203"/>
+        <source>Remove PLC terminal assignment</source>
+        <translation type="unfinished">SPS-Klemmenzuordnung entfernen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcMarshalling.cpp" line="224"/>
+        <source>Channel %1</source>
+        <translation type="unfinished">Kanal %1</translation>
+    </message>
+</context>
+<context>
+    <name>PlcMarshallingDialog</name>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcMarshallingDialog.cpp" line="46"/>
+        <source>PLC marshalling</source>
+        <translation type="unfinished">SPS-Verdrahtung</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcMarshallingDialog.cpp" line="59"/>
+        <source>Terminal strip</source>
+        <translation type="unfinished">Klemmenleiste</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcMarshallingDialog.cpp" line="59"/>
+        <source>Terminal</source>
+        <translation type="unfinished">Klemme</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcMarshallingDialog.cpp" line="59"/>
+        <source>Position</source>
+        <translation type="unfinished">Position</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcMarshallingDialog.cpp" line="60"/>
+        <source>Role</source>
+        <translation type="unfinished">Rolle</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcMarshallingDialog.cpp" line="60"/>
+        <source>Comment</source>
+        <translation type="unfinished">Kommentar</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcMarshallingDialog.cpp" line="71"/>
+        <source>Terminal:</source>
+        <translation type="unfinished">Klemme:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcMarshallingDialog.cpp" line="75"/>
+        <source>Role:</source>
+        <translation type="unfinished">Rolle:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcMarshallingDialog.cpp" line="78"/>
+        <source>Comment:</source>
+        <translation type="unfinished">Kommentar:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcMarshallingDialog.cpp" line="87"/>
+        <location filename="../sources/plcmanager/ui/PlcMarshallingDialog.cpp" line="190"/>
+        <source>Assign</source>
+        <translation type="unfinished">Zuordnen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcMarshallingDialog.cpp" line="90"/>
+        <source>Remove selected</source>
+        <translation type="unfinished">Ausgewählte entfernen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcMarshallingDialog.cpp" line="145"/>
+        <source>Selected symbol</source>
+        <translation type="unfinished">Ausgewähltes Symbol</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcMarshallingDialog.cpp" line="191"/>
+        <source>Update</source>
+        <translation type="unfinished">Aktualisieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcMarshallingDialog.cpp" line="290"/>
+        <source>No project.</source>
+        <translation type="unfinished">Kein Projekt.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcMarshallingDialog.cpp" line="316"/>
+        <source>Select a terminal first.</source>
+        <translation type="unfinished">Zuerst eine Klemme auswählen.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcMarshallingDialog.cpp" line="331"/>
+        <source>Cannot assign the terminal.</source>
+        <translation type="unfinished">Die Klemme kann nicht zugeordnet werden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcMarshallingDialog.cpp" line="341"/>
+        <source>Terminal assignment saved.</source>
+        <translation type="unfinished">Klemmenzuordnung gespeichert.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcMarshallingDialog.cpp" line="353"/>
+        <source>Select an assignment first.</source>
+        <translation type="unfinished">Zuerst eine Zuordnung auswählen.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcMarshallingDialog.cpp" line="371"/>
+        <source>Terminal assignment removed.</source>
+        <translation type="unfinished">Klemmenzuordnung entfernt.</translation>
+    </message>
+</context>
+<context>
+    <name>PlcNavigatorDockWidget</name>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="144"/>
+        <source>PLC Navigator</source>
+        <translation type="unfinished">SPS-Navigator</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="158"/>
+        <source>Search tag, address, function, module...</source>
+        <translation type="unfinished">Tag, Adresse, Funktion, Modul suchen...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="162"/>
+        <source>All channels</source>
+        <translation type="unfinished">Alle Kanäle</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="163"/>
+        <source>Inputs</source>
+        <translation type="unfinished">Eingänge</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="164"/>
+        <source>Outputs</source>
+        <translation type="unfinished">Ausgänge</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="165"/>
+        <source>Analog</source>
+        <translation type="unfinished">Analog</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="166"/>
+        <source>Digital</source>
+        <translation type="unfinished">Digital</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="167"/>
+        <source>Unaddressed</source>
+        <translation type="unfinished">Ohne Adresse</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="168"/>
+        <source>With warnings</source>
+        <translation type="unfinished">Mit Warnungen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="176"/>
+        <source>Add</source>
+        <translation type="unfinished">Hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="183"/>
+        <source>Edit</source>
+        <translation type="unfinished">Bearbeiten</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="187"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2352"/>
+        <source>Duplicate</source>
+        <translation type="unfinished">Duplizieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="191"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2353"/>
+        <source>Delete</source>
+        <translation type="unfinished">Löschen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="195"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2340"/>
+        <source>Place...</source>
+        <translation type="unfinished">Platzieren...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="196"/>
+        <source>Place the selected object on a folio</source>
+        <translation type="unfinished">Das ausgewählte Objekt auf einer Seite platzieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="200"/>
+        <source>Table</source>
+        <translation type="unfinished">Tabelle</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="201"/>
+        <source>Show or hide the channel table</source>
+        <translation type="unfinished">Kanaltabelle ein- oder ausblenden</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="207"/>
+        <source>Columns...</source>
+        <translation type="unfinished">Spalten...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="208"/>
+        <source>Configure the tree columns</source>
+        <translation type="unfinished">Baumspalten konfigurieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="212"/>
+        <source>Templates...</source>
+        <translation type="unfinished">Vorlagen...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="213"/>
+        <source>Edit PLC display templates</source>
+        <translation type="unfinished">SPS-Darstellungsvorlagen bearbeiten</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="217"/>
+        <source>Import I/O...</source>
+        <translation type="unfinished">E/A importieren...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="218"/>
+        <source>Import an I/O list from CSV, XLSX or AML</source>
+        <translation type="unfinished">Eine E/A-Liste aus CSV, XLSX oder AML importieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="222"/>
+        <source>Reports...</source>
+        <translation type="unfinished">Berichte...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="223"/>
+        <source>Show the PLC Navigator lists and export them</source>
+        <translation type="unfinished">Die Listen des SPS-Navigators anzeigen und exportieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="227"/>
+        <source>Catalog...</source>
+        <translation type="unfinished">Katalog...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="228"/>
+        <source>Browse and edit the PLC module catalogs</source>
+        <translation type="unfinished">Die SPS-Modulkataloge ansehen und bearbeiten</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="232"/>
+        <source>Settings...</source>
+        <translation type="unfinished">Einstellungen...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="233"/>
+        <source>PLC Navigator settings</source>
+        <translation type="unfinished">Einstellungen des SPS-Navigators</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="246"/>
+        <source>PLC structure</source>
+        <translation type="unfinished">SPS-Struktur</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="246"/>
+        <source>Details</source>
+        <translation type="unfinished">Details</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="246"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="273"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1338"/>
+        <source>Status</source>
+        <translation type="unfinished">Status</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="271"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1308"/>
+        <source>Tag</source>
+        <translation type="unfinished">Tag</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="271"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1310"/>
+        <source>Address</source>
+        <translation type="unfinished">Adresse</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="271"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1312"/>
+        <source>Direction</source>
+        <translation type="unfinished">Richtung</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="271"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1314"/>
+        <source>Signal</source>
+        <translation type="unfinished">Signal</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="272"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1316"/>
+        <source>Data type</source>
+        <translation type="unfinished">Datentyp</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="272"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1324"/>
+        <source>Function</source>
+        <translation type="unfinished">Funktion</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="272"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1201"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1253"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1284"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1326"/>
+        <source>Comment</source>
+        <translation type="unfinished">Kommentar</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="272"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1341"/>
+        <source>Module</source>
+        <translation type="unfinished">Modul</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="273"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1345"/>
+        <source>Device</source>
+        <translation type="unfinished">Gerät</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="273"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1347"/>
+        <source>Station</source>
+        <translation type="unfinished">Station</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="273"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1340"/>
+        <source>Terminal</source>
+        <translation type="unfinished">Klemme</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="483"/>
+        <source>Place PLC display</source>
+        <translation type="unfinished">SPS-Anzeige platzieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="496"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="522"/>
+        <source>Distribute channels</source>
+        <translation type="unfinished">Kanäle verteilen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="497"/>
+        <source>Select a module or channel first.</source>
+        <translation type="unfinished">Zuerst ein Modul oder einen Kanal auswählen.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="543"/>
+        <source>channel_%1</source>
+        <translation type="unfinished">kanal_%1</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="570"/>
+        <source>Export PLC display as .elmt</source>
+        <translation type="unfinished">SPS-Anzeige als .elmt exportieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="571"/>
+        <source>QElectroTech element (*.elmt)</source>
+        <translation type="unfinished">QElectroTech-Bauteil (*.elmt)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="580"/>
+        <source>Export PLC display</source>
+        <translation type="unfinished">SPS-Anzeige exportieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="612"/>
+        <source>Auto-address channels</source>
+        <translation type="unfinished">Kanäle automatisch adressieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="613"/>
+        <source>Select a station, device, module or channel first.</source>
+        <translation type="unfinished">Zuerst eine Station, ein Gerät, ein Modul oder einen Kanal auswählen.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="664"/>
+        <source>Import I/O list</source>
+        <translation type="unfinished">E/A-Liste importieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="665"/>
+        <source>I/O lists (*.csv *.xlsx *.aml *.amlx *.l5x *.l5k *.xti *.xml *.esi);;CSV files (*.csv);;Excel workbooks (*.xlsx);;AutomationML (*.aml *.amlx);;Rockwell Studio 5000 (*.l5x *.l5k);;TwinCAT / EtherCAT (*.xti *.xml *.esi)</source>
+        <translation type="unfinished">E/A-Listen (*.csv *.xlsx *.aml *.amlx *.l5x *.l5k *.xti *.xml *.esi);;CSV-Dateien (*.csv);;Excel-Arbeitsmappen (*.xlsx);;AutomationML (*.aml *.amlx);;Rockwell Studio 5000 (*.l5x *.l5k);;TwinCAT / EtherCAT (*.xti *.xml *.esi)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="920"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1091"/>
+        <source>1 warning</source>
+        <translation type="unfinished">1 Warnung</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="921"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1091"/>
+        <source>%1 warnings</source>
+        <translation type="unfinished">%1 Warnungen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="933"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1191"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1348"/>
+        <source>(unnamed station)</source>
+        <translation type="unfinished">(unbenannte Station)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="954"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1215"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1217"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1237"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1248"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1346"/>
+        <source>(unnamed device)</source>
+        <translation type="unfinished">(unbenanntes Gerät)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="976"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1265"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1342"/>
+        <source>(unnamed module)</source>
+        <translation type="unfinished">(unbenanntes Modul)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="999"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1134"/>
+        <source>Channel %1</source>
+        <translation type="unfinished">Kanal %1</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1062"/>
+        <source>No project</source>
+        <translation type="unfinished">Kein Projekt</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1068"/>
+        <source>No PLC data in this project</source>
+        <translation type="unfinished">Keine SPS-Daten in diesem Projekt</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1080"/>
+        <source>Stations: %1, devices: %2, modules: %3, channels: %4</source>
+        <translation type="unfinished">Stationen: %1, Geräte: %2, Module: %3, Kanäle: %4</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1086"/>
+        <source>shown: %1</source>
+        <translation type="unfinished">angezeigt: %1</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1110"/>
+        <source>No address</source>
+        <translation type="unfinished">Keine Adresse</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1112"/>
+        <source>No tag</source>
+        <translation type="unfinished">Kein Tag</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1114"/>
+        <source>Duplicate address</source>
+        <translation type="unfinished">Doppelte Adresse</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1116"/>
+        <source>Duplicate tag</source>
+        <translation type="unfinished">Doppeltes Tag</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1118"/>
+        <source>Duplicate tag in another CPU</source>
+        <translation type="unfinished">Doppeltes Tag in einer anderen CPU</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1120"/>
+        <source>Orphaned placement</source>
+        <translation type="unfinished">Verwaiste Platzierung</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1191"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1215"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1265"/>
+        <source>Name</source>
+        <translation type="unfinished">Name</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1193"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1363"/>
+        <source>Plant</source>
+        <translation type="unfinished">Anlage</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1195"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1365"/>
+        <source>Location</source>
+        <translation type="unfinished">Ort</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1197"/>
+        <source>Higher plant</source>
+        <translation type="unfinished">Übergeordnete Anlage</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1199"/>
+        <source>Higher location</source>
+        <translation type="unfinished">Übergeordneter Ort</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1202"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1254"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1295"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1366"/>
+        <source>UUID</source>
+        <translation type="unfinished">UUID</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1204"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1256"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1297"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1368"/>
+        <source>Warnings</source>
+        <translation type="unfinished">Warnungen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1214"/>
+        <source>Kind</source>
+        <translation type="unfinished">Art</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1216"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1267"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1352"/>
+        <source>BMK</source>
+        <translation type="unfinished">BMK</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1220"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1270"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1360"/>
+        <source>Reference designation</source>
+        <translation type="unfinished">Referenzkennzeichen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1222"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1278"/>
+        <source>Manufacturer</source>
+        <translation type="unfinished">Hersteller</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1224"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1280"/>
+        <source>Type</source>
+        <translation type="unfinished">Typ</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1227"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1276"/>
+        <source>Terminals</source>
+        <translation type="unfinished">Klemmen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1229"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1282"/>
+        <source>Order number</source>
+        <translation type="unfinished">Bestellnummer</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1239"/>
+        <source>Address owner</source>
+        <translation type="unfinished">Adressbesitzer</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1250"/>
+        <source>Parent device</source>
+        <translation type="unfinished">Übergeordnetes Gerät</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1273"/>
+        <source>Position</source>
+        <translation type="unfinished">Position</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1286"/>
+        <source>Catalog</source>
+        <translation type="unfinished">Katalog</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1288"/>
+        <source>Catalog version</source>
+        <translation type="unfinished">Katalogversion</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1291"/>
+        <source>Catalog UUID</source>
+        <translation type="unfinished">Katalog-UUID</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1293"/>
+        <source>Catalog module UUID</source>
+        <translation type="unfinished">Katalogmodul-UUID</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1306"/>
+        <source>Number</source>
+        <translation type="unfinished">Nummer</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1318"/>
+        <source>Address offset</source>
+        <translation type="unfinished">Adressversatz</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1321"/>
+        <source>Address length</source>
+        <translation type="unfinished">Adresslänge</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1328"/>
+        <source>Scale minimum</source>
+        <translation type="unfinished">Skalenminimum</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1330"/>
+        <source>Scale maximum</source>
+        <translation type="unfinished">Skalenmaximum</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1332"/>
+        <source>Scale offset</source>
+        <translation type="unfinished">Skalenversatz</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1334"/>
+        <source>Scale factor</source>
+        <translation type="unfinished">Skalenfaktor</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1336"/>
+        <source>Unit</source>
+        <translation type="unfinished">Einheit</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1344"/>
+        <source>Module position</source>
+        <translation type="unfinished">Modulposition</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1848"/>
+        <source>Add station...</source>
+        <translation type="unfinished">Station hinzufügen...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1851"/>
+        <source>Add device...</source>
+        <translation type="unfinished">Gerät hinzufügen...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1854"/>
+        <source>Add device from catalog...</source>
+        <translation type="unfinished">Gerät aus Katalog hinzufügen...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1858"/>
+        <source>Add module...</source>
+        <translation type="unfinished">Modul hinzufügen...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1861"/>
+        <source>Add module from catalog...</source>
+        <translation type="unfinished">Modul aus Katalog hinzufügen...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1865"/>
+        <source>Add channel...</source>
+        <translation type="unfinished">Kanal hinzufügen...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1868"/>
+        <source>Manage catalogs...</source>
+        <translation type="unfinished">Kataloge verwalten...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1890"/>
+        <source>Add device</source>
+        <translation type="unfinished">Gerät hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1891"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1912"/>
+        <source>Select or add a station first.</source>
+        <translation type="unfinished">Zuerst eine Station auswählen oder hinzufügen.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1911"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1934"/>
+        <source>Add device from catalog</source>
+        <translation type="unfinished">Gerät aus Katalog hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1926"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2017"/>
+        <source>%1 / %2 (%3)</source>
+        <translation type="unfinished">%1 / %2 (%3)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1934"/>
+        <source>Device:</source>
+        <translation type="unfinished">Gerät:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1953"/>
+        <source>Add module</source>
+        <translation type="unfinished">Modul hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1954"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2002"/>
+        <source>Select a device first.</source>
+        <translation type="unfinished">Zuerst ein Gerät auswählen.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1973"/>
+        <source>Add channel</source>
+        <translation type="unfinished">Kanal hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="1974"/>
+        <source>Select a module first.</source>
+        <translation type="unfinished">Zuerst ein Modul auswählen.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2001"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2025"/>
+        <source>Add module from catalog</source>
+        <translation type="unfinished">Modul aus Katalog hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2025"/>
+        <source>Module:</source>
+        <translation type="unfinished">Modul:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2115"/>
+        <source>Rename channel</source>
+        <translation type="unfinished">Kanal umbenennen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2115"/>
+        <source>Tag:</source>
+        <translation type="unfinished">Tag:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2134"/>
+        <source>Rename</source>
+        <translation type="unfinished">Umbenennen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2134"/>
+        <source>Name:</source>
+        <translation type="unfinished">Name:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2294"/>
+        <source>Move</source>
+        <translation type="unfinished">Verschieben</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2294"/>
+        <source>Target:</source>
+        <translation type="unfinished">Ziel:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2313"/>
+        <source>Set status</source>
+        <translation type="unfinished">Status setzen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2313"/>
+        <source>Status for selected channels:</source>
+        <translation type="unfinished">Status für ausgewählte Kanäle:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2325"/>
+        <source>Set channel status</source>
+        <translation type="unfinished">Kanalstatus setzen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2338"/>
+        <source>Rename...</source>
+        <translation type="unfinished">Umbenennen...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2339"/>
+        <source>Edit...</source>
+        <translation type="unfinished">Bearbeiten...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2343"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2399"/>
+        <source>Distribute channels...</source>
+        <translation type="unfinished">Kanäle verteilen...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2345"/>
+        <source>Export as .elmt...</source>
+        <translation type="unfinished">Als .elmt exportieren...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2347"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2403"/>
+        <source>Auto-address / tags...</source>
+        <translation type="unfinished">Automatisch adressieren / Tags...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2350"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2405"/>
+        <source>Marshalling...</source>
+        <translation type="unfinished">Verdrahtung...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2355"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2412"/>
+        <source>Move up</source>
+        <translation type="unfinished">Nach oben</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2356"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2413"/>
+        <source>Move down</source>
+        <translation type="unfinished">Nach unten</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2359"/>
+        <source>Move to...</source>
+        <translation type="unfinished">Verschieben nach...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2362"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2414"/>
+        <source>Move to module...</source>
+        <translation type="unfinished">In Modul verschieben...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2365"/>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2417"/>
+        <source>Set status...</source>
+        <translation type="unfinished">Status setzen...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2397"/>
+        <source>Edit channel...</source>
+        <translation type="unfinished">Kanal bearbeiten...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2398"/>
+        <source>Place channel...</source>
+        <translation type="unfinished">Kanal platzieren...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2401"/>
+        <source>Export channel as .elmt...</source>
+        <translation type="unfinished">Kanal als .elmt exportieren...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2407"/>
+        <source>Rename channel...</source>
+        <translation type="unfinished">Kanal umbenennen...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2408"/>
+        <source>Duplicate channel</source>
+        <translation type="unfinished">Kanal duplizieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2409"/>
+        <source>Delete channels</source>
+        <translation type="unfinished">Kanäle löschen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="2409"/>
+        <source>Delete channel</source>
+        <translation type="unfinished">Kanal löschen</translation>
+    </message>
+</context>
+<context>
+    <name>PlcPlacementDialog</name>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcPlacementDialog.cpp" line="42"/>
+        <source>Place PLC display</source>
+        <translation type="unfinished">SPS-Anzeige platzieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcPlacementDialog.cpp" line="72"/>
+        <source>Choose the display template, target folio and position.</source>
+        <translation type="unfinished">Darstellungsvorlage, Zielseite und Position wählen.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcPlacementDialog.cpp" line="80"/>
+        <source>%1 (%2)</source>
+        <translation type="unfinished">%1 (%2)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcPlacementDialog.cpp" line="90"/>
+        <source>Template:</source>
+        <translation type="unfinished">Vorlage:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcPlacementDialog.cpp" line="98"/>
+        <source>Folio %1</source>
+        <translation type="unfinished">Seite %1</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcPlacementDialog.cpp" line="99"/>
+        <source>Folio %1 – %2</source>
+        <translation type="unfinished">Seite %1 – %2</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcPlacementDialog.cpp" line="101"/>
+        <source>Folio:</source>
+        <translation type="unfinished">Seite:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcPlacementDialog.cpp" line="109"/>
+        <source>X:</source>
+        <translation type="unfinished">X:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcPlacementDialog.cpp" line="117"/>
+        <source>Y:</source>
+        <translation type="unfinished">Y:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcPlacementDialog.cpp" line="165"/>
+        <source>No compatible display template is available.</source>
+        <translation type="unfinished">Keine kompatible Darstellungsvorlage verfügbar.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcPlacementDialog.cpp" line="170"/>
+        <source>Select a target folio.</source>
+        <translation type="unfinished">Eine Zielseite auswählen.</translation>
+    </message>
+</context>
+<context>
+    <name>PlcReportQueryWidget</name>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportQueryWidget.cpp" line="43"/>
+        <source>List:</source>
+        <translation type="unfinished">Liste:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportQueryWidget.cpp" line="54"/>
+        <source>Available information</source>
+        <translation type="unfinished">Verfügbare Informationen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportQueryWidget.cpp" line="67"/>
+        <source>Add selection</source>
+        <translation type="unfinished">Auswahl hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportQueryWidget.cpp" line="68"/>
+        <source>Delete selection</source>
+        <translation type="unfinished">Auswahl löschen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportQueryWidget.cpp" line="69"/>
+        <source>move up the selection</source>
+        <translation type="unfinished">Auswahl nach oben verschieben</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportQueryWidget.cpp" line="70"/>
+        <source>move down the selection</source>
+        <translation type="unfinished">Auswahl nach unten verschieben</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportQueryWidget.cpp" line="78"/>
+        <source>Information to display</source>
+        <translation type="unfinished">Anzuzeigende Informationen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportQueryWidget.cpp" line="89"/>
+        <source>Column set:</source>
+        <translation type="unfinished">Spaltensatz:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportQueryWidget.cpp" line="93"/>
+        <source>Load</source>
+        <translation type="unfinished">Laden</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportQueryWidget.cpp" line="94"/>
+        <source>Save...</source>
+        <translation type="unfinished">Speichern...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportQueryWidget.cpp" line="95"/>
+        <source>Delete</source>
+        <translation type="unfinished">Löschen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportQueryWidget.cpp" line="334"/>
+        <location filename="../sources/plcmanager/ui/PlcReportQueryWidget.cpp" line="341"/>
+        <source>Save column set</source>
+        <translation type="unfinished">Spaltensatz speichern</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportQueryWidget.cpp" line="335"/>
+        <source>Name:</source>
+        <translation type="unfinished">Name:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportQueryWidget.cpp" line="358"/>
+        <source>Load column set</source>
+        <translation type="unfinished">Spaltensatz laden</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportQueryWidget.cpp" line="371"/>
+        <source>Delete column set</source>
+        <translation type="unfinished">Spaltensatz löschen</translation>
+    </message>
+</context>
+<context>
+    <name>PlcReports</name>
+    <message>
+        <location filename="../sources/plcmanager/PlcReports.cpp" line="96"/>
+        <source>Cannot create the directory for saved column sets.</source>
+        <translation type="unfinished">Das Verzeichnis für gespeicherte Spaltensätze kann nicht erstellt werden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcReports.cpp" line="131"/>
+        <source>PLC I/O list</source>
+        <translation type="unfinished">SPS-E/A-Liste</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcReports.cpp" line="177"/>
+        <source>PLC module list</source>
+        <translation type="unfinished">SPS-Modulliste</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcReports.cpp" line="203"/>
+        <source>PLC address list</source>
+        <translation type="unfinished">SPS-Adressliste</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcReports.cpp" line="228"/>
+        <source>PLC cross-reference list</source>
+        <translation type="unfinished">SPS-Querverweisliste</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcReports.cpp" line="257"/>
+        <source>PLC terminal list</source>
+        <translation type="unfinished">SPS-Klemmenliste</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcReports.cpp" line="284"/>
+        <source>PLC marshalling list</source>
+        <translation type="unfinished">SPS-Verdrahtungsliste</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcReports.cpp" line="309"/>
+        <source>PLC parts list</source>
+        <translation type="unfinished">SPS-Stückliste</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcReports.cpp" line="325"/>
+        <source>PLC open points</source>
+        <translation type="unfinished">Offene SPS-Punkte</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcReports.cpp" line="344"/>
+        <source>PLC overview</source>
+        <translation type="unfinished">SPS-Übersicht</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcReports.cpp" line="458"/>
+        <location filename="../sources/plcmanager/PlcReports.cpp" line="510"/>
+        <source>Unknown PLC report '%1'.</source>
+        <translation type="unfinished">Unbekannter SPS-Bericht „%1“.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcReports.cpp" line="467"/>
+        <source>The project has no database.</source>
+        <translation type="unfinished">Das Projekt hat keine Datenbank.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcReports.cpp" line="516"/>
+        <source>No name given for the column set.</source>
+        <translation type="unfinished">Kein Name für den Spaltensatz angegeben.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcReports.cpp" line="528"/>
+        <source>The column set contains no columns.</source>
+        <translation type="unfinished">Der Spaltensatz enthält keine Spalten.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcReports.cpp" line="545"/>
+        <location filename="../sources/plcmanager/PlcReports.cpp" line="574"/>
+        <source>The column set '%1' does not exist.</source>
+        <translation type="unfinished">Der Spaltensatz „%1“ existiert nicht.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcReports.cpp" line="557"/>
+        <source>The column set '%1' has no known columns.</source>
+        <translation type="unfinished">Der Spaltensatz „%1“ hat keine bekannten Spalten.</translation>
+    </message>
+</context>
+<context>
+    <name>PlcReportsDialog</name>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="46"/>
+        <source>PLC reports</source>
+        <translation type="unfinished">SPS-Berichte</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="51"/>
+        <source>List:</source>
+        <translation type="unfinished">Liste:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="57"/>
+        <source>Station:</source>
+        <translation type="unfinished">Station:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="60"/>
+        <source>Whole project</source>
+        <translation type="unfinished">Gesamtes Projekt</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="84"/>
+        <source>Refresh</source>
+        <translation type="unfinished">Aktualisieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="85"/>
+        <source>Columns...</source>
+        <translation type="unfinished">Spalten...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="86"/>
+        <source>Export to CSV...</source>
+        <translation type="unfinished">Als CSV exportieren...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="87"/>
+        <source>Export to XLSX...</source>
+        <translation type="unfinished">Als XLSX exportieren...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="88"/>
+        <source>Export to PDF...</source>
+        <translation type="unfinished">Als PDF exportieren...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="89"/>
+        <source>Export mapping...</source>
+        <translation type="unfinished">Zuordnung exportieren...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="110"/>
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="294"/>
+        <source>Export mapping</source>
+        <translation type="unfinished">Zuordnung exportieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="111"/>
+        <source>Format:</source>
+        <translation type="unfinished">Format:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="115"/>
+        <source>Mapping list (*.csv *.xlsx *.json)</source>
+        <translation type="unfinished">Zuordnungsliste (*.csv *.xlsx *.json)</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="188"/>
+        <source>%n row(s).</source>
+        <translation type="unfinished">
+            <numerusform>%n Zeile.</numerusform>
+            <numerusform>%n Zeilen.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="201"/>
+        <source>Columns</source>
+        <translation type="unfinished">Spalten</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="226"/>
+        <source>Export the list</source>
+        <translation type="unfinished">Liste exportieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="236"/>
+        <source>CSV files (*.csv)</source>
+        <translation type="unfinished">CSV-Dateien (*.csv)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="242"/>
+        <source>Export to CSV</source>
+        <translation type="unfinished">Als CSV exportieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="243"/>
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="261"/>
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="282"/>
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="295"/>
+        <source>Cannot write the file:
+%1</source>
+        <translation type="unfinished">Die Datei kann nicht geschrieben werden:
+%1</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="246"/>
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="264"/>
+        <source>%n row(s) written to %1.</source>
+        <translation type="unfinished">
+            <numerusform>%n Zeile nach %1 geschrieben.</numerusform>
+            <numerusform>%n Zeilen nach %1 geschrieben.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="254"/>
+        <source>Excel workbooks (*.xlsx)</source>
+        <translation type="unfinished">Excel-Arbeitsmappen (*.xlsx)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="260"/>
+        <source>Export to XLSX</source>
+        <translation type="unfinished">Als XLSX exportieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="272"/>
+        <source>PDF files (*.pdf)</source>
+        <translation type="unfinished">PDF-Dateien (*.pdf)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="281"/>
+        <source>Export to PDF</source>
+        <translation type="unfinished">Als PDF exportieren</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="285"/>
+        <source>%n page(s) written to %1.</source>
+        <translation type="unfinished">
+            <numerusform>%n Seite nach %1 geschrieben.</numerusform>
+            <numerusform>%n Seiten nach %1 geschrieben.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcReportsDialog.cpp" line="298"/>
+        <source>Mapping list written to %1.</source>
+        <translation type="unfinished">Zuordnungsliste nach %1 geschrieben.</translation>
+    </message>
+</context>
+<context>
+    <name>PlcSettingsDialog</name>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="44"/>
+        <source>PLC Navigator Settings</source>
+        <translation type="unfinished">Einstellungen des SPS-Navigators</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="56"/>
+        <source>Per address owner (CPU)</source>
+        <translation type="unfinished">Je Adressbesitzer (CPU)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="58"/>
+        <source>Whole project</source>
+        <translation type="unfinished">Gesamtes Projekt</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="59"/>
+        <source>Tag scope:</source>
+        <translation type="unfinished">Tag-Bereich:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="61"/>
+        <source>Default address scheme:</source>
+        <translation type="unfinished">Standard-Adressschema:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="64"/>
+        <source>Default station name:</source>
+        <translation type="unfinished">Standardname der Station:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="67"/>
+        <source>Default device name:</source>
+        <translation type="unfinished">Standardname des Geräts:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="70"/>
+        <source>Default module name:</source>
+        <translation type="unfinished">Standardname des Moduls:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="76"/>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="134"/>
+        <source>Function text language:</source>
+        <translation type="unfinished">Sprache der Funktionstexte:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="83"/>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="93"/>
+        <source>Browse...</source>
+        <translation type="unfinished">Durchsuchen...</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="86"/>
+        <source>Catalog folder:</source>
+        <translation type="unfinished">Katalogordner:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="96"/>
+        <source>Display template folder:</source>
+        <translation type="unfinished">Darstellungsvorlagenordner:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="100"/>
+        <source>Install example catalog</source>
+        <translation type="unfinished">Beispielkatalog installieren</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="106"/>
+        <source>Application</source>
+        <translation type="unfinished">Anwendung</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="111"/>
+        <source>Empty fields use the application defaults. Project settings override them for this project only.</source>
+        <translation type="unfinished">Leere Felder verwenden die Anwendungsstandardwerte. Projekteinstellungen überschreiben sie nur für dieses Projekt.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="119"/>
+        <source>Address scheme:</source>
+        <translation type="unfinished">Adressschema:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="122"/>
+        <source>Station name:</source>
+        <translation type="unfinished">Stationsname:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="125"/>
+        <source>Device name:</source>
+        <translation type="unfinished">Gerätename:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="128"/>
+        <source>Module name:</source>
+        <translation type="unfinished">Modulname:</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="137"/>
+        <source>Default display templates</source>
+        <translation type="unfinished">Standard-Darstellungsvorlagen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="145"/>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="188"/>
+        <source>(application default)</source>
+        <translation type="unfinished">(Anwendungsstandard)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="149"/>
+        <source>%1 (%2)</source>
+        <translation type="unfinished">%1 (%2)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="158"/>
+        <source>Project</source>
+        <translation type="unfinished">Projekt</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="241"/>
+        <source>Catalog folder</source>
+        <translation type="unfinished">Katalogordner</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="249"/>
+        <source>Display template folder</source>
+        <translation type="unfinished">Darstellungsvorlagenordner</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="258"/>
+        <source>Could not install the example catalog.</source>
+        <translation type="unfinished">Der Beispielkatalog konnte nicht installiert werden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcSettingsDialog.cpp" line="262"/>
+        <source>Example catalog installed in %1.</source>
+        <translation type="unfinished">Beispielkatalog in %1 installiert.</translation>
+    </message>
+</context>
+<context>
+    <name>PlcTreeColumnConfig</name>
+    <message>
+        <location filename="../sources/plcmanager/PlcNavigatorModel.cpp" line="379"/>
+        <source>Name</source>
+        <translation type="unfinished">Name</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcNavigatorModel.cpp" line="380"/>
+        <source>Label (BMK)</source>
+        <translation type="unfinished">Kennzeichen (BMK)</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcNavigatorModel.cpp" line="381"/>
+        <source>Plant</source>
+        <translation type="unfinished">Anlage</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcNavigatorModel.cpp" line="382"/>
+        <source>Location</source>
+        <translation type="unfinished">Ort</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcNavigatorModel.cpp" line="383"/>
+        <source>Higher plant</source>
+        <translation type="unfinished">Übergeordnete Anlage</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcNavigatorModel.cpp" line="384"/>
+        <source>Higher location</source>
+        <translation type="unfinished">Übergeordneter Ort</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcNavigatorModel.cpp" line="386"/>
+        <source>Reference designation</source>
+        <translation type="unfinished">Referenzkennzeichen</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcNavigatorModel.cpp" line="387"/>
+        <source>Kind</source>
+        <translation type="unfinished">Art</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcNavigatorModel.cpp" line="388"/>
+        <source>Manufacturer</source>
+        <translation type="unfinished">Hersteller</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcNavigatorModel.cpp" line="389"/>
+        <source>Type</source>
+        <translation type="unfinished">Typ</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcNavigatorModel.cpp" line="390"/>
+        <source>Order number</source>
+        <translation type="unfinished">Bestellnummer</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcNavigatorModel.cpp" line="391"/>
+        <source>Position</source>
+        <translation type="unfinished">Position</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcNavigatorModel.cpp" line="392"/>
+        <source>Catalog</source>
+        <translation type="unfinished">Katalog</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcNavigatorModel.cpp" line="393"/>
+        <source>Comment</source>
+        <translation type="unfinished">Kommentar</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcNavigatorModel.cpp" line="394"/>
+        <source>Address</source>
+        <translation type="unfinished">Adresse</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcNavigatorModel.cpp" line="395"/>
+        <source>Tag</source>
+        <translation type="unfinished">Tag</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcNavigatorModel.cpp" line="396"/>
+        <source>Function</source>
+        <translation type="unfinished">Funktion</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcNavigatorModel.cpp" line="397"/>
+        <source>Direction</source>
+        <translation type="unfinished">Richtung</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcNavigatorModel.cpp" line="398"/>
+        <source>Signal</source>
+        <translation type="unfinished">Signal</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcNavigatorModel.cpp" line="399"/>
+        <source>Data type</source>
+        <translation type="unfinished">Datentyp</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcNavigatorModel.cpp" line="400"/>
+        <source>Number</source>
+        <translation type="unfinished">Nummer</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcNavigatorModel.cpp" line="401"/>
+        <source>Module</source>
+        <translation type="unfinished">Modul</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcNavigatorModel.cpp" line="402"/>
+        <source>Device</source>
+        <translation type="unfinished">Gerät</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcNavigatorModel.cpp" line="403"/>
+        <source>Station</source>
+        <translation type="unfinished">Station</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcNavigatorModel.cpp" line="404"/>
+        <source>Status</source>
+        <translation type="unfinished">Status</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcNavigatorModel.cpp" line="405"/>
+        <source>Terminal</source>
+        <translation type="unfinished">Klemme</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcNavigatorModel.cpp" line="406"/>
+        <source>Terminals</source>
+        <translation type="unfinished">Klemmen</translation>
+    </message>
+</context>
+<context>
+    <name>PlcTreeColumnsDialog</name>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcTreeColumnsDialog.cpp" line="46"/>
+        <source>Up</source>
+        <translation type="unfinished">Nach oben</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcTreeColumnsDialog.cpp" line="48"/>
+        <source>Down</source>
+        <translation type="unfinished">Nach unten</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcTreeColumnsDialog.cpp" line="75"/>
+        <source>PLC Navigator Columns</source>
+        <translation type="unfinished">Spalten des SPS-Navigators</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcTreeColumnsDialog.cpp" line="82"/>
+        <source>Station</source>
+        <translation type="unfinished">Station</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcTreeColumnsDialog.cpp" line="83"/>
+        <source>Device</source>
+        <translation type="unfinished">Gerät</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcTreeColumnsDialog.cpp" line="84"/>
+        <source>Module</source>
+        <translation type="unfinished">Modul</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcTreeColumnsDialog.cpp" line="85"/>
+        <source>Channel</source>
+        <translation type="unfinished">Kanal</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcTreeColumnsDialog.cpp" line="86"/>
+        <source>Node kind</source>
+        <translation type="unfinished">Knotenart</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcTreeColumnsDialog.cpp" line="90"/>
+        <source>PLC structure</source>
+        <translation type="unfinished">SPS-Struktur</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcTreeColumnsDialog.cpp" line="97"/>
+        <source>Details</source>
+        <translation type="unfinished">Details</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/ui/PlcTreeColumnsDialog.cpp" line="107"/>
+        <source>Reset defaults</source>
+        <translation type="unfinished">Standardwerte wiederherstellen</translation>
+    </message>
+</context>
+<context>
+    <name>PlcVendorImport</name>
+    <message>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="268"/>
+        <source>XML file has too many elements.</source>
+        <translation type="unfinished">XML-Datei hat zu viele Elemente.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="271"/>
+        <source>XML file is nested too deeply.</source>
+        <translation type="unfinished">XML-Datei ist zu tief verschachtelt.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="298"/>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="315"/>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="739"/>
+        <source>DTD is not supported.</source>
+        <translation type="unfinished">DTD wird nicht unterstützt.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="302"/>
+        <source>XML error at %1:%2: %3</source>
+        <translation type="unfinished">XML-Fehler bei %1:%2: %3</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="324"/>
+        <source>XML error in %1 at %2:%3: %4</source>
+        <translation type="unfinished">XML-Fehler in %1 bei %2:%3: %4</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="328"/>
+        <source>No XML root element found.</source>
+        <translation type="unfinished">Kein XML-Wurzelelement gefunden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="570"/>
+        <source>TIA Portal symbol table</source>
+        <translation type="unfinished">TIA-Portal-Symboltabelle</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="571"/>
+        <source>Rockwell L5X</source>
+        <translation type="unfinished">Rockwell L5X</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="572"/>
+        <source>Rockwell L5K</source>
+        <translation type="unfinished">Rockwell L5K</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="573"/>
+        <source>TwinCAT XTI/XML</source>
+        <translation type="unfinished">TwinCAT XTI/XML</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="574"/>
+        <source>EtherCAT ESI</source>
+        <translation type="unfinished">EtherCAT ESI</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="589"/>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="610"/>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="646"/>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="711"/>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="882"/>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="962"/>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="983"/>
+        <source>No import result.</source>
+        <translation type="unfinished">Kein Importergebnis.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="594"/>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="612"/>
+        <source>File is too large.</source>
+        <translation type="unfinished">Datei ist zu groß.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="598"/>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="633"/>
+        <source>Unknown vendor import format.</source>
+        <translation type="unfinished">Unbekanntes Hersteller-Importformat.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="629"/>
+        <source>TIA symbol tables are imported from CSV or XLSX.</source>
+        <translation type="unfinished">TIA-Symboltabellen werden aus CSV oder XLSX importiert.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="700"/>
+        <source>No TIA symbol table rows found.</source>
+        <translation type="unfinished">Keine Zeilen der TIA-Symboltabelle gefunden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="811"/>
+        <source>L5X XML error in %1 at %2:%3: %4</source>
+        <translation type="unfinished">L5X-XML-Fehler in %1 bei %2:%3: %4</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="815"/>
+        <source>No tags or modules found in the L5X file.</source>
+        <translation type="unfinished">Keine Tags oder Module in der L5X-Datei gefunden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="838"/>
+        <source>Duplicate L5X address %1 skipped.</source>
+        <translation type="unfinished">Doppelte L5X-Adresse %1 übersprungen.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="871"/>
+        <source>No Rockwell I/O tags found in the L5X file.</source>
+        <translation type="unfinished">Keine Rockwell-E/A-Tags in der L5X-Datei gefunden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="951"/>
+        <source>No TAG blocks found in the L5K file.</source>
+        <translation type="unfinished">Keine TAG-Blöcke in der L5K-Datei gefunden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="972"/>
+        <source>No TwinCAT I/O channels found in the file.</source>
+        <translation type="unfinished">Keine TwinCAT-E/A-Kanäle in der Datei gefunden.</translation>
+    </message>
+    <message>
+        <location filename="../sources/plcmanager/PlcVendorImport.cpp" line="999"/>
+        <source>No EtherCAT PDO entries found in the ESI file.</source>
+        <translation type="unfinished">Keine EtherCAT-PDO-Einträge in der ESI-Datei gefunden.</translation>
     </message>
 </context>
 </TS>
