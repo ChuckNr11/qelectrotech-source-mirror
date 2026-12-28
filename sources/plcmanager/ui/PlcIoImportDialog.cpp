@@ -19,6 +19,7 @@
 #include "PlcIoImportDialog.h"
 
 #include "../PlcAmlImport.h"
+#include "../PlcVendorImport.h"
 #include "qetproject.h"
 
 #include <QCheckBox>
@@ -190,8 +191,10 @@ void PlcIoImportDialog::browse()
 {
 	const QString path = QFileDialog::getOpenFileName(
 				this, tr("Import I/O list"), PlcIoImport::lastDirectory(),
-				tr("I/O lists (*.csv *.xlsx);;CSV files (*.csv);;"
-				   "Excel workbooks (*.xlsx)"));
+				tr("I/O lists (*.csv *.xlsx *.l5x *.l5k *.xti *.xml *.esi);;"
+				   "CSV files (*.csv);;Excel workbooks (*.xlsx);;"
+				   "Rockwell Studio 5000 (*.l5x *.l5k);;"
+				   "TwinCAT / EtherCAT (*.xti *.xml *.esi)"));
 	if (!path.isEmpty())
 		loadFile(path);
 }
@@ -203,12 +206,19 @@ bool PlcIoImportDialog::loadFile(const QString &path, QString *error,
 	m_current_path = path;
 	const bool is_aml = path.endsWith(QStringLiteral(".aml"), Qt::CaseInsensitive)
 			|| path.endsWith(QStringLiteral(".amlx"), Qt::CaseInsensitive);
+	const bool is_vendor = PlcVendorImport::isVendorPath(path);
 	bool loaded = false;
 	if (is_aml) {
 		const QSignalBlocker blocker(m_sheet_combo);
 		m_sheet_combo->clear();
 		m_sheet_combo->setEnabled(false);
 		loaded = PlcAmlImport::readFile(path, &m_data, &load_error);
+	} else if (is_vendor) {
+		const QSignalBlocker blocker(m_sheet_combo);
+		m_sheet_combo->clear();
+		m_sheet_combo->setEnabled(false);
+		loaded = PlcVendorImport::readFile(path, QString(), QString(),
+											 &m_data, &load_error);
 	} else {
 		if (path.endsWith(QStringLiteral(".xlsx"), Qt::CaseInsensitive)) {
 			QStringList sheets;
@@ -235,6 +245,18 @@ bool PlcIoImportDialog::loadFile(const QString &path, QString *error,
 			chosen = m_sheet_combo->currentText();
 		loaded = PlcIoImport::readFile(path, chosen, QString(), &m_data,
 									  &load_error);
+		if (loaded) {
+			bool recognized = false;
+			QString convert_error;
+			PlcTableData converted;
+			if (PlcVendorImport::convertTiaTable(m_data, &converted,
+												 &recognized, &convert_error)) {
+				m_data = converted;
+			} else if (recognized && !convert_error.isEmpty()) {
+				loaded = false;
+				load_error = convert_error;
+			}
+		}
 	}
 	if (!loaded) {
 		if (error)

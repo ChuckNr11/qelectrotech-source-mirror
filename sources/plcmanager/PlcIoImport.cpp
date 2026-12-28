@@ -165,6 +165,9 @@ QString normalizeIo(QString *io_type, QString *signal_kind,
 		direction = QStringLiteral("output");
 		if (io.contains(QStringLiteral("analog")))
 			analog = true;
+	} else if (io == QLatin1String("memory") || io == QLatin1String("mem")
+			   || io == QLatin1String("merker") || io == QLatin1String("m")) {
+		direction = QStringLiteral("memory");
 	} else if (io.contains(QStringLiteral("analog"))) {
 		analog = true;
 	}
@@ -1119,10 +1122,13 @@ QHash<QString, int> PlcIoImport::detectColumnMapping(const QStringList &headers)
 		{"cpu", "device"}, {"device", "device"}, {"geraet", "device"},
 		{"gerät", "device"}, {"gerat", "device"},
 		{"device name", "device"}, {"cpu name", "device"},
+		{"bmk", "device"}, {"betriebsmittelkennzeichen", "device"},
+		{"device tag", "device"}, {"device label", "device"},
 		{"slot", "slot"}, {"steckplatz", "slot"}, {"position", "slot"},
-		{"rack", "slot"}, {"rack slot", "slot"},
+		{"rack", "slot"}, {"rack slot", "slot"}, {"einschub", "slot"},
 		{"module", "module"}, {"modul", "module"}, {"module name", "module"},
-		{"modulname", "module"}, {"card", "module"},
+		{"modulname", "module"}, {"card", "module"}, {"karte", "module"},
+		{"baugruppe", "module"}, {"module card", "module"},
 		{"type", "type"}, {"typ", "type"}, {"modultyp", "type"},
 		{"order number", "order_number"}, {"bestellnummer", "order_number"},
 		{"ordernumber", "order_number"}, {"part number", "order_number"},
@@ -1136,15 +1142,19 @@ QHash<QString, int> PlcIoImport::detectColumnMapping(const QStringList &headers)
 		{"data type", "data_type"}, {"datatype", "data_type"},
 		{"datentyp", "data_type"}, {"werttyp", "data_type"},
 		{"address", "address"}, {"adresse", "address"}, {"adr", "address"},
-		{"plc address", "address"},
+		{"plc address", "address"}, {"plc adresse", "address"},
+		{"plcadresse", "address"}, {"e/a adresse", "address"},
+		{"ea adresse", "address"}, {"plc anschrift", "address"},
 		{"tag", "tag"}, {"symbol", "tag"}, {"bezeichnung", "tag"},
 		{"tag name", "tag"}, {"variable", "tag"},
+		{"symbolname", "tag"}, {"symbol name", "tag"}, {"signalname", "tag"},
 		{"function", "function_text"}, {"funktion", "function_text"},
 		{"function text", "function_text"}, {"funktionstext", "function_text"},
 		{"comment", "comment"}, {"kommentar", "comment"},
 		{"bemerkung", "comment"}, {"description", "comment"},
 		{"terminal", "terminal"}, {"klemme", "terminal"},
 		{"anschluss", "terminal"}, {"pin", "terminal"},
+		{"klemmstelle", "terminal"}, {"anschlusspunkt", "terminal"}, {"klemmenbezeichnung", "terminal"},
 		{"status", "status"}, {"zustand", "status"},
 		{"unit", "unit"}, {"einheit", "unit"}, {"masseinheit", "unit"},
 		{"field device", "field_device"}, {"fielddevice", "field_device"},
@@ -1252,7 +1262,25 @@ PlcIoImportPreview PlcIoImport::preview(
 		}
 		PlcChannel channel;
 		channel.number = channel_number;
-		const QString io_raw = cellFor(cells, options, QStringLiteral("io_type"));
+		QString io_raw = cellFor(cells, options, QStringLiteral("io_type"));
+		if (io_raw.trimmed().isEmpty()) {
+			QString address = cellFor(cells, options, QStringLiteral("address")).trimmed();
+			if (address.startsWith(QLatin1Char('%')))
+				address.remove(0, 1);
+			const QString upper = address.toUpper();
+			if (upper.startsWith(QStringLiteral("PQ"))
+					|| upper.startsWith(QLatin1Char('Q'))
+					|| upper.startsWith(QLatin1Char('A')))
+				io_raw = QStringLiteral("output");
+			else if (upper.startsWith(QLatin1Char('M')))
+				io_raw = QStringLiteral("memory");
+			else if (upper.startsWith(QStringLiteral("PI"))
+					 || upper.startsWith(QLatin1Char('I'))
+					 || upper.startsWith(QLatin1Char('E'))
+					 || upper.startsWith(QStringLiteral("Local:")))
+				io_raw = upper.contains(QStringLiteral(":O."))
+						? QStringLiteral("output") : QStringLiteral("input");
+		}
 		const QString signal_raw =
 				cellFor(cells, options, QStringLiteral("signal_kind"));
 		normalizeIo(&channel.io_type, &channel.signal_kind, io_raw, signal_raw);

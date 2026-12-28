@@ -632,8 +632,11 @@ void PlcNavigatorDockWidget::importIoList()
 		return;
 	const QString path = QFileDialog::getOpenFileName(
 				this, tr("Import I/O list"), PlcIoImport::lastDirectory(),
-				tr("I/O lists (*.csv *.xlsx *.aml *.amlx);;CSV files (*.csv);;"
-				   "Excel workbooks (*.xlsx);;AutomationML (*.aml *.amlx)"));
+				tr("I/O lists (*.csv *.xlsx *.aml *.amlx *.l5x *.l5k *.xti *.xml *.esi);;"
+				   "CSV files (*.csv);;Excel workbooks (*.xlsx);;"
+				   "AutomationML (*.aml *.amlx);;"
+				   "Rockwell Studio 5000 (*.l5x *.l5k);;"
+				   "TwinCAT / EtherCAT (*.xti *.xml *.esi)"));
 	if (path.isEmpty())
 		return;
 	PlcIoImportDialog dialog(m_project, path, this);

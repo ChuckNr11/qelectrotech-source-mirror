@@ -3473,3 +3473,5 @@ target_compile_definitions(tst_plcexports PRIVATE
 qet_add_app_test(tst_plcchecks tst_plcchecks.cpp)
 # PLC Navigator P13: external terminal assignment and marshalling list.
 qet_add_app_test(tst_plcmarshalling tst_plcmarshalling.cpp)
+# PLC Navigator P14: TIA / Rockwell / TwinCAT / EtherCAT / EPLAN list imports.
+qet_add_app_test(tst_plcvendorimport tst_plcvendorimport.cpp)
