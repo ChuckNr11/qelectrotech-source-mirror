@@ -6198,6 +6198,7 @@ QStringList projectDataBase::publicViews()
 			QStringLiteral("qet_plc_report_addresses"),
 			QStringLiteral("qet_plc_report_xref"),
 			QStringLiteral("qet_plc_report_terminals"),
+			QStringLiteral("qet_plc_report_marshalling"),
 			QStringLiteral("qet_plc_report_parts"),
 			QStringLiteral("qet_plc_report_open"),
 			QStringLiteral("qet_plc_report_overview")};
@@ -7143,6 +7144,32 @@ SELECT
  placement_folios, placement_xrefs
 FROM qet_plc_report_io io
 ORDER BY station_name, device_name, module_position, channel_number)SQL"),
+		QStringLiteral(R"SQL(CREATE VIEW qet_plc_report_marshalling AS
+SELECT
+ io.station_uuid, io.station_name, io.plant, io.location,
+ io.device_uuid, io.device_name, io.module_uuid, io.module_name,
+ io.module_position, io.channel_uuid, io.channel_number, io.tag,
+ io.address, io.io_type, io.signal_kind, io.data_type,
+ io.terminal_connector, io.terminal_number, io.terminal_name, io.terminal_kind,
+ CASE WHEN io.terminal_connector <> '' OR io.terminal_number <> '' THEN
+   TRIM(io.terminal_connector || CASE WHEN io.terminal_connector <> '' AND io.terminal_number <> '' THEN ':' ELSE '' END || io.terminal_number)
+  ELSE io.terminal_name END AS hardware_terminal,
+ r.ref_uuid, r.strip_uuid, r.terminal_uuid, r.element_uuid, r.role, r.comment,
+ COALESCE(NULLIF(t.strip, ''),
+   (SELECT t2.strip FROM qet_terminals t2 WHERE t2.strip_uuid = r.strip_uuid LIMIT 1),
+   '') AS strip_name,
+ COALESCE(NULLIF(t.label, ''), NULLIF(ed.label, ''),
+   NULLIF(TRIM(r.comment), ''), '') AS terminal_label,
+ COALESCE(t.terminal_id, '') AS terminal_id,
+ COALESCE(t.folio, '') AS terminal_folio,
+ COALESCE(t.folio_number, '') AS terminal_folio_number,
+ COALESCE(ed.structure_id, '') AS element_label
+FROM qet_plc_terminal_refs r
+LEFT JOIN qet_plc_report_io io ON io.channel_uuid = r.channel_uuid
+LEFT JOIN qet_terminals t ON t.element_uuid = r.element_uuid
+LEFT JOIN qet_devices ed ON ed.device_uuid = r.element_uuid
+ORDER BY station_name, device_name, module_position, channel_number,
+ strip_name, terminal_label, r.ref_uuid)SQL"),
 		QStringLiteral(R"SQL(CREATE VIEW qet_plc_report_parts AS
 WITH parts AS (
  SELECT m.station_uuid,

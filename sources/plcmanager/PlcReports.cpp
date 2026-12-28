@@ -280,6 +280,31 @@ QList<PlcReports::Definition> PlcReports::all()
 	}
 	{
 		Definition report;
+		report.id = QStringLiteral("marshalling");
+		report.title = tr("PLC marshalling list");
+		report.source = QStringLiteral("qet_plc_report_marshalling");
+		report.order_by = QStringLiteral("station_name, device_name, module_position, "
+			"channel_number, strip_name, terminal_label");
+		report.columns = columns({
+			{"station_name", "Station"}, {"plant", "Plant"}, {"location", "Location"},
+			{"device_name", "Device"}, {"module_name", "Module"},
+			{"module_position", "Slot"}, {"channel_number", "Channel"},
+			{"tag", "Tag"}, {"address", "Address"}, {"io_type", "Direction"},
+			{"signal_kind", "Signal"}, {"data_type", "Data type"},
+			{"hardware_terminal", "Hardware terminal"},
+			{"strip_name", "Terminal strip"}, {"terminal_label", "Terminal"},
+			{"terminal_id", "Terminal designation"},
+			{"terminal_folio", "Terminal sheet"},
+			{"element_label", "Terminal symbol"},
+			{"role", "Role"}, {"comment", "Comment"}});
+		report.default_columns = keys({
+			"station_name", "device_name", "module_name", "module_position",
+			"channel_number", "tag", "address", "hardware_terminal",
+			"strip_name", "terminal_label", "terminal_id", "role", "comment"});
+		list << report;
+	}
+	{
+		Definition report;
 		report.id = QStringLiteral("parts");
 		report.title = tr("PLC parts list");
 		report.source = QStringLiteral("qet_plc_report_parts");

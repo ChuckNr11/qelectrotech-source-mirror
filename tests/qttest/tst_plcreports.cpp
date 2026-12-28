@@ -174,8 +174,9 @@ private slots:
 		QCOMPARE(PlcReports::reportIds(),
 				 QStringList({QStringLiteral("io"), QStringLiteral("modules"),
 							  QStringLiteral("addresses"), QStringLiteral("crossref"),
-							  QStringLiteral("terminals"), QStringLiteral("parts"),
-							  QStringLiteral("open"), QStringLiteral("overview")}));
+							  QStringLiteral("terminals"), QStringLiteral("marshalling"),
+							  QStringLiteral("parts"), QStringLiteral("open"),
+							  QStringLiteral("overview")}));
 
 		const PlcReports::Table io = PlcReports::read(&fixture.project, QStringLiteral("io"),
 				QStringList({QStringLiteral("station_name"), QStringLiteral("device_name"),

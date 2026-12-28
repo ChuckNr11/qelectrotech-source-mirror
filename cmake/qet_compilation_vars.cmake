@@ -1516,6 +1516,8 @@ set(QET_SRC_FILES
   ${QET_DIR}/sources/plcmanager/PlcEditService.h
   ${QET_DIR}/sources/plcmanager/PlcManagerCommand.cpp
   ${QET_DIR}/sources/plcmanager/PlcManagerCommand.h
+  ${QET_DIR}/sources/plcmanager/PlcMarshalling.cpp
+  ${QET_DIR}/sources/plcmanager/PlcMarshalling.h
   ${QET_DIR}/sources/plcmanager/PlcPlacementCommand.cpp
   ${QET_DIR}/sources/plcmanager/PlcPlacementCommand.h
   ${QET_DIR}/sources/plcmanager/PlcReports.cpp
@@ -1534,6 +1536,8 @@ set(QET_SRC_FILES
   ${QET_DIR}/sources/plcmanager/ui/PlcDistributeDialog.h
   ${QET_DIR}/sources/plcmanager/ui/PlcIoImportDialog.cpp
   ${QET_DIR}/sources/plcmanager/ui/PlcIoImportDialog.h
+  ${QET_DIR}/sources/plcmanager/ui/PlcMarshallingDialog.cpp
+  ${QET_DIR}/sources/plcmanager/ui/PlcMarshallingDialog.h
   ${QET_DIR}/sources/plcmanager/ui/PlcEditorDialog.cpp
   ${QET_DIR}/sources/plcmanager/ui/PlcEditorDialog.h
   ${QET_DIR}/sources/plcmanager/ui/PlcNavigatorDockWidget.cpp

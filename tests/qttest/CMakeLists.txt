@@ -3471,3 +3471,5 @@ target_compile_definitions(tst_plcexports PRIVATE
   QET_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 # PLC Navigator P12: model checks, Check-Panel integration and fixes.
 qet_add_app_test(tst_plcchecks tst_plcchecks.cpp)
+# PLC Navigator P13: external terminal assignment and marshalling list.
+qet_add_app_test(tst_plcmarshalling tst_plcmarshalling.cpp)

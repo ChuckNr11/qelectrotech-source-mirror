@@ -21,6 +21,7 @@
 #include "PlcAddressingDialog.h"
 #include "PlcDistributeDialog.h"
 #include "PlcIoImportDialog.h"
+#include "PlcMarshallingDialog.h"
 #include "PlcReportsDialog.h"
 #include "PlcPlacementDialog.h"
 #include "PlcEditorDialog.h"
@@ -607,6 +608,20 @@ void PlcNavigatorDockWidget::showReports()
 	if (!m_project)
 		return;
 	auto *dialog = new PlcReportsDialog(m_project, this);
+	dialog->setAttribute(Qt::WA_DeleteOnClose);
+	dialog->show();
+}
+
+void PlcNavigatorDockWidget::editMarshalling()
+{
+	if (!m_project)
+		return;
+	QList<QUuid> channels = selectedChannelUuids();
+	QUuid channel_uuid = channels.isEmpty() ? selectedModelUuid() : channels.first();
+	if (channel_uuid.isNull() || !m_project->plcManager().channel(channel_uuid))
+		return;
+	auto *dialog = new PlcMarshallingDialog(m_project, channel_uuid,
+											 m_selected_drawing_element, this);
 	dialog->setAttribute(Qt::WA_DeleteOnClose);
 	dialog->show();
 }
@@ -1651,9 +1666,12 @@ void PlcNavigatorDockWidget::onDiagramSelectionChanged()
 	if (m_syncing_selection || !m_project) return;
 	auto *diagram = qobject_cast<Diagram *>(sender());
 	if (!diagram) return;
+	m_selected_drawing_element = QUuid();
 	for (QGraphicsItem *item : diagram->selectedItems()) {
 		Element *element = qgraphicsitem_cast<Element *>(item);
 		if (!element) continue;
+		if (m_selected_drawing_element.isNull())
+			m_selected_drawing_element = element->uuid();
 		const QUuid model_uuid = modelUuidForElement(element);
 		if (!model_uuid.isNull() && m_query.containsModelObject(model_uuid)) {
 			selectModelObject(model_uuid, false);
@@ -2287,6 +2305,9 @@ void PlcNavigatorDockWidget::onTreeContextMenu(const QPoint &pos)
 				   &PlcNavigatorDockWidget::exportSelectedElmt);
 	menu.addAction(tr("Auto-address / tags..."), this,
 				   &PlcNavigatorDockWidget::autoAddressSelected);
+	if (selectedKind() == SelectedKind::Channel)
+		menu.addAction(tr("Marshalling..."), this,
+					   &PlcNavigatorDockWidget::editMarshalling);
 	menu.addAction(tr("Duplicate"), this, &PlcNavigatorDockWidget::duplicateSelected);
 	menu.addAction(tr("Delete"), this, &PlcNavigatorDockWidget::deleteSelected);
 	menu.addSeparator();
@@ -2340,6 +2361,8 @@ void PlcNavigatorDockWidget::onTableContextMenu(const QPoint &pos)
 				   &PlcNavigatorDockWidget::exportSelectedElmt);
 	menu.addAction(tr("Auto-address / tags..."), this,
 				   &PlcNavigatorDockWidget::autoAddressSelected);
+	menu.addAction(tr("Marshalling..."), this,
+				   &PlcNavigatorDockWidget::editMarshalling);
 	menu.addAction(tr("Rename channel..."), this, &PlcNavigatorDockWidget::renameSelected);
 	menu.addAction(tr("Duplicate channel"), this, &PlcNavigatorDockWidget::duplicateSelected);
 	menu.addAction(selected_count > 1 ? tr("Delete channels") : tr("Delete channel"),

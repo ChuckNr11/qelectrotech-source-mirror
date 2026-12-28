@@ -116,6 +116,7 @@ class PlcNavigatorDockWidget : public QDockWidget
 		void autoAddressSelected();
 		void importIoList();
 		void showReports();
+		void editMarshalling();
 		void addStation();
 		void addDevice();
 		void addDeviceFromCatalog();
@@ -209,6 +210,7 @@ class PlcNavigatorDockWidget : public QDockWidget
 		int m_visible_channels = 0;
 		bool m_dirty = false;
 		bool m_syncing_selection = false;
+		QUuid m_selected_drawing_element;
 };
 
 #endif // PLCNAVIGATORDOCKWIDGET_H
