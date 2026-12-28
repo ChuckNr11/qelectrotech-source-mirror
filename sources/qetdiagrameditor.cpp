@@ -1910,6 +1910,13 @@ void QETDiagramEditor::setUpActions()
 			QetGraphicsTableFactory::createAndAddListTable(this->currentDiagramView()->diagram(), ListQueryWidget::Plc);
 		}
 	});
+	m_add_plc_report_list = new QAction(QET::Icons::TableOfContent, tr("Add a PLC Navigator list"), this);
+	m_add_plc_report_list->setStatusTip(tr("Adds one of the PLC Navigator standard lists as a table on the folio", "status bar tip"));
+	connect(m_add_plc_report_list, &QAction::triggered, this, [this]() {
+		if (this->currentDiagramView()) {
+			QetGraphicsTableFactory::createAndAddPlcReportList(this->currentDiagramView()->diagram());
+		}
+	});
 	m_add_signal_list = new QAction(QET::Icons::TableOfContent, tr("Add a signal list"), this);
 	connect(m_add_signal_list, &QAction::triggered, this, [this]() {
 		if (this->currentDiagramView()) {
@@ -3211,6 +3218,7 @@ void QETDiagramEditor::setUpMenu()
 	menu_lists -> addAction(m_add_summary);
 	menu_lists -> addAction(m_add_nomenclature);
 	menu_lists -> addAction(m_add_plc_list);
+	menu_lists -> addAction(m_add_plc_report_list);
 	menu_lists -> addSeparator();
 	menu_lists -> addAction(m_terminal_strip_dialog);
 	menu_lists -> addAction(m_project_terminalBloc);
@@ -5153,6 +5161,7 @@ void QETDiagramEditor::slot_updateActions()
 	m_add_summary                 -> setEnabled(editable_project);
 	m_add_nomenclature            -> setEnabled(editable_project);
 	m_add_plc_list                -> setEnabled(editable_project);
+	m_add_plc_report_list         -> setEnabled(editable_project);
 	m_csv_export                  -> setEnabled(editable_project);
 	m_project_export_conductor_num-> setEnabled(opened_project);
 	m_project_export_label_lists  -> setEnabled(opened_project);

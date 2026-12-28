@@ -25,6 +25,7 @@
 #include <qetapp.h>
 #include <qetinformation.h>
 #include <qetproject.h>
+#include <plcmanager/PlcReports.h>
 #include <qetxml.h>
 #include <utils/qetutils.h>
 
@@ -44,6 +45,11 @@
 */
 QString ProjectDBModel::listHeader(const QString &identifier, const QString &field)
 {
+	if (const QString report_id =
+			PlcReports::reportIdFromModelIdentifier(identifier);
+			!report_id.isEmpty()) {
+		return PlcReports::columnTitle(report_id, field);
+	}
 	static const QStringList lists{QStringLiteral("device_list"), QStringLiteral("wiring_table"),
 								   QStringLiteral("plc_list"), QStringLiteral("signal_list"),
 								   QStringLiteral("revisions"),

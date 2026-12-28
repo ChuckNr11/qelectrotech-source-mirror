@@ -21,6 +21,7 @@
 #include "PlcAddressingDialog.h"
 #include "PlcDistributeDialog.h"
 #include "PlcIoImportDialog.h"
+#include "PlcReportsDialog.h"
 #include "PlcPlacementDialog.h"
 #include "PlcEditorDialog.h"
 #include "PlcTreeColumnsDialog.h"
@@ -212,6 +213,11 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 	m_import_button->setText(tr("Import I/O..."));
 	m_import_button->setToolTip(tr("Import an I/O list from CSV, XLSX or AML"));
 	edit_layout->addWidget(m_import_button);
+	m_reports_button = new QToolButton(contents);
+	m_reports_button->setObjectName(QStringLiteral("plc_navigator_reports"));
+	m_reports_button->setText(tr("Reports..."));
+	m_reports_button->setToolTip(tr("Show the PLC Navigator lists and export them"));
+	edit_layout->addWidget(m_reports_button);
 	edit_layout->addStretch(1);
 	layout->addLayout(edit_layout);
 
@@ -321,6 +327,8 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 			this, &PlcNavigatorDockWidget::editDisplayTemplates);
 	connect(m_import_button, &QToolButton::clicked,
 			this, &PlcNavigatorDockWidget::importIoList);
+	connect(m_reports_button, &QToolButton::clicked,
+			this, &PlcNavigatorDockWidget::showReports);
 
 	restoreTreeColumnWidths();
 	updateStatus();
@@ -592,6 +600,15 @@ void PlcNavigatorDockWidget::autoAddressSelected()
 		return;
 	const QUuid select_uuid = channels.first();
 	afterChange(select_uuid);
+}
+
+void PlcNavigatorDockWidget::showReports()
+{
+	if (!m_project)
+		return;
+	auto *dialog = new PlcReportsDialog(m_project, this);
+	dialog->setAttribute(Qt::WA_DeleteOnClose);
+	dialog->show();
 }
 
 void PlcNavigatorDockWidget::importIoList()
@@ -1746,6 +1763,7 @@ void PlcNavigatorDockWidget::updateActionState()
 	if (m_delete_button) m_delete_button->setEnabled(has_selection);
 	if (m_place_button) m_place_button->setEnabled(has_selection);
 	if (m_import_button) m_import_button->setEnabled(m_project != nullptr);
+	if (m_reports_button) m_reports_button->setEnabled(m_project != nullptr);
 }
 
 void PlcNavigatorDockWidget::afterChange(const QUuid &select_uuid)

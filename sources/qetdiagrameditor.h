@@ -392,6 +392,7 @@ class QETDiagramEditor : public QETMainWindow
 		*m_add_device_list,            ///< Add a table of the project's devices
 		*m_add_wiring_table,           ///< Add a table of the project's wires
 		*m_add_plc_list,               ///< Add a table of the PLC I/O
+		*m_add_plc_report_list,       ///< Add a table of a PLC Navigator standard list
 		*m_add_signal_list,            ///< Add a table of the signals (potentials)
 		*m_add_terminal_list,          ///< Add a terminal list graphics item
 		*m_export_cable_list,          ///< Export the cable list of the project to CSV
