@@ -43,6 +43,7 @@
 #include "shownkinds.h"
 #include "panel/paneldata.h"
 #include "panel/panellayout.h"
+#include "plcmanager/PlcChecks.h"
 #include "qetproject.h"
 #include "qetunits.h"
 #include "projectcheck/contactdirection.h"
@@ -128,6 +129,61 @@ namespace {
 		place.text = text;
 		return place;
 	}
+
+	bool plcCheckKind(ProjectCheck::Kind kind, PlcChecks::Kind *out)
+	{
+		switch (kind) {
+			case ProjectCheck::Kind::PlcModelDuplicateAddress:
+				if (out) *out = PlcChecks::Kind::DuplicateAddress; return true;
+			case ProjectCheck::Kind::PlcModelDuplicateTag:
+				if (out) *out = PlcChecks::Kind::DuplicateTag; return true;
+			case ProjectCheck::Kind::PlcModelInvalidAddress:
+				if (out) *out = PlcChecks::Kind::InvalidAddress; return true;
+			case ProjectCheck::Kind::PlcModelInvalidTag:
+				if (out) *out = PlcChecks::Kind::InvalidTag; return true;
+			case ProjectCheck::Kind::PlcModelDataType:
+				if (out) *out = PlcChecks::Kind::DataTypeMismatch; return true;
+			case ProjectCheck::Kind::PlcModelStructure:
+				if (out) *out = PlcChecks::Kind::Structure; return true;
+			case ProjectCheck::Kind::PlcModelPlacements:
+				if (out) *out = PlcChecks::Kind::Placements; return true;
+			case ProjectCheck::Kind::PlcModelModules:
+				if (out) *out = PlcChecks::Kind::Modules; return true;
+			case ProjectCheck::Kind::PlcModelUnusedChannels:
+				if (out) *out = PlcChecks::Kind::UnusedChannels; return true;
+			case ProjectCheck::Kind::PlcModelReferences:
+				if (out) *out = PlcChecks::Kind::References; return true;
+			default: return false;
+		}
+	}
+
+	ProjectCheck::Result runPlcCheck(QETProject *project, ProjectCheck::Kind kind)
+	{
+		ProjectCheck::Result result;
+		result.kind = kind;
+		PlcChecks::Kind plc_kind;
+		if (!plcCheckKind(kind, &plc_kind)) return result;
+		const PlcChecks::Result source = PlcChecks::run(project, plc_kind);
+		result.unchecked = source.unchecked;
+		for (const PlcChecks::Finding &item : source.findings) {
+			ProjectCheck::Finding finding;
+			finding.text = item.text;
+			finding.ids = item.ids;
+			finding.ids_only = !item.ids.isEmpty();
+			for (const PlcChecks::Place &source_place : item.places) {
+				ProjectCheck::Place place;
+				place.text = source_place.text;
+				place.element = source_place.element_uuid;
+				place.diagram = source_place.folio_uuid;
+				if (place.canShow())
+					finding.places << place;
+			}
+			if (finding.places.isEmpty())
+				finding.places << detail(item.text);
+			result.findings << finding;
+		}
+		return result;
+	}
 }
 
 QList<ProjectCheck::Kind> ProjectCheck::kinds()
@@ -144,11 +200,19 @@ QList<ProjectCheck::Kind> ProjectCheck::kinds()
 			Kind::ControlCircuit, Kind::WireProtection, Kind::ResidualCurrent,
 			Kind::CableCoreColors, Kind::SeveralNumbers,
 			Kind::PlcAddressTwice, Kind::TitleFieldsEmpty,
-			Kind::TitleFieldsDiffer, Kind::EmptyFolios};
+			Kind::TitleFieldsDiffer, Kind::EmptyFolios,
+			Kind::PlcModelDuplicateAddress,
+			Kind::PlcModelDuplicateTag, Kind::PlcModelInvalidAddress,
+			Kind::PlcModelInvalidTag, Kind::PlcModelDataType,
+			Kind::PlcModelStructure, Kind::PlcModelPlacements,
+			Kind::PlcModelModules, Kind::PlcModelUnusedChannels,
+			Kind::PlcModelReferences};
 }
 
 QString ProjectCheck::title(Kind kind)
 {
+	if (PlcChecks::Kind plc_kind; plcCheckKind(kind, &plc_kind))
+		return PlcChecks::title(plc_kind);
 	switch (kind) {
 		case Kind::DuplicateLabels: return tr("Duplicate signals and components");
 		case Kind::PotentialTypes: return tr("Potential types");
@@ -202,6 +266,8 @@ bool ProjectCheck::kindFromId(const QString &id, Kind *kind)
 
 QString ProjectCheck::toolTip(Kind kind)
 {
+	if (PlcChecks::Kind plc_kind; plcCheckKind(kind, &plc_kind))
+		return PlcChecks::toolTip(plc_kind);
 	switch (kind) {
 		case Kind::DuplicateLabels:
 			return tr("Project > Find duplicate signals and components... has the options of this check.");
@@ -366,6 +432,8 @@ bool ProjectCheck::onlyForScale(Kind kind)
 
 bool ProjectCheck::offByDefault(Kind kind)
 {
+	if (PlcChecks::Kind plc_kind; plcCheckKind(kind, &plc_kind))
+		return PlcChecks::offByDefault(plc_kind);
 	return kind == Kind::DesignationSide || kind == Kind::ContactDirection
 			|| kind == Kind::ClampingPoints
 			|| kind == Kind::PlcLooseEnds || kind == Kind::UnconnectedTerminals
@@ -388,6 +456,8 @@ ProjectCheck::Result ProjectCheck::run(QETProject *project, Kind kind)
 		result.kind = kind;
 		return result;
 	}
+	if (plcCheckKind(kind, nullptr))
+		return runPlcCheck(project, kind);
 	switch (kind) {
 		case Kind::DuplicateLabels: return duplicateLabels(project);
 		case Kind::PotentialTypes: return potentialTypes(project);
