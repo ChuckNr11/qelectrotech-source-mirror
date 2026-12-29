@@ -32,6 +32,7 @@
 
 class Diagram;
 class Element;
+class QAction;
 class QComboBox;
 class QEvent;
 class QLabel;
@@ -186,19 +187,22 @@ class PlcNavigatorDockWidget : public QDockWidget
 		QLineEdit *m_search = nullptr;
 		QComboBox *m_filter = nullptr;
 		QLabel *m_status = nullptr;
-		QToolButton *m_add_button = nullptr;
 		QToolButton *m_edit_button = nullptr;
-		QToolButton *m_duplicate_button = nullptr;
-		QToolButton *m_delete_button = nullptr;
-		QToolButton *m_place_button = nullptr;
-		QToolButton *m_table_toggle = nullptr;
-		QToolButton *m_columns_button = nullptr;
-		QToolButton *m_templates_button = nullptr;
-		QToolButton *m_import_button = nullptr;
 		QToolButton *m_reports_button = nullptr;
 		QToolButton *m_catalog_button = nullptr;
 		QToolButton *m_settings_button = nullptr;
+		QMenu *m_edit_menu = nullptr;
 		QMenu *m_add_menu = nullptr;
+		QMenu *m_settings_menu = nullptr;
+		QAction *m_edit_action = nullptr;
+		QAction *m_duplicate_action = nullptr;
+		QAction *m_delete_action = nullptr;
+		QAction *m_place_action = nullptr;
+		QAction *m_import_action = nullptr;
+		QAction *m_table_toggle_action = nullptr;
+		QAction *m_columns_action = nullptr;
+		QAction *m_templates_action = nullptr;
+		QAction *m_settings_action = nullptr;
 		QSplitter *m_splitter = nullptr;
 		QList<int> m_splitter_sizes;
 		PlcTreeColumnConfig m_tree_columns;

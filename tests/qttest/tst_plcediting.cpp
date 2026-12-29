@@ -25,12 +25,12 @@
 #include "qetapptest.h"
 #include "qetproject.h"
 
+#include <QAction>
 #include <QComboBox>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QSqlQuery>
 #include <QTableWidget>
-#include <QToolButton>
 #include <QUndoStack>
 #include <QUuid>
 #include <QtTest>
@@ -681,16 +681,16 @@ private slots:
 		dock.show();
 		dock.setProject(&project);
 		dock.reload();
-		auto *edit_button = dock.findChild<QToolButton *>(
+		auto *edit_action = dock.findChild<QAction *>(
 					QStringLiteral("plc_navigator_edit"));
-		auto *duplicate_button = dock.findChild<QToolButton *>(
+		auto *duplicate_action = dock.findChild<QAction *>(
 					QStringLiteral("plc_navigator_duplicate"));
-		auto *delete_button = dock.findChild<QToolButton *>(
+		auto *delete_action = dock.findChild<QAction *>(
 					QStringLiteral("plc_navigator_delete"));
-		QVERIFY(edit_button && duplicate_button && delete_button);
-		QVERIFY(!edit_button->isEnabled());
-		QVERIFY(!duplicate_button->isEnabled());
-		QVERIFY(!delete_button->isEnabled());
+		QVERIFY(edit_action && duplicate_action && delete_action);
+		QVERIFY(!edit_action->isEnabled());
+		QVERIFY(!duplicate_action->isEnabled());
+		QVERIFY(!delete_action->isEnabled());
 
 		const PlcChannel *start =
 				findChannelByTag(project.plcManager(), QStringLiteral("Start_PB"));
@@ -702,8 +702,8 @@ private slots:
 		const QUuid module_uuid = project.plcManager().stations.first()
 				.devices.first().modules.first().uuid;
 		QVERIFY(dock.selectModelObject(start_uuid, false));
-		QVERIFY(edit_button->isEnabled());
-		QVERIFY(delete_button->isEnabled());
+		QVERIFY(edit_action->isEnabled());
+		QVERIFY(delete_action->isEnabled());
 		QCOMPARE(dock.findChild<QTableWidget *>(
 					 QStringLiteral("plc_navigator_channels"))->rowCount(), 6);
 

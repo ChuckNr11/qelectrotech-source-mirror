@@ -29,6 +29,7 @@
 #include "qetapptest.h"
 #include "qetproject.h"
 
+#include <QAction>
 #include <QCoreApplication>
 #include <QDoubleSpinBox>
 #include <QHeaderView>
@@ -250,7 +251,7 @@ private slots:
 		QLabel *status = dock.findChild<QLabel *>(
 					QStringLiteral("plc_navigator_status"));
 		QVERIFY(tree && table && status);
-		QVERIFY(dock.findChild<QToolButton *>(
+		QVERIFY(dock.findChild<QAction *>(
 					QStringLiteral("plc_navigator_templates")));
 		QVERIFY(!dock.statusText().contains(QStringLiteral("warning")));
 
@@ -621,7 +622,7 @@ private slots:
 		dock.setProject(&project);
 		dock.reload();
 		QVERIFY(dock.selectModelObject(module.uuid, false));
-		auto *place = dock.findChild<QToolButton *>(
+		auto *place = dock.findChild<QAction *>(
 					QStringLiteral("plc_navigator_place"));
 		QVERIFY(place);
 		QVERIFY(place->isEnabled());
@@ -723,7 +724,7 @@ private slots:
 		dock.show();
 		dock.setProject(&project);
 		dock.reload();
-		auto *toggle = dock.findChild<QToolButton *>(
+		auto *toggle = dock.findChild<QAction *>(
 					QStringLiteral("plc_navigator_table_toggle"));
 		QTableWidget *table = dock.findChild<QTableWidget *>(
 					QStringLiteral("plc_navigator_channels"));
@@ -735,7 +736,7 @@ private slots:
 		QVERIFY(!table->isHidden());
 		QVERIFY(!tree->isHidden());
 
-		toggle->click();
+		toggle->trigger();
 		QVERIFY(!toggle->isChecked());
 		QVERIFY(table->isHidden());
 		QVERIFY(!tree->isHidden());
@@ -747,7 +748,7 @@ private slots:
 		QCOMPARE(dock.selectedModelUuid(), channel_uuid);
 		QCOMPARE(table->rowCount(), 6);
 
-		toggle->click();
+		toggle->trigger();
 		QVERIFY(toggle->isChecked());
 		QVERIFY(!table->isHidden());
 		QCOMPARE(table->rowCount(), 6);
@@ -1085,6 +1086,61 @@ private slots:
 		QSettings settings;
 		settings.remove(QStringLiteral("plc_navigator"));
 		settings.sync();
+	}
+
+	void toolbarMenusGroupEditAndSettingsActions()
+	{
+		PlcNavigatorDockWidget dock;
+		auto *edit_button = dock.findChild<QToolButton *>(
+					QStringLiteral("plc_navigator_edit_menu"));
+		auto *settings_button = dock.findChild<QToolButton *>(
+					QStringLiteral("plc_navigator_settings_menu"));
+		QVERIFY(edit_button && settings_button);
+		QVERIFY(edit_button->menu());
+		QVERIFY(settings_button->menu());
+		QMenu *add_menu = dock.findChild<QMenu *>(
+					QStringLiteral("plc_navigator_add_menu"));
+		QVERIFY(add_menu);
+		QVERIFY(edit_button->menu()->actions().contains(add_menu->menuAction()));
+		const QStringList edit_actions{
+			QStringLiteral("plc_navigator_edit"),
+			QStringLiteral("plc_navigator_duplicate"),
+			QStringLiteral("plc_navigator_delete"),
+			QStringLiteral("plc_navigator_place"),
+			QStringLiteral("plc_navigator_import")};
+		for (const QString &name : edit_actions) {
+			QAction *action = dock.findChild<QAction *>(name);
+			QVERIFY2(action, qPrintable(name));
+			QVERIFY(edit_button->menu()->actions().contains(action));
+		}
+		const QStringList settings_actions{
+			QStringLiteral("plc_navigator_table_toggle"),
+			QStringLiteral("plc_navigator_columns"),
+			QStringLiteral("plc_navigator_templates"),
+			QStringLiteral("plc_navigator_settings")};
+		for (const QString &name : settings_actions) {
+			QAction *action = dock.findChild<QAction *>(name);
+			QVERIFY2(action, qPrintable(name));
+			QVERIFY(settings_button->menu()->actions().contains(action));
+		}
+		QVERIFY(!dock.findChild<QToolButton *>(
+					QStringLiteral("plc_navigator_add")));
+		QVERIFY(!dock.findChild<QToolButton *>(
+					QStringLiteral("plc_navigator_duplicate")));
+		QVERIFY(!dock.findChild<QToolButton *>(
+					QStringLiteral("plc_navigator_delete")));
+		QVERIFY(!dock.findChild<QToolButton *>(
+					QStringLiteral("plc_navigator_place")));
+		QVERIFY(!dock.findChild<QToolButton *>(
+					QStringLiteral("plc_navigator_table_toggle")));
+		QVERIFY(!dock.findChild<QToolButton *>(
+					QStringLiteral("plc_navigator_columns")));
+		QVERIFY(!dock.findChild<QToolButton *>(
+					QStringLiteral("plc_navigator_templates")));
+		QVERIFY(!dock.findChild<QToolButton *>(
+					QStringLiteral("plc_navigator_import")));
+		QVERIFY(!dock.findChild<QToolButton *>(
+					QStringLiteral("plc_navigator_settings")));
 	}
 
 	void editorHasDockInDisplayMenuOnly()

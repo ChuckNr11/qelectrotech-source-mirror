@@ -171,52 +171,35 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 
 	auto *edit_layout = new QHBoxLayout();
 	edit_layout->setSpacing(3);
-	m_add_button = new QToolButton(contents);
-	m_add_button->setObjectName(QStringLiteral("plc_navigator_add"));
-	m_add_button->setText(tr("Add"));
-	m_add_button->setPopupMode(QToolButton::InstantPopup);
-	m_add_menu = new QMenu(m_add_button);
-	m_add_button->setMenu(m_add_menu);
-	edit_layout->addWidget(m_add_button);
 	m_edit_button = new QToolButton(contents);
-	m_edit_button->setObjectName(QStringLiteral("plc_navigator_edit"));
+	m_edit_button->setObjectName(QStringLiteral("plc_navigator_edit_menu"));
 	m_edit_button->setText(tr("Edit"));
+	m_edit_button->setPopupMode(QToolButton::InstantPopup);
+	m_edit_menu = new QMenu(m_edit_button);
+	m_edit_button->setMenu(m_edit_menu);
+	m_add_menu = new QMenu(tr("Add"), m_edit_menu);
+	m_add_menu->setObjectName(QStringLiteral("plc_navigator_add_menu"));
+	m_edit_menu->addMenu(m_add_menu);
+	m_edit_menu->addSeparator();
+	m_edit_action = m_edit_menu->addAction(
+				tr("Edit"), this, &PlcNavigatorDockWidget::editSelected);
+	m_edit_action->setObjectName(QStringLiteral("plc_navigator_edit"));
+	m_duplicate_action = m_edit_menu->addAction(
+				tr("Duplicate"), this, &PlcNavigatorDockWidget::duplicateSelected);
+	m_duplicate_action->setObjectName(QStringLiteral("plc_navigator_duplicate"));
+	m_delete_action = m_edit_menu->addAction(
+				tr("Delete"), this, &PlcNavigatorDockWidget::deleteSelected);
+	m_delete_action->setObjectName(QStringLiteral("plc_navigator_delete"));
+	m_place_action = m_edit_menu->addAction(
+				tr("Place..."), this, &PlcNavigatorDockWidget::placeSelected);
+	m_place_action->setObjectName(QStringLiteral("plc_navigator_place"));
+	m_place_action->setToolTip(tr("Place the selected object on a folio"));
+	m_edit_menu->addSeparator();
+	m_import_action = m_edit_menu->addAction(
+				tr("Import I/O..."), this, &PlcNavigatorDockWidget::importIoList);
+	m_import_action->setObjectName(QStringLiteral("plc_navigator_import"));
+	m_import_action->setToolTip(tr("Import an I/O list from CSV, XLSX or AML"));
 	edit_layout->addWidget(m_edit_button);
-	m_duplicate_button = new QToolButton(contents);
-	m_duplicate_button->setObjectName(QStringLiteral("plc_navigator_duplicate"));
-	m_duplicate_button->setText(tr("Duplicate"));
-	edit_layout->addWidget(m_duplicate_button);
-	m_delete_button = new QToolButton(contents);
-	m_delete_button->setObjectName(QStringLiteral("plc_navigator_delete"));
-	m_delete_button->setText(tr("Delete"));
-	edit_layout->addWidget(m_delete_button);
-	m_place_button = new QToolButton(contents);
-	m_place_button->setObjectName(QStringLiteral("plc_navigator_place"));
-	m_place_button->setText(tr("Place..."));
-	m_place_button->setToolTip(tr("Place the selected object on a folio"));
-	edit_layout->addWidget(m_place_button);
-	m_table_toggle = new QToolButton(contents);
-	m_table_toggle->setObjectName(QStringLiteral("plc_navigator_table_toggle"));
-	m_table_toggle->setText(tr("Table"));
-	m_table_toggle->setToolTip(tr("Show or hide the channel table"));
-	m_table_toggle->setCheckable(true);
-	m_table_toggle->setChecked(true);
-	edit_layout->addWidget(m_table_toggle);
-	m_columns_button = new QToolButton(contents);
-	m_columns_button->setObjectName(QStringLiteral("plc_navigator_columns"));
-	m_columns_button->setText(tr("Columns..."));
-	m_columns_button->setToolTip(tr("Configure the tree columns"));
-	edit_layout->addWidget(m_columns_button);
-	m_templates_button = new QToolButton(contents);
-	m_templates_button->setObjectName(QStringLiteral("plc_navigator_templates"));
-	m_templates_button->setText(tr("Templates..."));
-	m_templates_button->setToolTip(tr("Edit PLC display templates"));
-	edit_layout->addWidget(m_templates_button);
-	m_import_button = new QToolButton(contents);
-	m_import_button->setObjectName(QStringLiteral("plc_navigator_import"));
-	m_import_button->setText(tr("Import I/O..."));
-	m_import_button->setToolTip(tr("Import an I/O list from CSV, XLSX or AML"));
-	edit_layout->addWidget(m_import_button);
 	m_reports_button = new QToolButton(contents);
 	m_reports_button->setObjectName(QStringLiteral("plc_navigator_reports"));
 	m_reports_button->setText(tr("Reports..."));
@@ -228,9 +211,32 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 	m_catalog_button->setToolTip(tr("Browse and edit the PLC module catalogs"));
 	edit_layout->addWidget(m_catalog_button);
 	m_settings_button = new QToolButton(contents);
-	m_settings_button->setObjectName(QStringLiteral("plc_navigator_settings"));
-	m_settings_button->setText(tr("Settings..."));
+	m_settings_button->setObjectName(QStringLiteral("plc_navigator_settings_menu"));
+	m_settings_button->setText(tr("Settings"));
 	m_settings_button->setToolTip(tr("PLC Navigator settings"));
+	m_settings_button->setPopupMode(QToolButton::InstantPopup);
+	m_settings_menu = new QMenu(m_settings_button);
+	m_settings_button->setMenu(m_settings_menu);
+	m_table_toggle_action = m_settings_menu->addAction(tr("Table"));
+	m_table_toggle_action->setObjectName(
+				QStringLiteral("plc_navigator_table_toggle"));
+	m_table_toggle_action->setToolTip(tr("Show or hide the channel table"));
+	m_table_toggle_action->setCheckable(true);
+	m_table_toggle_action->setChecked(true);
+	m_columns_action = m_settings_menu->addAction(
+				tr("Columns..."), this,
+				&PlcNavigatorDockWidget::configureTreeColumns);
+	m_columns_action->setObjectName(QStringLiteral("plc_navigator_columns"));
+	m_columns_action->setToolTip(tr("Configure the tree columns"));
+	m_templates_action = m_settings_menu->addAction(
+				tr("Templates..."), this,
+				&PlcNavigatorDockWidget::editDisplayTemplates);
+	m_templates_action->setObjectName(QStringLiteral("plc_navigator_templates"));
+	m_templates_action->setToolTip(tr("Edit PLC display templates"));
+	m_settings_menu->addSeparator();
+	m_settings_action = m_settings_menu->addAction(
+				tr("Settings..."), this, &PlcNavigatorDockWidget::editSettings);
+	m_settings_action->setObjectName(QStringLiteral("plc_navigator_settings"));
 	edit_layout->addWidget(m_settings_button);
 	edit_layout->addStretch(1);
 	layout->addLayout(edit_layout);
@@ -325,28 +331,12 @@ PlcNavigatorDockWidget::PlcNavigatorDockWidget(QWidget *parent) :
 			this, &PlcNavigatorDockWidget::onTableContextMenu);
 	connect(m_add_menu, &QMenu::aboutToShow,
 			this, &PlcNavigatorDockWidget::onAddMenuAboutToShow);
-	connect(m_edit_button, &QToolButton::clicked,
-			this, &PlcNavigatorDockWidget::editSelected);
-	connect(m_duplicate_button, &QToolButton::clicked,
-			this, &PlcNavigatorDockWidget::duplicateSelected);
-	connect(m_delete_button, &QToolButton::clicked,
-			this, &PlcNavigatorDockWidget::deleteSelected);
-	connect(m_place_button, &QToolButton::clicked,
-			this, &PlcNavigatorDockWidget::placeSelected);
-	connect(m_table_toggle, &QToolButton::toggled,
+	connect(m_table_toggle_action, &QAction::toggled,
 			this, &PlcNavigatorDockWidget::onTableVisibilityToggled);
-	connect(m_columns_button, &QToolButton::clicked,
-			this, &PlcNavigatorDockWidget::configureTreeColumns);
-	connect(m_templates_button, &QToolButton::clicked,
-			this, &PlcNavigatorDockWidget::editDisplayTemplates);
-	connect(m_import_button, &QToolButton::clicked,
-			this, &PlcNavigatorDockWidget::importIoList);
 	connect(m_reports_button, &QToolButton::clicked,
 			this, &PlcNavigatorDockWidget::showReports);
 	connect(m_catalog_button, &QToolButton::clicked,
 			this, &PlcNavigatorDockWidget::editCatalog);
-	connect(m_settings_button, &QToolButton::clicked,
-			this, &PlcNavigatorDockWidget::editSettings);
 
 	restoreTreeColumnWidths();
 	updateStatus();
@@ -1809,11 +1799,11 @@ QList<QUuid> PlcNavigatorDockWidget::selectedChannelUuids() const
 void PlcNavigatorDockWidget::updateActionState()
 {
 	const bool has_selection = selectedKind() != SelectedKind::None;
-	if (m_edit_button) m_edit_button->setEnabled(has_selection);
-	if (m_duplicate_button) m_duplicate_button->setEnabled(has_selection);
-	if (m_delete_button) m_delete_button->setEnabled(has_selection);
-	if (m_place_button) m_place_button->setEnabled(has_selection);
-	if (m_import_button) m_import_button->setEnabled(m_project != nullptr);
+	if (m_edit_action) m_edit_action->setEnabled(has_selection);
+	if (m_duplicate_action) m_duplicate_action->setEnabled(has_selection);
+	if (m_delete_action) m_delete_action->setEnabled(has_selection);
+	if (m_place_action) m_place_action->setEnabled(has_selection);
+	if (m_import_action) m_import_action->setEnabled(m_project != nullptr);
 	if (m_reports_button) m_reports_button->setEnabled(m_project != nullptr);
 }
 
