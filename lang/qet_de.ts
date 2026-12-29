@@ -49702,6 +49702,11 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation type="unfinished">Die SPS-Modulkataloge ansehen und bearbeiten</translation>
     </message>
     <message>
+        <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="215"/>
+        <source>Settings</source>
+        <translation type="unfinished">Einstellungen</translation>
+    </message>
+    <message>
         <location filename="../sources/plcmanager/ui/PlcNavigatorDockWidget.cpp" line="232"/>
         <source>Settings...</source>
         <translation type="unfinished">Einstellungen...</translation>
