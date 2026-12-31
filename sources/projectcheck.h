@@ -87,7 +87,17 @@ class ProjectCheck
 			PlcAddressTwice,   ///< one PLC address on several channels
 			TitleFieldsEmpty,  ///< title block fields left empty (TitleBlockCheck)
 			TitleFieldsDiffer, ///< title block fields that say different things
-			EmptyFolios        ///< folios with nothing drawn on them
+			EmptyFolios,       ///< folios with nothing drawn on them
+			PlcModelDuplicateAddress, ///< overlapping addresses in the new PLC model
+			PlcModelDuplicateTag,     ///< duplicate tags in the new PLC model
+			PlcModelInvalidAddress,   ///< unreadable or inconsistent PLC addresses
+			PlcModelInvalidTag,       ///< invalid PLC tags
+			PlcModelDataType,         ///< data type vs. signal kind/address width
+			PlcModelStructure,        ///< missing UUIDs or broken model references
+			PlcModelPlacements,       ///< duplicate/orphan placements, missing overview
+			PlcModelModules,          ///< modules without catalog or order number
+			PlcModelUnusedChannels,   ///< free channels and unused modules
+			PlcModelReferences        ///< conflicting field device/terminal assignments
 		};
 		Q_ENUM(Kind)
 

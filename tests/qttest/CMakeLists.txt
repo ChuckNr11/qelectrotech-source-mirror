@@ -3420,3 +3420,60 @@ qet_add_app_test(tst_separatewires tst_separatewires.cpp)
 # the device is gone, and is saved, pasted, moved and undone like any
 # other drawing.
 qet_add_app_test(tst_cabinetlayout tst_cabinetlayout.cpp)
+
+# PLC Navigator P0: generated module-card definitions, a bound element with
+# real terminals and conductors, .elmt export, and the realistic fixture.
+qet_add_app_test(tst_plcdisplay tst_plcdisplay.cpp)
+target_compile_definitions(tst_plcdisplay PRIVATE
+  QET_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+# PLC Navigator P1: the model, XML round-trip, uuid identity, undo basis and
+# database synchronization and public views.
+qet_add_app_test(tst_plcmanager tst_plcmanager.cpp)
+target_compile_definitions(tst_plcmanager PRIVATE
+  QET_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+# PLC Navigator P2 basis: module catalog model, .qetplc library, Siemens
+# example catalog, project snapshot and template recommendations.
+qet_add_app_test(tst_plccatalog tst_plccatalog.cpp)
+target_compile_definitions(tst_plccatalog PRIVATE
+  QET_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
+  QET_EXAMPLES_DIR="${QET_DIR}/examples")
+# PLC Navigator P3: display query/filter/issues, dock tree/table/search,
+# placement jump and bidirectional selection with folio items.
+qet_add_app_test(tst_plcnavigator tst_plcnavigator.cpp)
+target_compile_definitions(tst_plcnavigator PRIVATE
+  QET_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+# PLC Navigator P4: create/edit/delete/duplicate/move commands with undo,
+# macro channel edits, properties dialog validation and dock edit actions.
+qet_add_app_test(tst_plcediting tst_plcediting.cpp)
+target_compile_definitions(tst_plcediting PRIVATE
+  QET_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+# PLC Navigator P7: Siemens S7 address parsing/formatting/validation,
+# automatic address assignment and tag generation with undo.
+qet_add_app_test(tst_plcaddressing tst_plcaddressing.cpp)
+target_compile_definitions(tst_plcaddressing PRIVATE
+  QET_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+# PLC Navigator P8: CSV/XLSX readers, column mapping, preview and one-step
+# import into the PLC model.
+qet_add_app_test(tst_plcioimport tst_plcioimport.cpp)
+target_compile_definitions(tst_plcioimport PRIVATE
+  QET_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+# PLC Navigator P9: AutomationML .aml/.amlx reader feeding the P8 pipeline.
+qet_add_app_test(tst_plcaml tst_plcaml.cpp)
+target_compile_definitions(tst_plcaml PRIVATE
+  QET_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+# PLC Navigator P10: standard list views, reports, exports, folio table.
+qet_add_app_test(tst_plcreports tst_plcreports.cpp)
+target_compile_definitions(tst_plcreports PRIVATE
+  QET_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+# PLC Navigator P11: standard report/mapping exports and CLI verbs.
+qet_add_app_test(tst_plcexports tst_plcexports.cpp)
+target_compile_definitions(tst_plcexports PRIVATE
+  QET_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+# PLC Navigator P12: model checks, Check-Panel integration and fixes.
+qet_add_app_test(tst_plcchecks tst_plcchecks.cpp)
+# PLC Navigator P13: external terminal assignment and marshalling list.
+qet_add_app_test(tst_plcmarshalling tst_plcmarshalling.cpp)
+# PLC Navigator P14: TIA / Rockwell / TwinCAT / EtherCAT / EPLAN list imports.
+qet_add_app_test(tst_plcvendorimport tst_plcvendorimport.cpp)
+# PLC Navigator P15: settings dialog/project defaults and catalog manager.
+qet_add_app_test(tst_plcsettings tst_plcsettings.cpp)

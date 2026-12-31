@@ -39,6 +39,8 @@
 #include "import/macropackage/macropackage.h"
 #include "exportproperties.h"
 #include "pdf_links.h"
+#include "plcmanager/PlcExports.h"
+#include "plcmanager/PlcReports.h"
 #include "print/printdrawing.h"
 #include "container/qetcontainer.h"
 #include "qetgraphicsitem/conductor.h"
@@ -105,6 +107,8 @@ const QHash<QString, QString> &exportFlags()
 		{"--export-wiring", "wiring"},
 		{"--export-nets", "nets"},
 		{"--export-links", "links"},
+		{"--export-plc-report", "plcreport"},
+		{"--export-plc-mapping", "plcmapping"},
 		{"--check-device-types", "devicetypes"},
 		{"--export-device-types", "devicetypelist"},
 		{"--export-device-types-brief", "devicetypebrief"},
@@ -1489,6 +1493,47 @@ int queryProjects(const QString &sql, const QStringList &files, bool json)
 	return failed ? 1 : 0;
 }
 
+/// --export-plc-report: one of the PLC Navigator's standard lists.
+int exportPlcReport(QETProject &project, const QString &report_id,
+					const QString &output, const QUuid &station_uuid,
+					const QStringList &columns)
+{
+	QString error;
+	const PlcReports::Table table = PlcReports::read(
+				&project, report_id, columns, station_uuid);
+	if (!table.error.isEmpty()) {
+		err << "Cannot read PLC report '" << report_id << "': " << table.error << "\n";
+		return 1;
+	}
+	if (!PlcReports::writeFile(table, report_id, output, project.title(), &error)) {
+		err << "Cannot write '" << output << "': " << error << "\n";
+		return 1;
+	}
+	out << "Exported " << table.rows.size() << " row(s) of PLC report "
+		<< report_id << " -> " << output << "\n";
+	return 0;
+}
+
+/// --export-plc-mapping: a TIA tag table or neutral manufacturer list.
+int exportPlcMapping(QETProject &project, const QString &format,
+					 const QString &output, const QUuid &station_uuid)
+{
+	QString error;
+	const PlcReports::Table table = PlcExports::mappingTable(
+				&project, format, station_uuid, &error);
+	if (!error.isEmpty()) {
+		err << error << "\n";
+		return 1;
+	}
+	if (!PlcExports::writeTable(table, output, &error)) {
+		err << "Cannot write '" << output << "': " << error << "\n";
+		return 1;
+	}
+	out << "Exported " << table.rows.size() << " PLC mapping row(s) -> "
+		<< output << "\n";
+	return 0;
+}
+
 } // anonymous namespace
 
 namespace CLIExport {
@@ -1522,6 +1567,31 @@ int run(const QStringList &args)
 	const bool json = filtered.removeAll("--json") > 0;
 	const bool grid = filtered.removeAll("--grid") > 0;
 	const bool fullDesignation = filtered.removeAll("--full-designation") > 0;
+	QString plcStation;
+	QString plcColumnsText;
+	bool hasPlcColumns = false;
+	for (const char *name : {"--station", "--columns"}) {
+		const int i = filtered.indexOf(QLatin1String(name));
+		if (i < 0)
+			continue;
+		if (i + 1 >= filtered.size() || filtered.at(i + 1).isEmpty()
+				|| filtered.at(i + 1).startsWith(QLatin1String("--"))) {
+			err << name << " needs a value.\n";
+			return 2;
+		}
+		const QString value = filtered.at(i + 1);
+		filtered.remove(i, 2);
+		if (filtered.contains(QLatin1String(name))) {
+			err << name << " is given more than once.\n";
+			return 2;
+		}
+		if (qstrcmp(name, "--station") == 0)
+			plcStation = value;
+		else {
+			plcColumnsText = value;
+			hasPlcColumns = true;
+		}
+	}
 	// --folio-group G [--folio-subgroup S]: export only the folios of one
 	// folio group, or of one sub-group of it (issue #730)
 	std::optional<FolioGroupSelection::Choice> folioChoice;
@@ -1577,6 +1647,14 @@ int run(const QStringList &args)
 	}
 	if (fullDesignation && format != "labels") {
 		err << "--full-designation only applies to --export-labels.\n";
+		return 2;
+	}
+	if (!plcStation.isEmpty() && format != "plcreport" && format != "plcmapping") {
+		err << "--station only applies to --export-plc-report and --export-plc-mapping.\n";
+		return 2;
+	}
+	if (hasPlcColumns && format != "plcreport") {
+		err << "--columns only applies to --export-plc-report.\n";
 		return 2;
 	}
 
@@ -1974,6 +2052,32 @@ int run(const QStringList &args)
 			   "devices|terminals|cables|wires [--full-designation]\n";
 		return 2;
 	}
+	QString plc_report_id;
+	if (format == "plcreport") {
+		if (rest.size() < 3 || !PlcReports::hasReport(rest.at(2))) {
+			err << "Usage: qelectrotech --export-plc-report <project.qet> "
+				   "<output.csv|.xlsx|.pdf> <"
+				<< PlcReports::reportIds().join(QLatin1Char('|'))
+				<< "> [--station <name|uuid>] [--columns a,b,...]\n";
+			return 2;
+		}
+		plc_report_id = rest.at(2);
+	}
+	QString plc_mapping_format = QStringLiteral("tia");
+	if (format == "plcmapping") {
+		if (rest.size() > 3) {
+			err << "Usage: qelectrotech --export-plc-mapping <project.qet> "
+				   "<output.csv|.xlsx|.json> [tia|generic] [--station <name|uuid>]\n";
+			return 2;
+		}
+		if (rest.size() == 3 && !rest.at(2).isEmpty())
+			plc_mapping_format = rest.at(2).toLower();
+		if (!PlcExports::hasMappingFormat(plc_mapping_format)) {
+			err << "Unknown PLC mapping format '" << plc_mapping_format
+				<< "'; use tia or generic.\n";
+			return 2;
+		}
+	}
 
 	const QString input = rest.value(0);
 	if (input.isEmpty()) {
@@ -2001,6 +2105,33 @@ int run(const QStringList &args)
 		err << "Usage: qelectrotech " << flag
 			<< " <project.qet> <output>\n";
 		return 2;
+	}
+	QUuid plc_station_uuid;
+	if (!plcStation.isEmpty() && (format == "plcreport" || format == "plcmapping")) {
+		const PlcManager &manager = project.plcManager();
+		bool found = false;
+		for (const PlcStation &station : manager.stations) {
+			if (station.uuid == QUuid(plcStation)
+					|| station.name.compare(plcStation, Qt::CaseInsensitive) == 0
+					|| station.plant.compare(plcStation, Qt::CaseInsensitive) == 0) {
+				plc_station_uuid = station.uuid;
+				found = true;
+				break;
+			}
+		}
+		if (!found) {
+			err << "PLC station not found: " << plcStation << "\n";
+			return 2;
+		}
+	}
+	QStringList plc_columns;
+	if (hasPlcColumns) {
+		for (const QString &column : plcColumnsText.split(QLatin1Char(','),
+													 Qt::SkipEmptyParts)) {
+			const QString trimmed = column.trimmed();
+			if (!trimmed.isEmpty())
+				plc_columns << trimmed;
+		}
 	}
 		//Only the drawings build the folios: diagrams() builds every
 		//folio, which the other verbs leave to lazy loading
@@ -2054,6 +2185,12 @@ int run(const QStringList &args)
 		return exportNets(project, output);
 	if (format == "links")
 		return exportLinks(project, output);
+	if (format == "plcreport")
+		return exportPlcReport(project, plc_report_id, output,
+							  plc_station_uuid, plc_columns);
+	if (format == "plcmapping")
+		return exportPlcMapping(project, plc_mapping_format, output,
+								plc_station_uuid);
 	if (format == "devicetypes")
 		return exportDeviceTypeCheck(project, output);
 	if (format == "devicetypelist" || format == "devicetypebrief")

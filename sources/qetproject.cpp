@@ -17,6 +17,7 @@
 */
 
 #include "qetproject.h"
+#include "plcmanager/PlcBoundElement.h"
 #include "devicebyid.h"
 #include "waitingcontacts.h"
 #include "qetunits.h"
@@ -1455,6 +1456,8 @@ void QETProject::folioLoaded(Diagram *folio)
 {
 	linkElementsToElementAutoNums(folio);
 	folio->refreshContents();
+	PlcBoundElement::bindProjectPlacements(this, folio);
+	PlcBoundElement::updateProjectXrefs(this);
 }
 
 /**
@@ -3600,6 +3603,12 @@ QDomDocument QETProject::toXml(QHash<int, QByteArray> *kept_folios, QStringList 
 		if (!circuits.isNull()) project_root.appendChild(circuits);
 	}
 
+		//The new PLC model, written only when it holds something
+	{
+		const QDomElement plc = m_plc_manager.toXml(xml_doc);
+		if (!plc.isNull()) project_root.appendChild(plc);
+	}
+
 	// Write the elements collection.
 	project_root.appendChild(m_elements_collection->root().cloneNode(true));
 	projectDataBase::appendForeignBlocks(project_root, m_data_base.foreignBlocks(
@@ -4897,6 +4906,10 @@ void QETProject::readProjectXml(QDomDocument &xml_project)
 	m_circuit_items = m_circuits.itemInstances();
 	m_circuit_symbols = m_circuits.symbolsUsed();
 	m_data_base.queueCircuits();
+	m_plc_manager = PlcManager::fromXml(
+			xml_project.documentElement().firstChildElement(QStringLiteral("plc_manager")));
+	m_data_base.queuePlcManager();
+	PlcBoundElement::bindProjectPlacements(this);
 
 		//Now that all are loaded we refresh content of the project.
 	refresh();
@@ -8107,6 +8120,21 @@ void QETProject::setCircuits(const CircuitSet &circuits)
 	m_data_base.queueCircuits();
 	setModified(true);
 	emit circuitsChanged();
+}
+
+/**
+	@brief QETProject::setPlcManager
+	The project's new PLC model becomes @p manager, for commands on the
+	undo stack (PlcManagerCommand).
+*/
+void QETProject::setPlcManager(const PlcManager &manager)
+{
+	if (manager == m_plc_manager) return;
+	m_plc_manager = manager;
+	m_data_base.queuePlcManager();
+	PlcBoundElement::refreshProjectPlacements(this);
+	setModified(true);
+	emit plcManagerChanged();
 }
 
 /**

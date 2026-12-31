@@ -56,6 +56,7 @@ class ElementPickerPopup;
 class CommandSearchPopup;
 class AutoNumberingDockWidget;
 class DeviceNavigatorDockWidget;
+class PlcNavigatorDockWidget;
 class CheckPanelDockWidget;
 class CabinetLayoutDockWidget;
 class TerminalNumberingDialog;
@@ -127,6 +128,7 @@ class QETDiagramEditor : public QETMainWindow
 		void setUpSelectionPropertiesEditor();
 		void setUpAutonumberingWidget();
 		void setUpDeviceNavigatorDock();
+		void setUpPlcNavigatorDock();
 		void setUpCheckPanelDock();
 		void setUpCabinetLayoutDock();
 		void updateCabinetLayoutDock();
@@ -390,6 +392,7 @@ class QETDiagramEditor : public QETMainWindow
 		*m_add_device_list,            ///< Add a table of the project's devices
 		*m_add_wiring_table,           ///< Add a table of the project's wires
 		*m_add_plc_list,               ///< Add a table of the PLC I/O
+		*m_add_plc_report_list,       ///< Add a table of a PLC Navigator standard list
 		*m_add_signal_list,            ///< Add a table of the signals (potentials)
 		*m_add_terminal_list,          ///< Add a terminal list graphics item
 		*m_export_cable_list,          ///< Export the cable list of the project to CSV
@@ -514,6 +517,7 @@ class QETDiagramEditor : public QETMainWindow
 		QUndoGroup undo_group;
 		AutoNumberingDockWidget *m_autonumbering_dock;
 		DeviceNavigatorDockWidget *m_device_navigator_dock = nullptr;
+		PlcNavigatorDockWidget *m_plc_navigator_dock = nullptr;
 		CheckPanelDockWidget *m_check_panel_dock = nullptr;
 		CabinetLayoutDockWidget *m_cabinet_layout_dock = nullptr;
 		int activeSubWindowIndex;

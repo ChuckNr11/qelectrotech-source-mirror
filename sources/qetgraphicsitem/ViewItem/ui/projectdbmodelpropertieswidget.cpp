@@ -19,6 +19,8 @@
 
 #include <dataBase/ui/elementquerywidget.h>
 #include <dataBase/ui/plcquerywidget.h>
+#include <plcmanager/ui/PlcReportQueryWidget.h>
+#include <plcmanager/PlcReports.h>
 #include <dataBase/ui/summaryquerywidget.h>
 #include <factory/ui/revisionquerywidget.h>
 #include <qetproject.h>
@@ -73,7 +75,10 @@ void ProjectDBModelPropertiesWidget::on_m_edit_query_pb_clicked()
 	ElementQueryWidget *nom_w = nullptr;
 	SummaryQueryWidget *sum_w = nullptr;
 	PlcQueryWidget *plc_w = nullptr;
+	PlcReportQueryWidget *plc_report_w = nullptr;
 	RevisionQueryWidget *rev_w = nullptr;
+	const QString plc_report_id =
+			PlcReports::reportIdFromModelIdentifier(m_model->identifier());
 	if (m_model->identifier() == "nomenclature")
 	{
 		nom_w = new ElementQueryWidget(&d);
@@ -92,6 +97,12 @@ void ProjectDBModelPropertiesWidget::on_m_edit_query_pb_clicked()
 		plc_w = new PlcQueryWidget(&d);
 		plc_w->setQuery(m_model->queryString());
 		l->addWidget(plc_w);
+	}
+	else if (!plc_report_id.isEmpty())
+	{
+		plc_report_w = new PlcReportQueryWidget(plc_report_id, &d);
+		plc_report_w->setQuery(m_model->queryString());
+		l->addWidget(plc_report_w);
 	}
 	else if (m_model->identifier() == RevisionQueryWidget::modelIdentifier())
 	{
@@ -114,6 +125,9 @@ void ProjectDBModelPropertiesWidget::on_m_edit_query_pb_clicked()
 			m_model->setGroupHeadings(sum_w->groupHeadings());
 		} else if (plc_w) {
 			m_model->setQuery(plc_w->queryStr());
+		} else if (plc_report_w) {
+			m_model->setIdentifier(plc_report_w->modelIdentifier());
+			m_model->setQuery(plc_report_w->queryStr());
 		} else if (rev_w) {
 			m_model->setQuery(rev_w->query());
 		}

@@ -238,6 +238,18 @@ void projectDataBase::loadCaches()
 	m_bridge_values = keyedRows(m_data_base, QStringLiteral("bridge_value"), QStringLiteral("bridge_uuid"));
 	m_circuit_values = keyedRows(m_data_base, QStringLiteral("circuit_value"), QStringLiteral("circuit_uuid"));
 	m_terminal_strip_rows = keyedRows(m_data_base, QStringLiteral("terminal_strip_value"), QStringLiteral("strip_uuid"));
+	m_plc_manager_rows.clear();
+	{
+		QSqlQuery plc(m_data_base);
+		plc.setForwardOnly(true);
+		plc.prepare(QStringLiteral("SELECT section, ord, name, value FROM plc_manager_value "
+								   "WHERE owner = :owner ORDER BY rowid"));
+		plc.bindValue(QStringLiteral(":owner"), QString::fromLatin1(project_owner));
+		if (plc.exec())
+			while (plc.next())
+				m_plc_manager_rows.append({plc.value(0).toString(), plc.value(1).toInt(),
+										   plc.value(2).toString(), plc.value(3).toString()});
+	}
 
 	QSqlQuery query(m_data_base);
 	query.setForwardOnly(true);
@@ -509,6 +521,9 @@ QString projectDataBase::stateDump() const
 	dumpCache(out, QStringLiteral("cable_values"), m_cable_values, rowsText);
 	dumpCache(out, QStringLiteral("bridge_values"), m_bridge_values, rowsText);
 	dumpCache(out, QStringLiteral("circuit_values"), m_circuit_values, rowsText);
+	out << QStringLiteral("== cache plc_manager_rows (%1)").arg(m_plc_manager_rows.isEmpty() ? 0 : 1);
+	if (!m_plc_manager_rows.isEmpty())
+		out << rowsText(m_plc_manager_rows);
 	dumpCache(out, QStringLiteral("element_placements"), m_element_placements, [](const ElementPlacement &p) {
 		return QStringLiteral("%1 %2 %3 %4 %5 %6 %7 %8").arg(p.type, number(p.x), number(p.y), number(p.rotation))
 				.arg(p.horizontal_mirror).arg(p.vertical_mirror).arg(number(p.z))

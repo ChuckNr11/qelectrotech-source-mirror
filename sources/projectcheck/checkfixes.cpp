@@ -25,6 +25,10 @@
 #include "../qetgraphicsitem/conductor.h"
 #include "../qetgraphicsitem/element.h"
 #include "../qetgraphicsitem/terminal.h"
+#include "../plcmanager/PlcAddressing.h"
+#include "../plcmanager/PlcChecks.h"
+#include "../plcmanager/PlcEditService.h"
+#include "../plcmanager/PlcManagerCommand.h"
 #include "../qetinformation.h"
 #include "../qetproject.h"
 #include "../undocommand/linkelementcommand.h"
@@ -43,6 +47,7 @@ struct Plan {
 		/// Whether it is for the user to look at, not to make with others.
 		/// Not set: it never is
 	std::function<bool()> one_by_one;
+	std::function<QString()> run;
 };
 
 QString folioName(Diagram *diagram)
@@ -215,10 +220,120 @@ Plan labelPlan(QETProject *project, Element *device)
 	return plan;
 }
 
+QUuid uuidFromFinding(const ProjectCheck::Finding &finding, const QString &prefix)
+{
+	for (const QString &id : finding.ids)
+		if (id.startsWith(prefix))
+			return QUuid(id.mid(prefix.size()));
+	return QUuid();
+}
+
+Plan orphanPlacementPlan(QETProject *project,
+						 const ProjectCheck::Finding &finding)
+{
+	Plan plan;
+	const QUuid placement_uuid = uuidFromFinding(
+				finding, QStringLiteral("plc_placement:"));
+	if (placement_uuid.isNull())
+		return plan;
+	plan.label = QCoreApplication::translate("CheckFixes",
+			"Remove orphaned PLC placement");
+	const QString label = plan.label;
+	plan.run = [project, placement_uuid, label]() -> QString {
+		return PlcEditService::removePlacement(project, placement_uuid)
+				? label : QString();
+	};
+	return plan;
+}
+
+Plan plcReferencePlan(QETProject *project,
+					  const ProjectCheck::Finding &finding)
+{
+	Plan plan;
+	QUuid ref_uuid = uuidFromFinding(finding, QStringLiteral("plc_terminal_ref:"));
+	bool terminal = !ref_uuid.isNull();
+	if (ref_uuid.isNull())
+		ref_uuid = uuidFromFinding(finding, QStringLiteral("plc_target_ref:"));
+	if (ref_uuid.isNull())
+		return plan;
+	plan.label = QCoreApplication::translate("CheckFixes",
+			"Remove orphaned PLC reference");
+	const QString label = plan.label;
+	plan.run = [project, ref_uuid, terminal, label]() -> QString {
+		const PlcManager before = project->plcManager();
+		PlcManager after = before;
+		if (terminal) {
+			for (int i = 0 ; i < after.terminal_refs.size() ; ++i)
+				if (after.terminal_refs.at(i).uuid == ref_uuid) {
+					after.terminal_refs.removeAt(i);
+					break;
+				}
+		} else {
+			for (int i = 0 ; i < after.target_refs.size() ; ++i)
+				if (after.target_refs.at(i).uuid == ref_uuid) {
+					after.target_refs.removeAt(i);
+					break;
+				}
+		}
+		if (after == before)
+			return QString();
+		project->undoStack()->push(new PlcManagerCommand(
+				project, before, after, label));
+		return label;
+	};
+	return plan;
+}
+
+Plan invalidAddressPlan(QETProject *project,
+						const ProjectCheck::Finding &finding)
+{
+	Plan plan;
+	const QUuid channel_uuid = uuidFromFinding(
+				finding, QStringLiteral("plc_channel:"));
+	if (channel_uuid.isNull())
+		return plan;
+	const PlcChannel *channel = project->plcManager().channel(channel_uuid);
+	if (!channel || channel->address.trimmed().isEmpty())
+		return plan;
+	PlcStructuredAddress parsed;
+	QString error;
+	if (!PlcAddressing::parse(channel->address.trimmed(),
+			PlcChecks::schemeId(project, channel_uuid), &parsed, &error)
+			|| !parsed.interpreted)
+		return plan;
+	const bool offset_mismatch = channel->address_offset
+			&& *channel->address_offset != parsed.offset_bits;
+	const bool length_mismatch = channel->address_length
+			&& *channel->address_length != parsed.length_bits;
+	if (!offset_mismatch && !length_mismatch)
+		return plan;
+	plan.label = QCoreApplication::translate("CheckFixes",
+			"Set address offset and length from %1").arg(parsed.raw);
+	const QString label = plan.label;
+	plan.run = [project, channel_uuid, parsed, label]() -> QString {
+		const PlcChannel *current = project->plcManager().channel(channel_uuid);
+		if (!current)
+			return QString();
+		PlcChannel updated = *current;
+		updated.address_offset = parsed.offset_bits;
+		updated.address_length = parsed.length_bits;
+		if (!PlcEditService::editChannel(project, updated))
+			return QString();
+		return label;
+	};
+	return plan;
+}
+
 Plan planOf(QETProject *project, ProjectCheck::Kind kind, const ProjectCheck::Finding &finding)
 {
 	if (!project || project->isReadOnly()) return Plan();
 	using Kind = ProjectCheck::Kind;
+	if (kind == Kind::PlcModelPlacements)
+		return orphanPlacementPlan(project, finding);
+	if (kind == Kind::PlcModelInvalidAddress)
+		return invalidAddressPlan(project, finding);
+	if (kind == Kind::PlcModelReferences)
+		return plcReferencePlan(project, finding);
 	if (kind != Kind::OpenWireEnds && kind != Kind::UnlinkedContacts
 		&& kind != Kind::UnlabelledDevices)
 		return Plan();
@@ -244,7 +359,9 @@ QString CheckFixes::apply(QETProject *project, ProjectCheck::Kind kind,
 						  const ProjectCheck::Finding &finding)
 {
 	const Plan plan = planOf(project, kind, finding);
-	if (plan.label.isEmpty() || !plan.make) return QString();
+	if (plan.label.isEmpty()) return QString();
+	if (plan.run) return plan.run();
+	if (!plan.make) return QString();
 	QUndoCommand *command = plan.make();
 	if (!command) return QString();
 	if (command->text().isEmpty()) command->setText(plan.label);

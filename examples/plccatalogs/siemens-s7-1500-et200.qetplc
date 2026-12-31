@@ -1,0 +1,122 @@
+<plc_catalog version="1" uuid="{a896dfcc-98bb-5562-8541-f4f3b84d902e}" name="Siemens S7-1500 / ET 200SP" manufacturer="Siemens" series="SIMATIC S7-1500 / ET 200SP" comment="Self-created example catalog for PLC-Navigator">
+    <plc_device_template uuid="{e79b5bb5-9679-52c7-a2d3-8f3348a3a4ec}" kind="cpu" name="CPU 1516-3 PN/DP" manufacturer="Siemens" type="SIMATIC S7-1500 CPU 1516-3 PN/DP" order_number="6ES7 516-3AN00-0AB0" comment="CPU with power supply, 2 PROFINET ports and 1 PROFIBUS port">
+        <plc_terminal_template uuid="{8e05932c-ecfc-5774-bcc1-03101bd3e6a1}" connector="X80" number="1" name="L+" kind="power" description="24 V DC supply"/>
+        <plc_terminal_template uuid="{08b6c924-2054-5f2c-87e8-366fe858710f}" connector="X80" number="2" name="L+" kind="power" description="24 V DC supply"/>
+        <plc_terminal_template uuid="{46db103b-0d81-5220-9e45-303eb32930fb}" connector="X80" number="3" name="L-" kind="power" description="0 V / Masse"/>
+        <plc_terminal_template uuid="{d0b3ba84-b355-5e0a-8348-a7863d255be6}" connector="X80" number="4" name="L-" kind="power" description="0 V / Masse"/>
+        <plc_terminal_template uuid="{d2d23daa-9dc2-5062-8bf3-d40c948a99df}" connector="X1" number="1" name="Ethernet" kind="communication" description="PROFINET port 1"/>
+        <plc_terminal_template uuid="{82c58584-91b8-538b-98c3-e619cfc8a1ce}" connector="X1" number="2" name="Ethernet" kind="communication" description="PROFINET port 2"/>
+        <plc_terminal_template uuid="{0334afd2-9e55-5ba6-a86f-6ed3c6ad2e3a}" connector="X3" name="PROFIBUS" kind="communication" description="PROFIBUS port"/>
+    </plc_device_template>
+    <plc_module uuid="{55d62df0-9701-5420-8783-f9b0d5be162b}" name="DI 16x24VDC" manufacturer="Siemens" type="SM 521" order_number="6ES7 521-1BH00-0AB0" comment="16 digital inputs 24 V DC" article_ref="6ES7 521-1BH00-0AB0">
+        <plc_terminal_template uuid="{28de15d3-e8f8-5df2-be16-d5c7d0ee7e77}" number="1" name="DI" kind="io" description="Digital input"/>
+        <plc_terminal_template uuid="{704f796d-70f8-5b9f-9f1a-72ca89e78705}" number="2" name="DI" kind="io" description="Digital input"/>
+        <plc_terminal_template uuid="{e5a36d4a-04a9-5a74-ab75-d212de9960e1}" number="3" name="DI" kind="io" description="Digital input"/>
+        <plc_terminal_template uuid="{3744a957-745f-5fb7-a09f-95bdd1d3082c}" number="4" name="DI" kind="io" description="Digital input"/>
+        <plc_terminal_template uuid="{6e19f80d-e6c0-5b22-8752-f2492a83da08}" number="5" name="DI" kind="io" description="Digital input"/>
+        <plc_terminal_template uuid="{128a7a5f-2432-5dfe-aabb-25ea3a5616f3}" number="6" name="DI" kind="io" description="Digital input"/>
+        <plc_terminal_template uuid="{45e16b8b-a218-50ad-bd90-7d72a9917d83}" number="7" name="DI" kind="io" description="Digital input"/>
+        <plc_terminal_template uuid="{624655a1-fde4-5f79-a4b5-f8fa0dc44599}" number="8" name="DI" kind="io" description="Digital input"/>
+        <plc_terminal_template uuid="{e25c4f10-85b0-5f9f-8da4-2dcef3ee49a7}" number="9" name="Not used" kind="reserve" description="Unassigned terminal"/>
+        <plc_terminal_template uuid="{849d9242-7098-5e96-805a-8fcce73faf4f}" number="10" name="Not used" kind="reserve" description="Unassigned terminal"/>
+        <plc_terminal_template uuid="{0a7ef4f1-de11-5176-ab5d-a1a0d1b20f78}" number="11" name="DI" kind="io" description="Digital input"/>
+        <plc_terminal_template uuid="{1f919379-ca98-5617-9096-69bd981e6a89}" number="12" name="DI" kind="io" description="Digital input"/>
+        <plc_terminal_template uuid="{498bf6c4-db89-56a9-8b12-7cdca9ad23c5}" number="13" name="DI" kind="io" description="Digital input"/>
+        <plc_terminal_template uuid="{f102bba8-cbc8-52d7-98ff-67a9d0907c25}" number="14" name="DI" kind="io" description="Digital input"/>
+        <plc_terminal_template uuid="{a3ec150b-d69c-5340-abb8-72cd635994ce}" number="15" name="DI" kind="io" description="Digital input"/>
+        <plc_terminal_template uuid="{910eefc2-8ea5-5f4a-9d98-b3ec90b865f9}" number="16" name="DI" kind="io" description="Digital input"/>
+        <plc_terminal_template uuid="{e0d26329-c7c4-5623-8977-ecc2c3bf480f}" number="17" name="DI" kind="io" description="Digital input"/>
+        <plc_terminal_template uuid="{f3c7273c-c8f4-51a6-b4d4-4b6784f5c5c1}" number="18" name="DI" kind="io" description="Digital input"/>
+        <plc_terminal_template uuid="{e6f95af4-6364-5a60-bd31-af6adda75c4c}" number="19" name="L+" kind="power" description="24 V DC supply"/>
+        <plc_terminal_template uuid="{5e2a9b49-0281-58ea-9cbc-9689955106b8}" number="20" name="L- (Masse)" kind="power" description="0 V reference"/>
+        <plc_channel_template uuid="{88231e26-703c-5bb5-830b-d3d5745f4473}" number="0" io_type="input" signal_kind="digital" data_type="bool" address_width="1" terminal_uuid="{28de15d3-e8f8-5df2-be16-d5c7d0ee7e77}" comment="Digital channel" />
+        <plc_channel_template uuid="{5d62d7a6-ff3d-5206-9d65-6a471806595d}" number="1" io_type="input" signal_kind="digital" data_type="bool" address_width="1" terminal_uuid="{704f796d-70f8-5b9f-9f1a-72ca89e78705}" comment="Digital channel" />
+        <plc_channel_template uuid="{ead000d0-0db8-5f1e-8896-940200de4215}" number="2" io_type="input" signal_kind="digital" data_type="bool" address_width="1" terminal_uuid="{e5a36d4a-04a9-5a74-ab75-d212de9960e1}" comment="Digital channel" />
+        <plc_channel_template uuid="{465c46b0-ef18-5018-af49-a02cc11d10d8}" number="3" io_type="input" signal_kind="digital" data_type="bool" address_width="1" terminal_uuid="{3744a957-745f-5fb7-a09f-95bdd1d3082c}" comment="Digital channel" />
+        <plc_channel_template uuid="{eace2062-116a-5754-93e3-72958a522326}" number="4" io_type="input" signal_kind="digital" data_type="bool" address_width="1" terminal_uuid="{6e19f80d-e6c0-5b22-8752-f2492a83da08}" comment="Digital channel" />
+        <plc_channel_template uuid="{21d077ee-9477-5bb0-a8f0-e1fa7127f87a}" number="5" io_type="input" signal_kind="digital" data_type="bool" address_width="1" terminal_uuid="{128a7a5f-2432-5dfe-aabb-25ea3a5616f3}" comment="Digital channel" />
+        <plc_channel_template uuid="{7e223956-781a-5baa-8ff0-45495a2c807f}" number="6" io_type="input" signal_kind="digital" data_type="bool" address_width="1" terminal_uuid="{45e16b8b-a218-50ad-bd90-7d72a9917d83}" comment="Digital channel" />
+        <plc_channel_template uuid="{b38ea13d-696a-5c21-9567-2ee5c0237473}" number="7" io_type="input" signal_kind="digital" data_type="bool" address_width="1" terminal_uuid="{624655a1-fde4-5f79-a4b5-f8fa0dc44599}" comment="Digital channel" />
+        <plc_channel_template uuid="{1ad91a19-3310-523c-b07c-c3a9ef30f433}" number="8" io_type="input" signal_kind="digital" data_type="bool" address_width="1" terminal_uuid="{0a7ef4f1-de11-5176-ab5d-a1a0d1b20f78}" comment="Digital channel" />
+        <plc_channel_template uuid="{70b3efc3-d17a-5f78-9e48-a32dbaac975f}" number="9" io_type="input" signal_kind="digital" data_type="bool" address_width="1" terminal_uuid="{1f919379-ca98-5617-9096-69bd981e6a89}" comment="Digital channel" />
+        <plc_channel_template uuid="{e5553baa-64d6-56a4-98c0-1ca37a0bcdc9}" number="10" io_type="input" signal_kind="digital" data_type="bool" address_width="1" terminal_uuid="{498bf6c4-db89-56a9-8b12-7cdca9ad23c5}" comment="Digital channel" />
+        <plc_channel_template uuid="{462c217f-44ba-5400-a1a2-d51f23621e2a}" number="11" io_type="input" signal_kind="digital" data_type="bool" address_width="1" terminal_uuid="{f102bba8-cbc8-52d7-98ff-67a9d0907c25}" comment="Digital channel" />
+        <plc_channel_template uuid="{6c716e28-879a-56b0-bb20-fb38c9ac321d}" number="12" io_type="input" signal_kind="digital" data_type="bool" address_width="1" terminal_uuid="{a3ec150b-d69c-5340-abb8-72cd635994ce}" comment="Digital channel" />
+        <plc_channel_template uuid="{7c06aefb-d830-5dff-900f-22b40ebc26e2}" number="13" io_type="input" signal_kind="digital" data_type="bool" address_width="1" terminal_uuid="{910eefc2-8ea5-5f4a-9d98-b3ec90b865f9}" comment="Digital channel" />
+        <plc_channel_template uuid="{9eb2ecdb-6003-5f5a-acdd-d7c5c1132bec}" number="14" io_type="input" signal_kind="digital" data_type="bool" address_width="1" terminal_uuid="{e0d26329-c7c4-5623-8977-ecc2c3bf480f}" comment="Digital channel" />
+        <plc_channel_template uuid="{e5f9bd83-e6cd-52f4-a6c1-f64547b40665}" number="15" io_type="input" signal_kind="digital" data_type="bool" address_width="1" terminal_uuid="{f3c7273c-c8f4-51a6-b4d4-4b6784f5c5c1}" comment="Digital channel" />
+        <plc_connection uuid="{4dff4be4-914f-55a5-bbaa-6fc2dd4f3a28}" id="L+" kind="power" name="24 V DC" description="Supply L+" />
+        <plc_connection uuid="{afd5fa9b-5aae-5b70-ad8f-50cc1dab11f8}" id="M" kind="power" name="0 V" description="Supply M" />
+        <plc_connection uuid="{f82a158e-e54a-5aec-9752-bfb3851653bd}" id="backplane" kind="bus" name="Backplane bus" description="System bus" />
+        <plc_template_recommendation uuid="{26b8b38c-f4ff-59fe-88a3-fc8c8b7e1702}" display_kind="module_card" template_id="module_card" template_version="1" comment="Compact module card" />
+        <plc_template_recommendation uuid="{46315685-d35a-5fba-b070-1694862466e3}" display_kind="table" template_id="table" template_version="1" comment="Channel table" />
+    </plc_module>
+    <plc_module uuid="{7ac4ea95-229c-5935-b548-8ee7ce4a5fb2}" name="DQ 16x24VDC" manufacturer="Siemens" type="SM 522" order_number="6ES7 522-1BH00-0AB0" comment="16 digital outputs 24 V DC" article_ref="6ES7 522-1BH00-0AB0">
+        <plc_channel_template uuid="{0ebcf3d6-10e8-5e46-92b2-02289751c178}" number="0" io_type="output" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_channel_template uuid="{438995d5-0fcb-5d10-b67f-a5dd9d7cb890}" number="1" io_type="output" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_channel_template uuid="{36e748b0-76cf-503a-a50f-5b716beedc3f}" number="2" io_type="output" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_channel_template uuid="{2012194b-c949-5e7f-a224-c2dfbaa8924a}" number="3" io_type="output" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_channel_template uuid="{39630c64-c474-5db8-a2d2-56a5f331e8c9}" number="4" io_type="output" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_channel_template uuid="{87327fc9-4c4a-5278-9617-9d7cd589670c}" number="5" io_type="output" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_channel_template uuid="{2b0ca38d-756f-5a85-a3b3-6fd917ca52c6}" number="6" io_type="output" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_channel_template uuid="{8345f795-94e7-5965-a80c-b30d44462d14}" number="7" io_type="output" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_channel_template uuid="{04f48c1b-e6ac-54a5-a6ba-11ce6da3846e}" number="8" io_type="output" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_channel_template uuid="{f8aa592d-9aa7-55ef-8893-78ff22942ded}" number="9" io_type="output" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_channel_template uuid="{9a930974-068e-5270-bba9-583adbed1a1e}" number="10" io_type="output" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_channel_template uuid="{5c36fca7-9862-5fe0-8822-077de890117a}" number="11" io_type="output" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_channel_template uuid="{4fe6e816-6640-52d8-84f7-b21f9b66214c}" number="12" io_type="output" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_channel_template uuid="{0b270655-f5e0-5dba-a3b7-12a392b3bda3}" number="13" io_type="output" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_channel_template uuid="{b0116849-82f6-5d62-89da-2818019bb423}" number="14" io_type="output" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_channel_template uuid="{90a71567-33b1-5c73-9d7a-1c0cccd7cd66}" number="15" io_type="output" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_connection uuid="{495d477f-8fa4-58be-9ae2-c7d4d37bf865}" id="L+" kind="power" name="24 V DC" description="Supply L+" />
+        <plc_connection uuid="{7a754e10-6951-508a-a3c6-9da5f5f68669}" id="M" kind="power" name="0 V" description="Supply M" />
+        <plc_connection uuid="{a0d25ab2-871d-575c-b794-146f1745306d}" id="backplane" kind="bus" name="Backplane bus" description="System bus" />
+        <plc_template_recommendation uuid="{48682efa-d814-55f9-acb2-83587a11197b}" display_kind="module_card" template_id="module_card" template_version="1" comment="Compact module card" />
+        <plc_template_recommendation uuid="{45e853fa-f36a-54cf-a320-7f8648083992}" display_kind="table" template_id="table" template_version="1" comment="Channel table" />
+    </plc_module>
+    <plc_module uuid="{0f2639f2-6d12-584f-bd13-a035fd32ba4b}" name="AI 8xU/I/RTD" manufacturer="Siemens" type="SM 531" order_number="6ES7 531-7KF00-0AB0" comment="8 analog inputs U/I/RTD" article_ref="6ES7 531-7KF00-0AB0">
+        <plc_channel_template uuid="{79f38676-534a-5331-a68c-db00435a9688}" number="0" io_type="input" signal_kind="analog" data_type="int" address_width="16" comment="Analog channel" />
+        <plc_channel_template uuid="{4d82cd56-1798-5339-bac0-18014a906b5d}" number="1" io_type="input" signal_kind="analog" data_type="int" address_width="16" comment="Analog channel" />
+        <plc_channel_template uuid="{1e40cb3c-320b-5c54-aebc-7a888213ca81}" number="2" io_type="input" signal_kind="analog" data_type="int" address_width="16" comment="Analog channel" />
+        <plc_channel_template uuid="{07259171-2d3e-5ed2-bd05-bb1a578607e6}" number="3" io_type="input" signal_kind="analog" data_type="int" address_width="16" comment="Analog channel" />
+        <plc_channel_template uuid="{32aa2246-19e2-54be-ad55-4aef46d6f479}" number="4" io_type="input" signal_kind="analog" data_type="int" address_width="16" comment="Analog channel" />
+        <plc_channel_template uuid="{9cbba72f-55c8-593f-b318-48483cb1cd00}" number="5" io_type="input" signal_kind="analog" data_type="int" address_width="16" comment="Analog channel" />
+        <plc_channel_template uuid="{f8603aeb-f6a4-590a-8182-27a8b60b8700}" number="6" io_type="input" signal_kind="analog" data_type="int" address_width="16" comment="Analog channel" />
+        <plc_channel_template uuid="{18491248-83d0-522c-b0de-787f1f5edadd}" number="7" io_type="input" signal_kind="analog" data_type="int" address_width="16" comment="Analog channel" />
+        <plc_connection uuid="{cdf97851-7770-5fe9-b6e8-b1acf3728214}" id="L+" kind="power" name="24 V DC" description="Supply L+" />
+        <plc_connection uuid="{89028548-efa4-55e6-b5e3-0ed7f8d965bb}" id="M" kind="power" name="0 V" description="Supply M" />
+        <plc_connection uuid="{3ffd984e-1ff6-56bd-9826-3a4045600550}" id="backplane" kind="bus" name="Backplane bus" description="System bus" />
+        <plc_template_recommendation uuid="{22ef6b41-8724-534d-afb5-bf8679efacf4}" display_kind="module_card" template_id="module_card" template_version="1" comment="Compact module card" />
+        <plc_template_recommendation uuid="{32d65b7d-f93b-5772-9759-2b8a492d84a8}" display_kind="table" template_id="table" template_version="1" comment="Channel table" />
+    </plc_module>
+    <plc_module uuid="{b788f113-3850-516f-8a0d-477735dc0df6}" name="DI 8x24VDC" manufacturer="Siemens" type="SM 131" order_number="6ES7 131-6BF01-0BA0" comment="8 digital inputs 24 V DC, ET 200SP" article_ref="6ES7 131-6BF01-0BA0">
+        <plc_channel_template uuid="{9cf97864-0246-5f3b-8766-e268ba7901b0}" number="0" io_type="input" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_channel_template uuid="{05a2c5b5-53c1-59e4-ae2a-77baaa95106d}" number="1" io_type="input" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_channel_template uuid="{490dda77-e71b-58d4-b0fe-4e7b212371e4}" number="2" io_type="input" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_channel_template uuid="{ae061620-e51a-5c60-81ff-07f54ddf89e4}" number="3" io_type="input" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_channel_template uuid="{fba6d9e9-b66d-5f94-9608-be3d64e7c258}" number="4" io_type="input" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_channel_template uuid="{c2613b31-2b3b-57bb-8637-c46fa5fad507}" number="5" io_type="input" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_channel_template uuid="{dd328603-d7be-5cf7-b77d-6aeb7a1a7b2a}" number="6" io_type="input" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_channel_template uuid="{ffb2b6d4-28da-5874-92ef-1467adbeffda}" number="7" io_type="input" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_connection uuid="{92eeab08-8553-5f0a-acd2-409cebe57b3e}" id="L+" kind="power" name="24 V DC" description="Supply L+" />
+        <plc_connection uuid="{f29fc7a6-95fa-5cab-96ac-1cad0a8ba28f}" id="M" kind="power" name="0 V" description="Supply M" />
+        <plc_connection uuid="{9dff924f-03a7-54fb-b1e8-c3020fa65101}" id="backplane" kind="bus" name="Backplane bus" description="System bus" />
+        <plc_template_recommendation uuid="{6dbbc7db-7b6b-5663-b8c7-0e2db6da3311}" display_kind="module_card" template_id="module_card" template_version="1" comment="Compact module card" />
+        <plc_template_recommendation uuid="{bd036fd9-f617-50fd-a278-fffeba9b41dd}" display_kind="table" template_id="table" template_version="1" comment="Channel table" />
+    </plc_module>
+    <plc_module uuid="{2a8a51e1-d0da-544f-96a2-381807bc9ec9}" name="DQ 8x24VDC" manufacturer="Siemens" type="SM 132" order_number="6ES7 132-6BF01-0BA0" comment="8 digital outputs 24 V DC, ET 200SP" article_ref="6ES7 132-6BF01-0BA0">
+        <plc_channel_template uuid="{77bec78e-516f-54be-8bce-1b045743ba7c}" number="0" io_type="output" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_channel_template uuid="{8d1170bf-6bab-5594-8e98-c329d8347078}" number="1" io_type="output" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_channel_template uuid="{011c0959-8ab7-55a5-933a-9d1925ddc280}" number="2" io_type="output" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_channel_template uuid="{4c66a9c9-c410-57a9-a9fa-2cd07e52e390}" number="3" io_type="output" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_channel_template uuid="{5d4ec0bb-b1a3-5754-8d27-dffdff5081c5}" number="4" io_type="output" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_channel_template uuid="{9371650c-5d78-5a52-a2fa-bebf4e8ccd74}" number="5" io_type="output" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_channel_template uuid="{4f238d83-fe84-5e05-9297-1d47557fbb43}" number="6" io_type="output" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_channel_template uuid="{358140e1-5a7f-5565-a27a-4626ae9cd6b9}" number="7" io_type="output" signal_kind="digital" data_type="bool" address_width="1" comment="Digital channel" />
+        <plc_connection uuid="{7a5ffc75-7348-5219-a372-2852691703ac}" id="L+" kind="power" name="24 V DC" description="Supply L+" />
+        <plc_connection uuid="{051a388c-ce4e-5a69-8aae-96d6534876b2}" id="M" kind="power" name="0 V" description="Supply M" />
+        <plc_connection uuid="{90e9ba57-ee1c-5035-b3a4-61d2750a8cd9}" id="backplane" kind="bus" name="Backplane bus" description="System bus" />
+        <plc_template_recommendation uuid="{081f8b87-0369-5322-96d6-217c4644a763}" display_kind="module_card" template_id="module_card" template_version="1" comment="Compact module card" />
+        <plc_template_recommendation uuid="{77e0e2de-fb9a-5eae-aa07-ba0e29407f93}" display_kind="table" template_id="table" template_version="1" comment="Channel table" />
+    </plc_module>
+</plc_catalog>

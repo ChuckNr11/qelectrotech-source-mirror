@@ -67,6 +67,7 @@
 #include "QWidgetAnimation/qwidgetanimation.h"
 #include "autoNum/ui/autonumberingdockwidget.h"
 #include "ui/devicenavigatordockwidget.h"
+#include "plcmanager/ui/PlcNavigatorDockWidget.h"
 #include "projectcheck/livecheck.h"
 #include "ui/checkpaneldockwidget.h"
 #include "ui/cabinetlayoutdockwidget.h"
@@ -397,6 +398,7 @@ QETDiagramEditor::QETDiagramEditor(const QStringList &files, QWidget *parent) :
 	setUpSelectionPropertiesEditor();
 	setUpAutonumberingWidget();
 	setUpDeviceNavigatorDock();
+	setUpPlcNavigatorDock();
 	setUpCheckPanelDock();
 	setUpCabinetLayoutDock();
 
@@ -631,6 +633,30 @@ void QETDiagramEditor::setUpDeviceNavigatorDock()
 	connect(m_device_navigator_dock, &QDockWidget::visibilityChanged, this, [this](bool visible) {
 		if (visible && currentProject() && m_device_navigator_dock) {
 			m_device_navigator_dock->setProject(currentProject());
+		}
+	});
+}
+
+/**
+	@brief QETDiagramEditor::setUpPlcNavigatorDock
+	Set up the PLC Navigator dock widget: hidden until the PLC menu or
+	Display menu asks for it, showing the new PLC model only.
+*/
+void QETDiagramEditor::setUpPlcNavigatorDock()
+{
+	m_plc_navigator_dock = new PlcNavigatorDockWidget(this);
+	m_plc_navigator_dock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
+	m_plc_navigator_dock->setFeatures(
+		QDockWidget::DockWidgetClosable |
+		QDockWidget::DockWidgetMovable |
+		QDockWidget::DockWidgetFloatable);
+	addDockWidget(Qt::LeftDockWidgetArea, m_plc_navigator_dock);
+	tabifyDockWidget(qdw_pa, m_plc_navigator_dock);
+	m_plc_navigator_dock->hide();
+
+	connect(m_plc_navigator_dock, &QDockWidget::visibilityChanged, this, [this](bool visible) {
+		if (visible && currentProject() && m_plc_navigator_dock) {
+			m_plc_navigator_dock->setProject(currentProject());
 		}
 	});
 }
@@ -1882,6 +1908,13 @@ void QETDiagramEditor::setUpActions()
 	connect(m_add_plc_list, &QAction::triggered, this, [this]() {
 		if (this->currentDiagramView()) {
 			QetGraphicsTableFactory::createAndAddListTable(this->currentDiagramView()->diagram(), ListQueryWidget::Plc);
+		}
+	});
+	m_add_plc_report_list = new QAction(QET::Icons::TableOfContent, tr("Add a PLC Navigator list"), this);
+	m_add_plc_report_list->setStatusTip(tr("Adds one of the PLC Navigator standard lists as a table on the folio", "status bar tip"));
+	connect(m_add_plc_report_list, &QAction::triggered, this, [this]() {
+		if (this->currentDiagramView()) {
+			QetGraphicsTableFactory::createAndAddPlcReportList(this->currentDiagramView()->diagram());
 		}
 	});
 	m_add_signal_list = new QAction(QET::Icons::TableOfContent, tr("Add a signal list"), this);
@@ -3185,6 +3218,7 @@ void QETDiagramEditor::setUpMenu()
 	menu_lists -> addAction(m_add_summary);
 	menu_lists -> addAction(m_add_nomenclature);
 	menu_lists -> addAction(m_add_plc_list);
+	menu_lists -> addAction(m_add_plc_report_list);
 	menu_lists -> addSeparator();
 	menu_lists -> addAction(m_terminal_strip_dialog);
 	menu_lists -> addAction(m_project_terminalBloc);
@@ -3205,6 +3239,11 @@ void QETDiagramEditor::setUpMenu()
 	qdw_undo         -> toggleViewAction() -> setStatusTip(tr("Display or hide the undo list"));
 	if (m_device_navigator_dock) {
 		m_device_navigator_dock->toggleViewAction()->setStatusTip(tr("Show or hide the device navigator"));
+	}
+	if (m_plc_navigator_dock) {
+		QAction *toggle = m_plc_navigator_dock->toggleViewAction();
+		toggle->setObjectName(QStringLiteral("plc_navigator_toggle"));
+		toggle->setStatusTip(tr("Show or hide the PLC Navigator"));
 	}
 	if (m_check_panel_dock) {
 		m_check_panel_dock->toggleViewAction()->setStatusTip(tr("Show or hide the Check panel"));
@@ -3239,6 +3278,9 @@ void QETDiagramEditor::setUpMenu()
 	menu_affichage -> addAction(m_background_color_button->darkModeAction());
 	if (m_device_navigator_dock) {
 		menu_affichage -> addAction(m_device_navigator_dock->toggleViewAction());
+	}
+	if (m_plc_navigator_dock) {
+		menu_affichage -> addAction(m_plc_navigator_dock->toggleViewAction());
 	}
 	if (m_check_panel_dock) {
 		menu_affichage -> addAction(m_check_panel_dock->toggleViewAction());
@@ -4103,6 +4145,9 @@ bool QETDiagramEditor::addProject(QETProject *project, bool update_panel)
 		m_autonumbering_dock->setProject(project, project_view);
 		if (m_device_navigator_dock && m_device_navigator_dock->isVisible()) {
 			m_device_navigator_dock->setProject(project);
+		}
+		if (m_plc_navigator_dock && m_plc_navigator_dock->isVisible()) {
+			m_plc_navigator_dock->setProject(project);
 		}
 		if (m_check_panel_dock && m_check_panel_dock->isVisible()) {
 			m_check_panel_dock->setProject(project);
@@ -5116,6 +5161,7 @@ void QETDiagramEditor::slot_updateActions()
 	m_add_summary                 -> setEnabled(editable_project);
 	m_add_nomenclature            -> setEnabled(editable_project);
 	m_add_plc_list                -> setEnabled(editable_project);
+	m_add_plc_report_list         -> setEnabled(editable_project);
 	m_csv_export                  -> setEnabled(editable_project);
 	m_project_export_conductor_num-> setEnabled(opened_project);
 	m_project_export_label_lists  -> setEnabled(opened_project);
@@ -6432,6 +6478,9 @@ void QETDiagramEditor::subWindowActivated(QMdiSubWindow *subWindows)
 	updateWindowModifiedState();
 	if (m_device_navigator_dock && m_device_navigator_dock->isVisible()) {
 		m_device_navigator_dock->setProject(currentProject());
+	}
+	if (m_plc_navigator_dock && m_plc_navigator_dock->isVisible()) {
+		m_plc_navigator_dock->setProject(currentProject());
 	}
 	if (m_check_panel_dock && m_check_panel_dock->isVisible()) {
 		m_check_panel_dock->setProject(currentProject());

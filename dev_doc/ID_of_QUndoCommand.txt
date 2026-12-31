@@ -5,5 +5,6 @@ ChangeShapeStyleCommand = 4
 QetShapeGeometryCommand = 5
 AlignmentTextsGroupCommand = 6
 SetTerminalLabelCommand = 7
+PlcManagerCommand = 8
 QPropertyUndoCommand = 10 000
 SetAlignedTextCommand = 10 001

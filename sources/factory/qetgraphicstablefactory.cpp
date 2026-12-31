@@ -22,6 +22,7 @@
 #include <dataBase/projectdatabase.h>
 #include <dataBase/ui/elementquerywidget.h>
 #include <dataBase/ui/plcquerywidget.h>
+#include <plcmanager/ui/PlcReportQueryWidget.h>
 #include <dataBase/ui/summaryquerywidget.h>
 #include <diagram.h>
 #include <undocommand/addgraphicsobjectcommand.h>
@@ -203,6 +204,25 @@ void QetGraphicsTableFactory::createAndAddListTable(Diagram *diagram, int kind)
 }
 
 /**
+	@brief QetGraphicsTableFactory::createAndAddPlcReportList
+	Open the usual table dialog for one of the PLC Navigator's standard
+	lists (PlcReports) and add the table it makes to @p diagram.
+*/
+void QetGraphicsTableFactory::createAndAddPlcReportList(Diagram *diagram)
+{
+	if (!diagram || diagram->views().isEmpty())
+		return;
+	QScopedPointer<AddTableDialog> d(
+				new AddTableDialog(
+					new PlcReportQueryWidget(QStringLiteral("io")),
+					diagram->views().first()));
+	d->setWindowTitle(QObject::tr("Add a PLC Navigator list"));
+	d->setTableName(QObject::tr("PLC list"));
+	if (d->exec())
+		create(diagram, d.data());
+}
+
+/**
 	@brief QetGraphicsTableFactory::createAndAddPinTable
 	Open the usual table dialog for the pin table of @p element -- one
 	row per terminal and wire: terminal, wire number, where the wire
@@ -282,6 +302,9 @@ namespace {
 		if (auto *widget = dynamic_cast<PlcQueryWidget *>(dialog->contentWidget())) {
 			return widget->availableKeys();
 		}
+		if (auto *widget = dynamic_cast<PlcReportQueryWidget *>(dialog->contentWidget())) {
+			return widget->availableKeys();
+		}
 		return {};
 	}
 
@@ -306,6 +329,9 @@ namespace {
 			return widget->groupHeadings() ? QString() : widget->queryStr(columns);
 		}
 		if (auto *widget = dynamic_cast<PlcQueryWidget *>(dialog->contentWidget())) {
+			return widget->queryStr(columns);
+		}
+		if (auto *widget = dynamic_cast<PlcReportQueryWidget *>(dialog->contentWidget())) {
 			return widget->queryStr(columns);
 		}
 		return {};
@@ -768,6 +794,11 @@ QetGraphicsTableItem *QetGraphicsTableFactory::newTable(Diagram *diagram, AddTab
 			db_model->setGroupHeadings(query_widget->groupHeadings());
 			model = db_model;
 		} else if (auto query_widget = dynamic_cast<PlcQueryWidget *>(dialog->contentWidget())) {
+			auto *db_model = new ProjectDBModel(diagram->project(), diagram->project());
+			db_model->setIdentifier(query_widget->modelIdentifier());
+			db_model->setQuery(query_widget->queryStr());
+			model = db_model;
+		} else if (auto query_widget = dynamic_cast<PlcReportQueryWidget *>(dialog->contentWidget())) {
 			auto *db_model = new ProjectDBModel(diagram->project(), diagram->project());
 			db_model->setIdentifier(query_widget->modelIdentifier());
 			db_model->setQuery(query_widget->queryStr());

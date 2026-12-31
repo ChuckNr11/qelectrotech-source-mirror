@@ -471,6 +471,7 @@ void projectDataBase::refresh()
 		flushCables();
 		flushBridges();
 		flushCircuits();
+		flushPlcManager();
 		flushConductorProperties();
 		return;
 	}
@@ -488,6 +489,7 @@ void projectDataBase::refresh()
 	populateLinkTable();
 	populateDrawingItemTables();
 	dropKeptRows();
+	flushPlcManager();
 	flushConductorProperties();
 		//The rebuild made every row again from what the symbols show,
 		//but the copy each keeps of its own label only follows a
@@ -556,6 +558,7 @@ void projectDataBase::refreshChangedFolios()
 	flushCables();
 	flushBridges();
 	flushCircuits();
+	flushPlcManager();
 
 	const bool own_transaction = m_data_base.transaction();
 	const QSet<QUuid> waiting_symbols = waitingSymbols();
@@ -1119,6 +1122,7 @@ void projectDataBase::updateDB(const QDomDocument &document)
 			//The link rows are the file's (forgetLinks() at the open)
 		m_holds_links = true;
 		populateDrawingItemTables(true);
+		flushPlcManager();
 		flushConductorProperties();
 			//As the fill below: what placing the folios marked changed is
 			//what the tables hold already
@@ -1145,6 +1149,7 @@ void projectDataBase::updateDB(const QDomDocument &document)
 		qInfo() << "Project database filled from the document";
 		m_rows_from_document = true;
 		populateDrawingItemTables();
+		flushPlcManager();
 		flushConductorProperties();
 		m_content_changed = false;
 		m_rebuild_all = false;
@@ -3230,6 +3235,7 @@ QSqlQuery projectDataBase::newQuery(const QString &query, QString *error) {
 	flushCables();
 	flushBridges();
 	flushCircuits();
+	flushPlcManager();
 	flushConductorProperties();
 		//The potential check's TEMP table and views are made when asked for
 		//(POTENTIAL-TYPES-PLAN.md): a query that names one brings them up
@@ -5040,6 +5046,25 @@ bool projectDataBase::createDataBase()
 		}
 	}
 
+		//The new PLC model, one row per value of what <plc_manager>
+		//writes, under the project owner. The model keeps stations,
+		//devices, modules, channels, placements and associations; the
+		//public qet_plc_* views read these rows.
+	if (!query_.exec(QStringLiteral(
+			"CREATE TABLE plc_manager_value ("
+			"owner VARCHAR(50) NOT NULL, "
+			"section TEXT NOT NULL, "
+			"ord INTEGER NOT NULL, "
+			"name TEXT NOT NULL, "
+			"value TEXT, "
+			"PRIMARY KEY (owner, section, ord, name))"))) {
+		qDebug() << " plc_manager_value table query : " << query_.lastError();
+	}
+	if (!query_.exec(QStringLiteral(
+			"CREATE INDEX idx_plc_manager_value_owner ON plc_manager_value (owner)"))) {
+		qDebug() << " plc_manager_value index query : " << query_.lastError();
+	}
+
 		//The symbols a folio keeps as read because their definition is
 		//missing, and the wires it keeps (F127, F128), each whole as the save
 		//writes it, in that order (flushFolioValues())
@@ -6158,7 +6183,25 @@ QStringList projectDataBase::publicViews()
 			QStringLiteral("qet_plc_io"),
 			QStringLiteral("qet_cable_cores"),
 			QStringLiteral("qet_locations"),
-			QStringLiteral("qet_revisions")};
+			QStringLiteral("qet_revisions"),
+			QStringLiteral("qet_plc_stations"),
+			QStringLiteral("qet_plc_devices"),
+			QStringLiteral("qet_plc_modules"),
+			QStringLiteral("qet_plc_channels"),
+			QStringLiteral("qet_plc_terminals"),
+			QStringLiteral("qet_plc_placements"),
+			QStringLiteral("qet_plc_terminal_refs"),
+			QStringLiteral("qet_plc_target_refs"),
+			QStringLiteral("qet_plc_address_schemes"),
+			QStringLiteral("qet_plc_report_io"),
+			QStringLiteral("qet_plc_report_modules"),
+			QStringLiteral("qet_plc_report_addresses"),
+			QStringLiteral("qet_plc_report_xref"),
+			QStringLiteral("qet_plc_report_terminals"),
+			QStringLiteral("qet_plc_report_marshalling"),
+			QStringLiteral("qet_plc_report_parts"),
+			QStringLiteral("qet_plc_report_open"),
+			QStringLiteral("qet_plc_report_overview")};
 }
 
 /**
@@ -6616,7 +6659,714 @@ QStringList projectDataBase::publicViewStatements()
 				//The folios it changed, uuids separated by a space (#2069)
 			"COALESCE(MAX(CASE WHEN name = 'folios' THEN value END), '') AS folios "
 			"FROM project_setting WHERE section = 'revisions/revision' "
-			"GROUP BY ord ORDER BY ord")
+			"GROUP BY ord ORDER BY ord"),
+			//The new PLC model, from plc_manager_value. The model keeps
+			//objects nested, so the views join child sections back to their
+			//parent's (a repeated parent's section carries its ord in []).
+		QStringLiteral(
+			"CREATE VIEW qet_plc_stations AS "
+			"WITH s AS (SELECT section, ord, "
+				"MAX(CASE WHEN name = 'uuid' THEN value END) AS station_uuid, "
+				"MAX(CASE WHEN name = 'name' THEN value END) AS name, "
+				"MAX(CASE WHEN name = 'comment' THEN value END) AS comment, "
+				"MAX(CASE WHEN name = 'plant' THEN value END) AS plant, "
+				"MAX(CASE WHEN name = 'designation' THEN value END) AS designation, "
+				"MAX(CASE WHEN name = 'location' THEN value END) AS location, "
+				"MAX(CASE WHEN name = 'higher_plant' THEN value END) AS higher_plant, "
+				"MAX(CASE WHEN name = 'higher_location' THEN value END) AS higher_location "
+				"FROM plc_manager_value WHERE section = 'plc_manager/plc_station' "
+				"GROUP BY section, ord) "
+			"SELECT station_uuid, name, comment, "
+				"COALESCE(NULLIF(plant, ''), designation) AS designation, location, "
+				"COALESCE(NULLIF(plant, ''), designation) AS plant, "
+				"higher_plant, higher_location FROM s ORDER BY ord"),
+		QStringLiteral(
+			"CREATE VIEW qet_plc_devices AS "
+			"WITH s AS (SELECT section, ord, "
+				"MAX(CASE WHEN name = 'uuid' THEN value END) AS station_uuid, "
+				"MAX(CASE WHEN name = 'name' THEN value END) AS name "
+				"FROM plc_manager_value WHERE section = 'plc_manager/plc_station' "
+				"GROUP BY section, ord), "
+			"d AS (SELECT section, ord, "
+				"MAX(CASE WHEN name = 'uuid' THEN value END) AS device_uuid, "
+				"MAX(CASE WHEN name = 'kind' THEN value END) AS kind, "
+				"MAX(CASE WHEN name = 'name' THEN value END) AS name, "
+				"MAX(CASE WHEN name = 'manufacturer' THEN value END) AS manufacturer, "
+				"MAX(CASE WHEN name = 'type' THEN value END) AS type, "
+				"MAX(CASE WHEN name = 'order_number' THEN value END) AS order_number, "
+				"MAX(CASE WHEN name = 'address_owner_uuid' THEN value END) AS address_owner_uuid, "
+				"MAX(CASE WHEN name = 'parent_uuid' THEN value END) AS parent_uuid, "
+				"MAX(CASE WHEN name = 'comment' THEN value END) AS comment, "
+				"MAX(CASE WHEN name = 'label' THEN value END) AS label "
+				"FROM plc_manager_value WHERE section LIKE 'plc_manager/plc_station%/plc_device' "
+				"GROUP BY section, ord) "
+			"SELECT s.station_uuid, s.name AS station_name, d.device_uuid, d.kind, d.name, "
+			"d.manufacturer, d.type, d.order_number, d.address_owner_uuid, d.parent_uuid, d.comment, "
+			"d.label "
+			"FROM d LEFT JOIN s ON d.section = s.section || '/plc_device' "
+			"OR d.section = s.section || '[' || s.ord || ']/plc_device' "
+			"ORDER BY s.ord, d.ord"),
+		QStringLiteral(
+			"CREATE VIEW qet_plc_modules AS "
+			"WITH s AS (SELECT section, ord, "
+				"MAX(CASE WHEN name = 'uuid' THEN value END) AS station_uuid, "
+				"MAX(CASE WHEN name = 'name' THEN value END) AS name "
+				"FROM plc_manager_value WHERE section = 'plc_manager/plc_station' "
+				"GROUP BY section, ord), "
+			"d AS (SELECT section, ord, "
+				"MAX(CASE WHEN name = 'uuid' THEN value END) AS device_uuid, "
+				"MAX(CASE WHEN name = 'name' THEN value END) AS name "
+				"FROM plc_manager_value WHERE section LIKE 'plc_manager/plc_station%/plc_device' "
+				"GROUP BY section, ord), "
+			"m AS (SELECT section, ord, "
+				"MAX(CASE WHEN name = 'uuid' THEN value END) AS module_uuid, "
+				"MAX(CASE WHEN name = 'name' THEN value END) AS name, "
+				"MAX(CASE WHEN name = 'position' THEN value END) AS position, "
+				"MAX(CASE WHEN name = 'manufacturer' THEN value END) AS manufacturer, "
+				"MAX(CASE WHEN name = 'type' THEN value END) AS type, "
+				"MAX(CASE WHEN name = 'order_number' THEN value END) AS order_number, "
+				"MAX(CASE WHEN name = 'comment' THEN value END) AS comment, "
+				"MAX(CASE WHEN name = 'label' THEN value END) AS label, "
+				"MAX(CASE WHEN name = 'catalog_uuid' THEN value END) AS catalog_uuid, "
+				"MAX(CASE WHEN name = 'catalog_version' THEN CAST(value AS INTEGER) END) AS catalog_version, "
+				"MAX(CASE WHEN name = 'catalog_name' THEN value END) AS catalog_name, "
+				"MAX(CASE WHEN name = 'catalog_module_uuid' THEN value END) AS catalog_module_uuid "
+				"FROM plc_manager_value WHERE section LIKE 'plc_manager/plc_station%/plc_module' "
+				"GROUP BY section, ord) "
+			"SELECT s.station_uuid, s.name AS station_name, d.device_uuid, d.name AS device_name, "
+			"m.module_uuid, m.name, m.position, m.manufacturer, m.type, m.order_number, m.comment, "
+			"m.catalog_uuid, m.catalog_version, m.catalog_name, m.catalog_module_uuid, m.label "
+			"FROM m LEFT JOIN d ON m.section = d.section || '/plc_module' "
+			"OR m.section = d.section || '[' || d.ord || ']/plc_module' "
+			"LEFT JOIN s ON d.section = s.section || '/plc_device' "
+			"OR d.section = s.section || '[' || s.ord || ']/plc_device' "
+			"ORDER BY s.ord, d.ord, m.ord"),
+		QStringLiteral(
+			"CREATE VIEW qet_plc_channels AS "
+			"WITH s AS (SELECT section, ord, "
+				"MAX(CASE WHEN name = 'uuid' THEN value END) AS station_uuid, "
+				"MAX(CASE WHEN name = 'name' THEN value END) AS name "
+				"FROM plc_manager_value WHERE section = 'plc_manager/plc_station' "
+				"GROUP BY section, ord), "
+			"d AS (SELECT section, ord, "
+				"MAX(CASE WHEN name = 'uuid' THEN value END) AS device_uuid, "
+				"MAX(CASE WHEN name = 'name' THEN value END) AS name "
+				"FROM plc_manager_value WHERE section LIKE 'plc_manager/plc_station%/plc_device' "
+				"GROUP BY section, ord), "
+			"m AS (SELECT section, ord, "
+				"MAX(CASE WHEN name = 'uuid' THEN value END) AS module_uuid, "
+				"MAX(CASE WHEN name = 'name' THEN value END) AS name, "
+				"MAX(CASE WHEN name = 'position' THEN value END) AS position "
+				"FROM plc_manager_value WHERE section LIKE 'plc_manager/plc_station%/plc_module' "
+				"GROUP BY section, ord), "
+			"c AS (SELECT section, ord, "
+				"MAX(CASE WHEN name = 'uuid' THEN value END) AS channel_uuid, "
+				"MAX(CASE WHEN name = 'terminal_uuid' THEN value END) AS terminal_uuid, "
+				"MAX(CASE WHEN name = 'number' THEN CAST(value AS INTEGER) END) AS number, "
+				"MAX(CASE WHEN name = 'io_type' THEN value END) AS io_type, "
+				"MAX(CASE WHEN name = 'signal_kind' THEN value END) AS signal_kind, "
+				"MAX(CASE WHEN name = 'data_type' THEN value END) AS data_type, "
+				"MAX(CASE WHEN name = 'address' THEN value END) AS address, "
+				"MAX(CASE WHEN name = 'address_offset' THEN CAST(value AS INTEGER) END) AS address_offset, "
+				"MAX(CASE WHEN name = 'address_length' THEN CAST(value AS INTEGER) END) AS address_length, "
+				"MAX(CASE WHEN name = 'tag' THEN value END) AS tag, "
+				"MAX(CASE WHEN name = 'function_text' THEN value END) AS function_text, "
+				"MAX(CASE WHEN name = 'comment' THEN value END) AS comment, "
+				"MAX(CASE WHEN name = 'scale_min' THEN value END) AS scale_min, "
+				"MAX(CASE WHEN name = 'scale_max' THEN value END) AS scale_max, "
+				"MAX(CASE WHEN name = 'scale_offset' THEN value END) AS scale_offset, "
+				"MAX(CASE WHEN name = 'scale_factor' THEN value END) AS scale_factor, "
+				"MAX(CASE WHEN name = 'unit' THEN value END) AS unit, "
+				"MAX(CASE WHEN name = 'status' THEN value END) AS status "
+				"FROM plc_manager_value WHERE section LIKE 'plc_manager/plc_station%/plc_channel' "
+				"GROUP BY section, ord), "
+			"t AS (SELECT section, ord, "
+				"MAX(CASE WHEN name = 'uuid' THEN value END) AS terminal_uuid, "
+				"MAX(CASE WHEN name = 'connector' THEN value END) AS connector, "
+				"MAX(CASE WHEN name = 'number' THEN value END) AS number, "
+				"MAX(CASE WHEN name = 'name' THEN value END) AS name, "
+				"MAX(CASE WHEN name = 'kind' THEN value END) AS kind "
+				"FROM plc_manager_value WHERE section LIKE 'plc_manager/plc_station%/plc_terminal' "
+				"GROUP BY section, ord) "
+			"SELECT s.station_uuid, s.name AS station_name, d.device_uuid, d.name AS device_name, "
+			"m.module_uuid, m.name AS module_name, m.position AS module_position, c.channel_uuid, "
+			"c.number, c.io_type, c.signal_kind, c.data_type, c.address, c.address_offset, "
+			"c.address_length, c.tag, c.function_text, c.comment, c.scale_min, c.scale_max, "
+			"c.scale_offset, c.scale_factor, c.unit, c.status, c.terminal_uuid, "
+			"t.connector AS terminal_connector, t.number AS terminal_number, "
+			"t.name AS terminal_name, t.kind AS terminal_kind "
+			"FROM c LEFT JOIN t ON t.terminal_uuid = c.terminal_uuid "
+			"LEFT JOIN m ON c.section = m.section || '/plc_channel' "
+			"OR c.section = m.section || '[' || m.ord || ']/plc_channel' "
+			"LEFT JOIN d ON m.section = d.section || '/plc_module' "
+			"OR m.section = d.section || '[' || d.ord || ']/plc_module' "
+			"LEFT JOIN s ON d.section = s.section || '/plc_device' "
+			"OR d.section = s.section || '[' || s.ord || ']/plc_device' "
+			"ORDER BY s.ord, d.ord, m.ord, c.ord"),
+		QStringLiteral(
+			"CREATE VIEW qet_plc_terminals AS "
+			"WITH t AS (SELECT section, ord, "
+				"MAX(CASE WHEN name = 'uuid' THEN value END) AS terminal_uuid, "
+				"MAX(CASE WHEN name = 'connector' THEN value END) AS connector, "
+				"MAX(CASE WHEN name = 'number' THEN value END) AS number, "
+				"MAX(CASE WHEN name = 'name' THEN value END) AS name, "
+				"MAX(CASE WHEN name = 'kind' THEN value END) AS kind, "
+				"MAX(CASE WHEN name = 'description' THEN value END) AS description, "
+				"MAX(CASE WHEN name = 'comment' THEN value END) AS comment "
+				"FROM plc_manager_value WHERE section LIKE 'plc_manager/plc_station%/plc_terminal' "
+				"GROUP BY section, ord), "
+			"c AS (SELECT section, ord, "
+				"MAX(CASE WHEN name = 'uuid' THEN value END) AS channel_uuid, "
+				"MAX(CASE WHEN name = 'terminal_uuid' THEN value END) AS terminal_uuid "
+				"FROM plc_manager_value WHERE section LIKE 'plc_manager/plc_station%/plc_channel' "
+				"GROUP BY section, ord) "
+			"SELECT t.terminal_uuid, "
+				"CASE WHEN o.section LIKE '%/plc_module' THEN 'module' ELSE 'device' END AS owner_kind, "
+				"o.value AS owner_uuid, "
+				"(SELECT n.value FROM plc_manager_value n "
+					"WHERE n.section = o.section AND n.ord = o.ord AND n.name = 'name' LIMIT 1) AS owner_name, "
+				"t.connector, t.number, t.name, t.kind, t.description, t.comment, c.channel_uuid "
+			"FROM t "
+			"LEFT JOIN plc_manager_value o ON o.name = 'uuid' "
+				"AND (o.section = substr(t.section, 1, length(t.section) - length('/plc_terminal')) "
+					"OR o.section || '[' || o.ord || ']' = substr(t.section, 1, length(t.section) - length('/plc_terminal'))) "
+				"AND (o.section LIKE '%/plc_device' OR o.section LIKE '%/plc_module') "
+			"LEFT JOIN c ON c.terminal_uuid = t.terminal_uuid "
+			"GROUP BY t.section, t.ord, o.section, c.channel_uuid "
+			"ORDER BY owner_kind, owner_uuid, t.ord"),
+		QStringLiteral(
+			"CREATE VIEW qet_plc_placements AS "
+			"WITH p AS (SELECT section, ord, "
+				"MAX(CASE WHEN name = 'uuid' THEN value END) AS placement_uuid, "
+				"MAX(CASE WHEN name = 'model_uuid' THEN value END) AS model_uuid, "
+				"MAX(CASE WHEN name = 'template_uuid' THEN value END) AS template_uuid, "
+				"MAX(CASE WHEN name = 'template_id' THEN value END) AS template_id, "
+				"MAX(CASE WHEN name = 'template_version' THEN CAST(value AS INTEGER) END) AS template_version, "
+				"MAX(CASE WHEN name = 'folio_uuid' THEN value END) AS folio_uuid, "
+				"MAX(CASE WHEN name = 'x' THEN CAST(value AS REAL) END) AS x, "
+				"MAX(CASE WHEN name = 'y' THEN CAST(value AS REAL) END) AS y, "
+				"MAX(CASE WHEN name = 'role' THEN value END) AS role, "
+				"MAX(CASE WHEN name = 'element_uuid' THEN value END) AS element_uuid, "
+				"MAX(CASE WHEN name = 'visibility' THEN value END) AS visibility, "
+				"MAX(CASE WHEN name = 'filter' THEN value END) AS placement_filter "
+				"FROM plc_manager_value WHERE section = 'plc_manager/plc_placement' "
+				"GROUP BY section, ord) "
+			"SELECT placement_uuid, model_uuid, template_id, template_version, folio_uuid, "
+			"x, y, role, element_uuid, visibility, placement_filter, template_uuid "
+			"FROM p ORDER BY ord"),
+		QStringLiteral(
+			"CREATE VIEW qet_plc_terminal_refs AS "
+			"WITH r AS (SELECT section, ord, "
+				"MAX(CASE WHEN name = 'uuid' THEN value END) AS ref_uuid, "
+				"MAX(CASE WHEN name = 'channel_uuid' THEN value END) AS channel_uuid, "
+				"MAX(CASE WHEN name = 'strip_uuid' THEN value END) AS strip_uuid, "
+				"MAX(CASE WHEN name = 'terminal_uuid' THEN value END) AS terminal_uuid, "
+				"MAX(CASE WHEN name = 'element_uuid' THEN value END) AS element_uuid, "
+				"MAX(CASE WHEN name = 'role' THEN value END) AS role, "
+				"MAX(CASE WHEN name = 'comment' THEN value END) AS comment "
+				"FROM plc_manager_value WHERE section = 'plc_manager/plc_terminal_ref' "
+				"GROUP BY section, ord) "
+			"SELECT ref_uuid, channel_uuid, strip_uuid, terminal_uuid, element_uuid, "
+			"role, comment FROM r ORDER BY ord"),
+		QStringLiteral(
+			"CREATE VIEW qet_plc_target_refs AS "
+			"WITH r AS (SELECT section, ord, "
+				"MAX(CASE WHEN name = 'uuid' THEN value END) AS ref_uuid, "
+				"MAX(CASE WHEN name = 'channel_uuid' THEN value END) AS channel_uuid, "
+				"MAX(CASE WHEN name = 'target_uuid' THEN value END) AS target_uuid, "
+				"MAX(CASE WHEN name = 'role' THEN value END) AS role, "
+				"MAX(CASE WHEN name = 'comment' THEN value END) AS comment "
+				"FROM plc_manager_value WHERE section = 'plc_manager/plc_target_ref' "
+				"GROUP BY section, ord) "
+			"SELECT ref_uuid, channel_uuid, target_uuid, role, comment FROM r ORDER BY ord"),
+		QStringLiteral(
+			"CREATE VIEW qet_plc_address_schemes AS "
+			"WITH a AS (SELECT section, ord, "
+				"MAX(CASE WHEN name = 'uuid' THEN value END) AS scheme_uuid, "
+				"MAX(CASE WHEN name = 'device_uuid' THEN value END) AS device_uuid, "
+				"MAX(CASE WHEN name = 'scheme_id' THEN value END) AS scheme_id, "
+				"MAX(CASE WHEN name = 'scheme_version' THEN CAST(value AS INTEGER) END) AS scheme_version, "
+				"MAX(CASE WHEN name = 'start_address' THEN value END) AS start_address, "
+				"MAX(CASE WHEN name = 'end_address' THEN value END) AS end_address, "
+				"MAX(CASE WHEN name = 'comment' THEN value END) AS comment "
+				"FROM plc_manager_value WHERE section = 'plc_manager/plc_address_scheme' "
+				"GROUP BY section, ord) "
+			"SELECT scheme_uuid, device_uuid, scheme_id, scheme_version, start_address, "
+			"end_address, comment FROM a ORDER BY ord"),
+		QStringLiteral(R"SQL(CREATE VIEW qet_plc_report_io AS
+WITH ch AS (
+ SELECT c.*,
+  COALESCE(s.name, c.station_name, '') AS station_name_full,
+  COALESCE(s.plant, '') AS plant,
+  COALESCE(s.location, '') AS location,
+  COALESCE(s.higher_plant, '') AS higher_plant,
+  COALESCE(s.higher_location, '') AS higher_location,
+  COALESCE(d.name, c.device_name, '') AS device_name_full,
+  COALESCE(d.kind, '') AS device_kind,
+  COALESCE(d.label, '') AS device_label,
+  COALESCE(d.manufacturer, '') AS device_manufacturer,
+  COALESCE(d.type, '') AS device_type,
+  COALESCE(d.order_number, '') AS device_order_number,
+  COALESCE(m.name, c.module_name, '') AS module_name_full,
+  COALESCE(m.position, c.module_position, '') AS module_position_full,
+  COALESCE(m.manufacturer, '') AS module_manufacturer,
+  COALESCE(m.type, '') AS module_type,
+  COALESCE(m.order_number, '') AS module_order_number,
+  COALESCE(m.catalog_name, '') AS catalog_name,
+  COALESCE(m.label, '') AS module_label,
+  COALESCE(c.terminal_connector, '') AS term_connector,
+  COALESCE(c.terminal_number, '') AS term_number,
+  COALESCE(c.terminal_name, '') AS term_name,
+  COALESCE(c.terminal_kind, '') AS term_kind
+ FROM qet_plc_channels c
+ LEFT JOIN qet_plc_stations s ON s.station_uuid = c.station_uuid
+ LEFT JOIN qet_plc_devices d ON d.device_uuid = c.device_uuid
+ LEFT JOIN qet_plc_modules m ON m.module_uuid = c.module_uuid
+)
+SELECT
+ c.station_uuid,
+ c.station_name_full AS station_name,
+ c.plant, c.location, c.higher_plant, c.higher_location,
+ c.device_uuid, c.device_name_full AS device_name, c.device_kind,
+ c.device_label, c.device_manufacturer, c.device_type, c.device_order_number,
+ c.module_uuid, c.module_name_full AS module_name,
+ c.module_position_full AS module_position, c.module_manufacturer,
+ c.module_type, c.module_order_number, c.catalog_name, c.module_label,
+ c.channel_uuid,
+ COALESCE(c.number, 0) AS channel_number,
+ COALESCE(c.io_type, '') AS io_type,
+ COALESCE(c.signal_kind, '') AS signal_kind,
+ COALESCE(c.data_type, '') AS data_type,
+ COALESCE(c.address, '') AS address,
+ c.address_offset, c.address_length,
+ COALESCE(c.tag, '') AS tag,
+ COALESCE(c.function_text, '') AS function_text,
+ COALESCE(c.comment, '') AS comment,
+ COALESCE(c.scale_min, '') AS scale_min,
+ COALESCE(c.scale_max, '') AS scale_max,
+ COALESCE(c.scale_offset, '') AS scale_offset,
+ COALESCE(c.scale_factor, '') AS scale_factor,
+ COALESCE(c.unit, '') AS unit,
+ COALESCE(c.status, '') AS status,
+ c.term_connector AS terminal_connector,
+ c.term_number AS terminal_number,
+ c.term_name AS terminal_name,
+ c.term_kind AS terminal_kind,
+ (SELECT COUNT(*) FROM qet_plc_placements p
+   WHERE p.model_uuid = c.channel_uuid) AS placement_count,
+ COALESCE((SELECT group_concat(ref, ', ') FROM (
+   SELECT DISTINCT
+    COALESCE(NULLIF(di.folio, ''), CAST(di.folio_number AS TEXT), '') ||
+    CASE WHEN COALESCE(di.position, '') <> '' THEN '.' || di.position ELSE '' END AS ref
+   FROM qet_plc_placements p
+   LEFT JOIN qet_devices di ON di.device_uuid = p.element_uuid
+   WHERE p.model_uuid = c.channel_uuid
+   ORDER BY ref)), '') AS placement_refs,
+ COALESCE((SELECT group_concat(ref, ', ') FROM (
+   SELECT DISTINCT COALESCE(NULLIF(di.folio, ''), CAST(di.folio_number AS TEXT), '') AS ref
+   FROM qet_plc_placements p
+   LEFT JOIN qet_devices di ON di.device_uuid = p.element_uuid
+   WHERE p.model_uuid = c.channel_uuid AND ref <> ''
+   ORDER BY ref)), '') AS placement_folios,
+ COALESCE((SELECT group_concat(ref, ', ') FROM (
+   SELECT DISTINCT COALESCE(NULLIF(ei.xref, ''),
+    COALESCE(NULLIF(di.folio, ''), CAST(di.folio_number AS TEXT), '') ||
+    CASE WHEN COALESCE(di.position, '') <> '' THEN '.' || di.position ELSE '' END) AS ref
+   FROM qet_plc_placements p
+   LEFT JOIN qet_devices di ON di.device_uuid = p.element_uuid
+   LEFT JOIN element_info ei ON ei.element_uuid = p.element_uuid
+   WHERE p.model_uuid = c.channel_uuid
+   ORDER BY ref)), '') AS placement_xrefs,
+ (SELECT COUNT(*) FROM qet_plc_placements p
+   WHERE p.model_uuid <> c.channel_uuid
+     AND p.model_uuid IN (c.module_uuid, c.device_uuid, c.station_uuid)) AS overview_count,
+ COALESCE((SELECT group_concat(ref, ', ') FROM (
+   SELECT DISTINCT
+    COALESCE(NULLIF(di.folio, ''), CAST(di.folio_number AS TEXT), '') ||
+    CASE WHEN COALESCE(di.position, '') <> '' THEN '.' || di.position ELSE '' END AS ref
+   FROM qet_plc_placements p
+   LEFT JOIN qet_devices di ON di.device_uuid = p.element_uuid
+   WHERE p.model_uuid <> c.channel_uuid
+     AND p.model_uuid IN (c.module_uuid, c.device_uuid, c.station_uuid)
+   ORDER BY ref)), '') AS overview_refs,
+ COALESCE((SELECT group_concat(ref, ', ') FROM (
+   SELECT DISTINCT COALESCE(NULLIF(di.folio, ''), CAST(di.folio_number AS TEXT), '') AS ref
+   FROM qet_plc_placements p
+   LEFT JOIN qet_devices di ON di.device_uuid = p.element_uuid
+   WHERE p.model_uuid <> c.channel_uuid
+     AND p.model_uuid IN (c.module_uuid, c.device_uuid, c.station_uuid)
+     AND ref <> ''
+   ORDER BY ref)), '') AS overview_folios,
+ COALESCE((SELECT group_concat(ref, ', ') FROM (
+   SELECT DISTINCT COALESCE(NULLIF(ei.xref, ''),
+    COALESCE(NULLIF(di.folio, ''), CAST(di.folio_number AS TEXT), '') ||
+    CASE WHEN COALESCE(di.position, '') <> '' THEN '.' || di.position ELSE '' END) AS ref
+   FROM qet_plc_placements p
+   LEFT JOIN qet_devices di ON di.device_uuid = p.element_uuid
+   LEFT JOIN element_info ei ON ei.element_uuid = p.element_uuid
+   WHERE p.model_uuid <> c.channel_uuid
+     AND p.model_uuid IN (c.module_uuid, c.device_uuid, c.station_uuid)
+   ORDER BY ref)), '') AS overview_xrefs,
+ COALESCE((SELECT group_concat(name, ', ') FROM (
+   SELECT DISTINCT CASE
+     WHEN TRIM(COALESCE(r.comment, '')) <> '' THEN TRIM(r.comment)
+     ELSE COALESCE((SELECT TRIM(td.label) FROM qet_devices td
+      WHERE td.device_uuid = r.target_uuid), '')
+     END AS name
+   FROM qet_plc_target_refs r
+   WHERE r.channel_uuid = c.channel_uuid) WHERE name <> ''), '') AS field_device
+FROM ch c
+ORDER BY station_name, device_name, module_position, channel_number)SQL"),
+		QStringLiteral(R"SQL(CREATE VIEW qet_plc_report_modules AS
+WITH io AS (SELECT * FROM qet_plc_report_io)
+SELECT
+ m.station_uuid,
+ COALESCE(s.name, m.station_name, '') AS station_name,
+ COALESCE(s.plant, '') AS plant,
+ COALESCE(s.location, '') AS location,
+ m.device_uuid,
+ COALESCE(d.name, m.device_name, '') AS device_name,
+ COALESCE(d.label, '') AS device_label,
+ COALESCE(d.type, '') AS device_type,
+ m.module_uuid,
+ COALESCE(m.name, '') AS module_name,
+ COALESCE(m.position, '') AS module_position,
+ COALESCE(m.label, '') AS module_label,
+ COALESCE(m.manufacturer, '') AS manufacturer,
+ COALESCE(m.type, '') AS type,
+ COALESCE(m.order_number, '') AS order_number,
+ COALESCE(m.catalog_name, '') AS catalog_name,
+ CASE WHEN TRIM(COALESCE(m.catalog_uuid, '')) <> '' THEN 1 ELSE 0 END AS catalog_linked,
+ COALESCE(m.catalog_version, 0) AS catalog_version,
+ (SELECT COUNT(*) FROM io WHERE io.module_uuid = m.module_uuid) AS channel_count,
+ (SELECT COUNT(*) FROM io WHERE io.module_uuid = m.module_uuid
+   AND TRIM(io.address) <> '') AS addressed_count,
+ (SELECT COUNT(*) FROM io WHERE io.module_uuid = m.module_uuid
+   AND TRIM(io.tag) <> '') AS tagged_count,
+ (SELECT COUNT(*) FROM io WHERE io.module_uuid = m.module_uuid
+   AND io.placement_count > 0) AS placed_count,
+ (SELECT COUNT(*) FROM io WHERE io.module_uuid = m.module_uuid
+   AND TRIM(io.address) = '' AND TRIM(io.tag) = '') AS free_count,
+ COALESCE((SELECT group_concat(ref, ', ') FROM (
+   SELECT DISTINCT
+    COALESCE(NULLIF(di.folio, ''), CAST(di.folio_number AS TEXT), '') ||
+    CASE WHEN COALESCE(di.position, '') <> '' THEN '.' || di.position ELSE '' END AS ref
+   FROM qet_plc_placements p
+   LEFT JOIN qet_devices di ON di.device_uuid = p.element_uuid
+   WHERE p.model_uuid = m.module_uuid
+   ORDER BY ref)), '') AS module_placement_refs,
+ COALESCE((SELECT group_concat(ref, ', ') FROM (
+   SELECT DISTINCT COALESCE(NULLIF(di.folio, ''), CAST(di.folio_number AS TEXT), '') AS ref
+   FROM qet_plc_placements p
+   LEFT JOIN qet_devices di ON di.device_uuid = p.element_uuid
+   WHERE p.model_uuid = m.module_uuid AND ref <> ''
+   ORDER BY ref)), '') AS module_placement_folios,
+ COALESCE((SELECT group_concat(ref, ', ') FROM (
+   SELECT DISTINCT COALESCE(NULLIF(ei.xref, ''),
+    COALESCE(NULLIF(di.folio, ''), CAST(di.folio_number AS TEXT), '') ||
+    CASE WHEN COALESCE(di.position, '') <> '' THEN '.' || di.position ELSE '' END) AS ref
+   FROM qet_plc_placements p
+   LEFT JOIN qet_devices di ON di.device_uuid = p.element_uuid
+   LEFT JOIN element_info ei ON ei.element_uuid = p.element_uuid
+   WHERE p.model_uuid = m.module_uuid
+   ORDER BY ref)), '') AS module_xrefs
+FROM qet_plc_modules m
+LEFT JOIN qet_plc_stations s ON s.station_uuid = m.station_uuid
+LEFT JOIN qet_plc_devices d ON d.device_uuid = m.device_uuid
+ORDER BY station_name, device_name, module_position, module_name)SQL"),
+		QStringLiteral(R"SQL(CREATE VIEW qet_plc_report_addresses AS
+WITH base AS (
+ SELECT
+  station_uuid, station_name, plant, location,
+  device_uuid, device_name, device_label,
+  module_uuid, module_name, module_position,
+  channel_uuid, channel_number, io_type, signal_kind, data_type,
+  address, address_offset, address_length, tag, function_text,
+  CASE WHEN TRIM(address) = '' THEN 1 ELSE 0 END AS missing_address,
+  CASE WHEN TRIM(address) = '' THEN 0 ELSE
+   (SELECT COUNT(*) FROM qet_plc_report_io x
+    WHERE x.device_uuid = io.device_uuid
+      AND TRIM(x.address) <> ''
+      AND TRIM(x.address) = TRIM(io.address)) END AS duplicate_count,
+  placement_folios
+ FROM qet_plc_report_io io
+)
+SELECT
+ station_uuid, station_name, plant, location,
+ device_uuid, device_name, device_label,
+ module_uuid, module_name, module_position,
+ channel_uuid, channel_number, io_type, signal_kind, data_type,
+ address, address_offset, address_length, tag, function_text,
+ missing_address, duplicate_count,
+ CASE WHEN address_offset IS NULL THEN NULL
+  WHEN LAG(address_offset) OVER (PARTITION BY device_uuid
+       ORDER BY COALESCE(address_offset, 2147483647), channel_number) IS NULL THEN NULL
+  ELSE address_offset
+   - LAG(address_offset) OVER (PARTITION BY device_uuid
+       ORDER BY COALESCE(address_offset, 2147483647), channel_number)
+   - COALESCE(LAG(address_length) OVER (PARTITION BY device_uuid
+       ORDER BY COALESCE(address_offset, 2147483647), channel_number), 0)
+  END AS gap_before,
+ placement_folios
+FROM base
+ORDER BY station_name, device_name, module_position,
+ CASE io_type WHEN 'input' THEN 0 WHEN 'output' THEN 1 ELSE 2 END,
+ COALESCE(address_offset, 2147483647), channel_number)SQL"),
+		QStringLiteral(R"SQL(CREATE VIEW qet_plc_report_xref AS
+SELECT
+ station_uuid, station_name, plant, location,
+ device_uuid, device_name, module_uuid, module_name, module_position,
+ channel_uuid, channel_number, tag, address,
+ placement_count, placement_refs, placement_folios, placement_xrefs,
+ overview_count, overview_refs, overview_folios, overview_xrefs,
+ field_device, terminal_connector, terminal_number, terminal_name, terminal_kind
+FROM qet_plc_report_io
+ORDER BY station_name, device_name, module_position, channel_number)SQL"),
+		QStringLiteral(R"SQL(CREATE VIEW qet_plc_report_terminals AS
+SELECT
+ station_uuid, station_name, plant, location,
+ device_uuid, device_name, module_uuid, module_name, module_position,
+ channel_uuid, channel_number, tag, address, io_type, signal_kind, data_type,
+ terminal_connector, terminal_number, terminal_name, terminal_kind,
+ CASE WHEN terminal_connector <> '' OR terminal_number <> '' THEN
+   TRIM(terminal_connector || CASE WHEN terminal_connector <> '' AND terminal_number <> '' THEN ':' ELSE '' END || terminal_number)
+  ELSE terminal_name END AS terminal_designation,
+ (SELECT COUNT(*) FROM qet_plc_terminal_refs r
+   WHERE r.channel_uuid = io.channel_uuid) AS terminal_ref_count,
+ COALESCE((SELECT group_concat(name, ', ') FROM (
+   SELECT DISTINCT CASE
+     WHEN TRIM(COALESCE(r.comment, '')) <> '' THEN TRIM(r.comment)
+     ELSE COALESCE(NULLIF(TRIM(ed.label), ''), TRIM(COALESCE(r.role, '')))
+     END AS name
+   FROM qet_plc_terminal_refs r
+   LEFT JOIN qet_devices ed ON ed.device_uuid = r.element_uuid
+   WHERE r.channel_uuid = io.channel_uuid) WHERE name <> ''), '') AS external_terminal_refs,
+ placement_folios, placement_xrefs
+FROM qet_plc_report_io io
+ORDER BY station_name, device_name, module_position, channel_number)SQL"),
+		QStringLiteral(R"SQL(CREATE VIEW qet_plc_report_marshalling AS
+SELECT
+ io.station_uuid, io.station_name, io.plant, io.location,
+ io.device_uuid, io.device_name, io.module_uuid, io.module_name,
+ io.module_position, io.channel_uuid, io.channel_number, io.tag,
+ io.address, io.io_type, io.signal_kind, io.data_type,
+ io.terminal_connector, io.terminal_number, io.terminal_name, io.terminal_kind,
+ CASE WHEN io.terminal_connector <> '' OR io.terminal_number <> '' THEN
+   TRIM(io.terminal_connector || CASE WHEN io.terminal_connector <> '' AND io.terminal_number <> '' THEN ':' ELSE '' END || io.terminal_number)
+  ELSE io.terminal_name END AS hardware_terminal,
+ r.ref_uuid, r.strip_uuid, r.terminal_uuid, r.element_uuid, r.role, r.comment,
+ COALESCE(NULLIF(t.strip, ''),
+   (SELECT t2.strip FROM qet_terminals t2 WHERE t2.strip_uuid = r.strip_uuid LIMIT 1),
+   '') AS strip_name,
+ COALESCE(NULLIF(t.label, ''), NULLIF(ed.label, ''),
+   NULLIF(TRIM(r.comment), ''), '') AS terminal_label,
+ COALESCE(t.terminal_id, '') AS terminal_id,
+ COALESCE(t.folio, '') AS terminal_folio,
+ COALESCE(t.folio_number, '') AS terminal_folio_number,
+ COALESCE(ed.structure_id, '') AS element_label
+FROM qet_plc_terminal_refs r
+LEFT JOIN qet_plc_report_io io ON io.channel_uuid = r.channel_uuid
+LEFT JOIN qet_terminals t ON t.element_uuid = r.element_uuid
+LEFT JOIN qet_devices ed ON ed.device_uuid = r.element_uuid
+ORDER BY station_name, device_name, module_position, channel_number,
+ strip_name, terminal_label, r.ref_uuid)SQL"),
+		QStringLiteral(R"SQL(CREATE VIEW qet_plc_report_parts AS
+WITH parts AS (
+ SELECT m.station_uuid,
+  COALESCE(s.name, m.station_name, '') AS station_name,
+  COALESCE(s.plant, '') AS plant,
+  COALESCE(s.location, '') AS location,
+  'module' AS kind,
+  COALESCE(m.manufacturer, '') AS manufacturer,
+  COALESCE(m.type, '') AS type,
+  COALESCE(m.order_number, '') AS order_number,
+  COALESCE(m.catalog_name, '') AS catalog_name,
+  COALESCE(NULLIF(m.label, ''), m.name, '') AS reference
+ FROM qet_plc_modules m
+ LEFT JOIN qet_plc_stations s ON s.station_uuid = m.station_uuid
+ UNION ALL
+ SELECT d.station_uuid,
+  COALESCE(s.name, d.station_name, ''),
+  COALESCE(s.plant, ''),
+  COALESCE(s.location, ''),
+  'device',
+  COALESCE(d.manufacturer, ''),
+  COALESCE(d.type, ''),
+  COALESCE(d.order_number, ''),
+  '',
+  COALESCE(NULLIF(d.label, ''), d.name, '')
+ FROM qet_plc_devices d
+ LEFT JOIN qet_plc_stations s ON s.station_uuid = d.station_uuid
+)
+SELECT station_uuid, station_name, plant, location, kind, manufacturer, type,
+ order_number, catalog_name, COUNT(*) AS quantity,
+ group_concat(reference, ', ') AS part_references
+FROM parts
+GROUP BY station_uuid, station_name, plant, location, kind, manufacturer,
+ type, order_number, catalog_name
+ORDER BY station_name, manufacturer, type, order_number, kind)SQL"),
+		QStringLiteral(R"SQL(CREATE VIEW qet_plc_report_open AS
+WITH io AS (SELECT * FROM qet_plc_report_io),
+issues AS (
+ SELECT 'MissingAddress' AS kind, 'warning' AS severity, 'channel' AS object_type,
+  io.channel_uuid AS object_uuid, io.station_uuid, io.station_name,
+  io.device_uuid, io.device_name, io.module_name, io.module_position,
+  io.channel_uuid, io.channel_number, io.address, io.tag, '' AS detail
+ FROM io WHERE TRIM(io.address) = ''
+ UNION ALL
+ SELECT 'MissingTag', 'warning', 'channel', io.channel_uuid, io.station_uuid, io.station_name,
+  io.device_uuid, io.device_name, io.module_name, io.module_position,
+  io.channel_uuid, io.channel_number, io.address, io.tag, ''
+ FROM io WHERE TRIM(io.tag) = ''
+ UNION ALL
+ SELECT 'DuplicateAddress', 'error', 'channel', io.channel_uuid, io.station_uuid, io.station_name,
+  io.device_uuid, io.device_name, io.module_name, io.module_position,
+  io.channel_uuid, io.channel_number, io.address, io.tag, io.address
+ FROM io WHERE TRIM(io.address) <> ''
+  AND (SELECT COUNT(*) FROM io x WHERE x.device_uuid = io.device_uuid
+       AND TRIM(x.address) = TRIM(io.address)) > 1
+ UNION ALL
+ SELECT 'DuplicateTag', 'error', 'channel', io.channel_uuid, io.station_uuid, io.station_name,
+  io.device_uuid, io.device_name, io.module_name, io.module_position,
+  io.channel_uuid, io.channel_number, io.address, io.tag, io.tag
+ FROM io WHERE TRIM(io.tag) <> ''
+  AND (SELECT COUNT(*) FROM io x WHERE TRIM(x.tag) = TRIM(io.tag)) > 1
+ UNION ALL
+ SELECT 'UnplacedChannel', 'warning', 'channel', io.channel_uuid, io.station_uuid, io.station_name,
+  io.device_uuid, io.device_name, io.module_name, io.module_position,
+  io.channel_uuid, io.channel_number, io.address, io.tag, ''
+ FROM io WHERE io.placement_count = 0
+ UNION ALL
+ SELECT 'MissingOverview', 'warning', 'channel', io.channel_uuid, io.station_uuid, io.station_name,
+  io.device_uuid, io.device_name, io.module_name, io.module_position,
+  io.channel_uuid, io.channel_number, io.address, io.tag, ''
+ FROM io WHERE io.placement_count > 0 AND io.overview_count = 0
+ UNION ALL
+ SELECT 'ModuleWithoutCatalog', 'warning', 'module', m.module_uuid, m.station_uuid,
+  COALESCE(s.name, m.station_name, ''), m.device_uuid,
+  COALESCE(d.name, m.device_name, ''), m.name, m.position,
+  m.module_uuid, 0, '', '', ''
+ FROM qet_plc_modules m
+ LEFT JOIN qet_plc_stations s ON s.station_uuid = m.station_uuid
+ LEFT JOIN qet_plc_devices d ON d.device_uuid = m.device_uuid
+ WHERE TRIM(COALESCE(m.catalog_name, '')) = '' AND TRIM(COALESCE(m.catalog_uuid, '')) = ''
+ UNION ALL
+ SELECT 'ModuleWithoutOrderNumber', 'warning', 'module', m.module_uuid, m.station_uuid,
+  COALESCE(s.name, m.station_name, ''), m.device_uuid,
+  COALESCE(d.name, m.device_name, ''), m.name, m.position,
+  m.module_uuid, 0, '', '', ''
+ FROM qet_plc_modules m
+ LEFT JOIN qet_plc_stations s ON s.station_uuid = m.station_uuid
+ LEFT JOIN qet_plc_devices d ON d.device_uuid = m.device_uuid
+ WHERE TRIM(COALESCE(m.order_number, '')) = ''
+ UNION ALL
+ SELECT 'OrphanPlacement', 'error', 'placement', p.placement_uuid, '', '',
+  '', '', '', '', '', 0, '', '', COALESCE(p.model_uuid, '')
+ FROM qet_plc_placements p
+ WHERE COALESCE(p.model_uuid, '') NOT IN (
+  SELECT station_uuid FROM qet_plc_stations
+  UNION SELECT device_uuid FROM qet_plc_devices
+  UNION SELECT module_uuid FROM qet_plc_modules
+  UNION SELECT channel_uuid FROM qet_plc_channels)
+)
+SELECT kind, severity, object_type, object_uuid, station_uuid, station_name,
+ device_uuid, device_name, module_name, module_position, channel_uuid,
+ channel_number, address, tag, detail
+FROM issues
+ORDER BY CASE severity WHEN 'error' THEN 0 ELSE 1 END,
+ station_name, device_name, module_position, channel_number, kind)SQL"),
+		QStringLiteral(R"SQL(CREATE VIEW qet_plc_report_overview AS
+WITH io AS (SELECT * FROM qet_plc_report_io),
+modstats AS (SELECT module_uuid,
+   COUNT(*) AS channel_count,
+   SUM(CASE WHEN TRIM(address) <> '' THEN 1 ELSE 0 END) AS addressed_count,
+   SUM(CASE WHEN TRIM(tag) <> '' THEN 1 ELSE 0 END) AS tagged_count,
+   SUM(CASE WHEN placement_count > 0 THEN 1 ELSE 0 END) AS placed_count
+  FROM io GROUP BY module_uuid),
+devstats AS (SELECT device_uuid,
+   COUNT(*) AS channel_count,
+   SUM(CASE WHEN placement_count > 0 THEN 1 ELSE 0 END) AS placed_count
+  FROM io GROUP BY device_uuid),
+pr AS (
+ SELECT p.model_uuid, p.placement_uuid,
+  COALESCE(NULLIF(di.folio, ''), CAST(di.folio_number AS TEXT), '') AS folio,
+  COALESCE(NULLIF(di.folio, ''), CAST(di.folio_number AS TEXT), '') ||
+   CASE WHEN COALESCE(di.position, '') <> '' THEN '.' || di.position ELSE '' END AS ref,
+  COALESCE(NULLIF(ei.xref, ''),
+    COALESCE(NULLIF(di.folio, ''), CAST(di.folio_number AS TEXT), '') ||
+    CASE WHEN COALESCE(di.position, '') <> '' THEN '.' || di.position ELSE '' END) AS xref
+ FROM qet_plc_placements p
+ LEFT JOIN qet_devices di ON di.device_uuid = p.element_uuid
+ LEFT JOIN element_info ei ON ei.element_uuid = p.element_uuid
+),
+pr_agg AS (
+ SELECT model_uuid,
+  group_concat(ref, ', ') AS refs,
+  group_concat(folio, ', ') AS folios,
+  group_concat(xref, ', ') AS xrefs
+ FROM (SELECT DISTINCT model_uuid, ref, folio, xref FROM pr
+       WHERE ref <> '' OR folio <> '' ORDER BY model_uuid, ref)
+ GROUP BY model_uuid)
+SELECT
+ m.station_uuid,
+ COALESCE(s.name, m.station_name, '') AS station_name,
+ COALESCE(s.plant, '') AS plant,
+ COALESCE(s.location, '') AS location,
+ m.device_uuid,
+ COALESCE(d.name, m.device_name, '') AS device_name,
+ COALESCE(d.kind, '') AS device_kind,
+ COALESCE(d.type, '') AS device_type,
+ m.module_uuid,
+ COALESCE(m.name, '') AS module_name,
+ COALESCE(m.position, '') AS module_position,
+ COALESCE(m.type, '') AS module_type,
+ COALESCE(ms.channel_count, 0) AS channel_count,
+ COALESCE(ms.addressed_count, 0) AS addressed_count,
+ COALESCE(ms.tagged_count, 0) AS tagged_count,
+ COALESCE(ms.placed_count, 0) AS placed_count,
+ COALESCE(ds.channel_count, 0) AS device_channel_count,
+ COALESCE(ds.placed_count, 0) AS device_placed_count,
+ COALESCE(mpr.folios, '') AS overview_folios,
+ COALESCE(mpr.xrefs, '') AS overview_xrefs,
+ COALESCE(dpr.folios, '') AS device_overview_folios,
+ COALESCE(dpr.xrefs, '') AS device_overview_xrefs
+FROM qet_plc_modules m
+LEFT JOIN qet_plc_devices d ON d.device_uuid = m.device_uuid
+LEFT JOIN qet_plc_stations s ON s.station_uuid = m.station_uuid
+LEFT JOIN modstats ms ON ms.module_uuid = m.module_uuid
+LEFT JOIN devstats ds ON ds.device_uuid = m.device_uuid
+LEFT JOIN pr_agg mpr ON mpr.model_uuid = m.module_uuid
+LEFT JOIN pr_agg dpr ON dpr.model_uuid = m.device_uuid
+UNION ALL
+SELECT
+ d.station_uuid,
+ COALESCE(s.name, d.station_name, '') AS station_name,
+ COALESCE(s.plant, '') AS plant,
+ COALESCE(s.location, '') AS location,
+ d.device_uuid,
+ COALESCE(d.name, '') AS device_name,
+ COALESCE(d.kind, '') AS device_kind,
+ COALESCE(d.type, '') AS device_type,
+ NULL AS module_uuid,
+ '' AS module_name,
+ '' AS module_position,
+ '' AS module_type,
+ COALESCE(ds.channel_count, 0) AS channel_count,
+ 0 AS addressed_count,
+ 0 AS tagged_count,
+ COALESCE(ds.placed_count, 0) AS placed_count,
+ COALESCE(ds.channel_count, 0) AS device_channel_count,
+ COALESCE(ds.placed_count, 0) AS device_placed_count,
+ COALESCE(dpr.folios, '') AS overview_folios,
+ COALESCE(dpr.xrefs, '') AS overview_xrefs,
+ COALESCE(dpr.folios, '') AS device_overview_folios,
+ COALESCE(dpr.xrefs, '') AS device_overview_xrefs
+FROM qet_plc_devices d
+LEFT JOIN qet_plc_stations s ON s.station_uuid = d.station_uuid
+LEFT JOIN devstats ds ON ds.device_uuid = d.device_uuid
+LEFT JOIN pr_agg dpr ON dpr.model_uuid = d.device_uuid
+WHERE NOT EXISTS (SELECT 1 FROM qet_plc_modules m WHERE m.device_uuid = d.device_uuid)
+ORDER BY station_name, device_name, module_position, module_name)SQL")
 	};
 	return views;
 }
@@ -7920,6 +8670,59 @@ void projectDataBase::flushCircuits()
 	for (const QUuid &uuid : stored)
 		if (!now.contains(uuid))
 			forgetKeyedRows(QStringLiteral("circuit_value"), QStringLiteral("circuit_uuid"), m_circuit_values, uuid);
+	if (own_transaction) {
+		m_data_base.commit();
+	}
+}
+
+/**
+	@brief projectDataBase::flushPlcManager
+	Write the new PLC model's <plc_manager> XML rows when queuePlcManager()
+	said the model changed. The rows are one per value of the block, under
+	the project owner; from them the public qet_plc_* views read and
+	projectDataBase::toDocument() makes the project's XML again.
+*/
+void projectDataBase::flushPlcManager()
+{
+	if (!m_plc_manager_changed || !m_project) return;
+	m_plc_manager_changed = false;
+	const bool own_transaction = m_data_base.transaction();
+	QList<ProjectSetting> rows;
+	const PlcManager &manager = m_project->plcManager();
+	if (!manager.isEmpty()) {
+		QDomDocument document;
+		const QDomElement root = manager.toXml(document);
+		if (!root.isNull()) {
+			document.appendChild(root);
+			xmlRows(root, QStringLiteral("plc_manager"), 0, rows);
+		}
+	}
+	if (rows != m_plc_manager_rows) {
+		m_plc_manager_rows = rows;
+		const QString owner = QString::fromLatin1(project_owner);
+		QSqlQuery remove(m_data_base);
+		remove.prepare(QStringLiteral("DELETE FROM plc_manager_value WHERE owner = :owner"));
+		remove.bindValue(QStringLiteral(":owner"), owner);
+		if (!remove.exec()) {
+			qDebug() << "projectDataBase::flushPlcManager remove error : " << remove.lastError();
+		}
+		if (!rows.isEmpty()) {
+			QSqlQuery insert(m_data_base);
+			insert.prepare(QStringLiteral("INSERT INTO plc_manager_value "
+										  "(owner, section, ord, name, value) "
+										  "VALUES (:owner, :section, :ord, :name, :value)"));
+			for (const ProjectSetting &row : std::as_const(rows)) {
+				insert.bindValue(QStringLiteral(":owner"), owner);
+				insert.bindValue(QStringLiteral(":section"), row.section);
+				insert.bindValue(QStringLiteral(":ord"), row.ord);
+				insert.bindValue(QStringLiteral(":name"), row.name);
+				insert.bindValue(QStringLiteral(":value"), row.value);
+				if (!insert.exec()) {
+					qDebug() << "projectDataBase::flushPlcManager insert error : " << insert.lastError();
+				}
+			}
+		}
+	}
 	if (own_transaction) {
 		m_data_base.commit();
 	}
@@ -10537,6 +11340,7 @@ void projectDataBase::exportDb(projectDataBase *db,
 	db->flushCables();
 	db->flushBridges();
 	db->flushCircuits();
+	db->flushPlcManager();
 	db->flushConductorProperties();
 		//VACUUM INTO cannot run inside the working copy's transaction
 	db->endTransaction();
@@ -10586,6 +11390,7 @@ QStringList projectDataBase::foreignChildren(const QDomElement &parent, bool fol
 		QStringLiteral("reverse_levels"),
 		QStringLiteral("terminal_strips"),
 		QStringLiteral("cables"), QStringLiteral("bridges"), QStringLiteral("circuits"),
+		QStringLiteral("plc_manager"),
 			//Written only when not empty or not the default: if they were
 			//kept as foreign, deleting them would not last past a save
 		QStringLiteral("devicetype_rules"), QStringLiteral("devicetypes"), QStringLiteral("contact_ids"),

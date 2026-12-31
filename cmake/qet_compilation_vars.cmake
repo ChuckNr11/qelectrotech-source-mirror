@@ -1491,6 +1491,73 @@ set(QET_SRC_FILES
   ${QET_DIR}/sources/xml/terminalstripitemxml.h
   ${QET_DIR}/sources/xml/terminalstriplayoutpatternxml.cpp
   ${QET_DIR}/sources/xml/terminalstriplayoutpatternxml.h
+
+  ${QET_DIR}/sources/plcmanager/PlcAddressing.cpp
+  ${QET_DIR}/sources/plcmanager/PlcAddressing.h
+  ${QET_DIR}/sources/plcmanager/PlcAmlImport.cpp
+  ${QET_DIR}/sources/plcmanager/PlcAmlImport.h
+  ${QET_DIR}/sources/plcmanager/PlcVendorImport.cpp
+  ${QET_DIR}/sources/plcmanager/PlcVendorImport.h
+  ${QET_DIR}/sources/plcmanager/PlcBoundElement.cpp
+  ${QET_DIR}/sources/plcmanager/PlcBoundElement.h
+  ${QET_DIR}/sources/plcmanager/PlcCatalog.cpp
+  ${QET_DIR}/sources/plcmanager/PlcCatalog.h
+  ${QET_DIR}/sources/plcmanager/PlcChecks.cpp
+  ${QET_DIR}/sources/plcmanager/PlcChecks.h
+  ${QET_DIR}/sources/plcmanager/PlcCrossRefItem.cpp
+  ${QET_DIR}/sources/plcmanager/PlcCrossRefItem.h
+  ${QET_DIR}/sources/plcmanager/PlcDisplayRenderer.cpp
+  ${QET_DIR}/sources/plcmanager/PlcDisplayRenderer.h
+  ${QET_DIR}/sources/plcmanager/PlcDisplayTemplate.cpp
+  ${QET_DIR}/sources/plcmanager/PlcDisplayTemplate.h
+  ${QET_DIR}/sources/plcmanager/PlcExports.cpp
+  ${QET_DIR}/sources/plcmanager/PlcExports.h
+  ${QET_DIR}/sources/plcmanager/PlcIoImport.cpp
+  ${QET_DIR}/sources/plcmanager/PlcIoImport.h
+  ${QET_DIR}/sources/plcmanager/PlcEditService.cpp
+  ${QET_DIR}/sources/plcmanager/PlcEditService.h
+  ${QET_DIR}/sources/plcmanager/PlcManagerCommand.cpp
+  ${QET_DIR}/sources/plcmanager/PlcManagerCommand.h
+  ${QET_DIR}/sources/plcmanager/PlcMarshalling.cpp
+  ${QET_DIR}/sources/plcmanager/PlcMarshalling.h
+  ${QET_DIR}/sources/plcmanager/PlcPlacementCommand.cpp
+  ${QET_DIR}/sources/plcmanager/PlcPlacementCommand.h
+  ${QET_DIR}/sources/plcmanager/PlcReports.cpp
+  ${QET_DIR}/sources/plcmanager/PlcReports.h
+  ${QET_DIR}/sources/plcmanager/PlcSettings.cpp
+  ${QET_DIR}/sources/plcmanager/PlcSettings.h
+  ${QET_DIR}/sources/plcmanager/PlcModel.cpp
+  ${QET_DIR}/sources/plcmanager/PlcModel.h
+  ${QET_DIR}/sources/plcmanager/PlcNavigatorModel.cpp
+  ${QET_DIR}/sources/plcmanager/PlcNavigatorModel.h
+  ${QET_DIR}/sources/plcmanager/ui/PlcDisplayTemplateDialog.cpp
+  ${QET_DIR}/sources/plcmanager/ui/PlcDisplayTemplateDialog.h
+  ${QET_DIR}/sources/plcmanager/ui/PlcDisplayTemplateLibraryDialog.cpp
+  ${QET_DIR}/sources/plcmanager/ui/PlcDisplayTemplateLibraryDialog.h
+  ${QET_DIR}/sources/plcmanager/ui/PlcAddressingDialog.cpp
+  ${QET_DIR}/sources/plcmanager/ui/PlcAddressingDialog.h
+  ${QET_DIR}/sources/plcmanager/ui/PlcCatalogDialog.cpp
+  ${QET_DIR}/sources/plcmanager/ui/PlcCatalogDialog.h
+  ${QET_DIR}/sources/plcmanager/ui/PlcDistributeDialog.cpp
+  ${QET_DIR}/sources/plcmanager/ui/PlcDistributeDialog.h
+  ${QET_DIR}/sources/plcmanager/ui/PlcIoImportDialog.cpp
+  ${QET_DIR}/sources/plcmanager/ui/PlcIoImportDialog.h
+  ${QET_DIR}/sources/plcmanager/ui/PlcMarshallingDialog.cpp
+  ${QET_DIR}/sources/plcmanager/ui/PlcMarshallingDialog.h
+  ${QET_DIR}/sources/plcmanager/ui/PlcEditorDialog.cpp
+  ${QET_DIR}/sources/plcmanager/ui/PlcEditorDialog.h
+  ${QET_DIR}/sources/plcmanager/ui/PlcNavigatorDockWidget.cpp
+  ${QET_DIR}/sources/plcmanager/ui/PlcNavigatorDockWidget.h
+  ${QET_DIR}/sources/plcmanager/ui/PlcPlacementDialog.cpp
+  ${QET_DIR}/sources/plcmanager/ui/PlcPlacementDialog.h
+  ${QET_DIR}/sources/plcmanager/ui/PlcReportQueryWidget.cpp
+  ${QET_DIR}/sources/plcmanager/ui/PlcReportQueryWidget.h
+  ${QET_DIR}/sources/plcmanager/ui/PlcReportsDialog.cpp
+  ${QET_DIR}/sources/plcmanager/ui/PlcReportsDialog.h
+  ${QET_DIR}/sources/plcmanager/ui/PlcSettingsDialog.cpp
+  ${QET_DIR}/sources/plcmanager/ui/PlcSettingsDialog.h
+  ${QET_DIR}/sources/plcmanager/ui/PlcTreeColumnsDialog.cpp
+  ${QET_DIR}/sources/plcmanager/ui/PlcTreeColumnsDialog.h
   )
 
 if(NOT BUILD_WITH_KF)

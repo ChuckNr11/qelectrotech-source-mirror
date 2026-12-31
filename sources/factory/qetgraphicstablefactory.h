@@ -42,6 +42,8 @@ class QetGraphicsTableFactory
 		static void createAndAddRevisionTable(Diagram *diagram);
 			/// A list of the project database (a ListQueryWidget::Kind), as a table on @p diagram
 		static void createAndAddListTable(Diagram *diagram, int kind);
+			/// A PLC Navigator standard list (PlcReports), as a table on @p diagram
+		static void createAndAddPlcReportList(Diagram *diagram);
 			/// The terminals of @p element, one row per terminal and wire,
 			/// as a table on @p diagram (IEC 61082-1 11.2, #1971)
 		static void createAndAddPinTable(Diagram *diagram, Element *element);
