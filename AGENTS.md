@@ -63,10 +63,40 @@ guide and this file disagree, the guide wins, so read it fresh for the task:
 
 ## Build and test
 
+### Rules for this working copy
+
+- **No pull request is planned at the moment:** run no tests, or only the
+  absolutely necessary ones (a single test target). Documentation-only changes
+  need no build and no test at all.
+- **When a pull request is planned**, run the full programme: full build, full
+  test suite, `qet-verify`, the real-project check and the before/after
+  screenshots described below.
+- **Check free disk space before every build** (`df -h`). With less than about
+  30 GB free, do not build: clean up first and tell the person.
+- **Keep `PACKAGE_TESTS=OFF` unless tests are really needed.** A full test tree
+  reached **135 GB** here, because every test executable links the whole
+  `qelectrotech_objects` library, each one several hundred MB in Debug.
+- **Build only the target needed**, never `all` and never `cmake --build .`
+  without `--target`:
+  `cmake --build <build-dir> --target qelectrotech --parallel 8` or
+  `cmake --build <build-dir> --target tst_terminalnavigator --parallel 8`.
+- With `PACKAGE_TESTS=ON`, build only one test target at a time. After the test
+  run remove `build/.../tests` again when the test binaries are no longer
+  needed, or tell the person how much space they take.
+- Do not use `--parallel $(nproc)` blindly; keep 8–12 jobs if RAM is limited.
+- **Do not delete the build directory** or reconfigure it without asking the
+  person. Do not switch `PACKAGE_TESTS` back and forth between Qt Creator and
+  the shell; keep one configuration (Qt Creator: separate `Debug-App` with
+  `PACKAGE_TESTS=OFF` and target `qelectrotech`, and `Debug-Tests` with
+  `PACKAGE_TESTS=ON` and one explicit test target).
+- Write build logs to `/tmp/opencode`.
+
+### Full build (for a planned pull request)
+
 ```sh
 git submodule update --init --recursive
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DPACKAGE_TESTS=ON
-cmake --build build --parallel
+cmake --build build --parallel 8
 xvfb-run -a ctest --test-dir build --output-on-failure
 ```
 
@@ -74,6 +104,16 @@ Leave out `xvfb-run -a` if there is a display. Add `-DBUILD_WITH_KF=OFF` if KDE
 Frameworks are not available. Use fewer parallel jobs if the build runs out of
 memory. For Microsoft's compiler, run the tests in `RelWithDebInfo`, not
 `Debug`.
+
+### Target-only build for this working copy
+
+```sh
+# application only (tests stay configured OFF or are not built)
+cmake --build <build-dir> --target qelectrotech --parallel 8
+
+# one test only
+cmake --build <build-dir> --target tst_terminalnavigator --parallel 8
+```
 
 ## Check before a pull request
 

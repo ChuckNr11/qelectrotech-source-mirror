@@ -256,8 +256,10 @@ QUndoCommand* TerminalNumberingDialog::getUndoCommand(QETProject *project) const
     });
 
     // 4. Generate new numbering and create the undo command macro
+    m_conflicts.clear();
     QUndoCommand *macro = new QUndoCommand(QObject::tr("Automatic terminal numbering"));
     QMap<QString, int> counters;
+    QHash<RealTerminal *, QString> proposed_labels_;
 
     foreach (const TermInfo &ti, termList) {
         // Increment the counter for this terminal block (e.g., "-X3")
@@ -289,6 +291,15 @@ QUndoCommand* TerminalNumberingDialog::getUndoCommand(QETProject *project) const
         DiagramContext newInfo = oldInfo;
         newInfo.addValue(QStringLiteral("label"), newLabel);
 
+        auto *terminal_element_ = qobject_cast<TerminalElement *>(ti.elmt);
+        if (terminal_element_ && terminal_element_->realTerminal()) {
+            const QString effective_label_ =
+                    oldInfo.value(QStringLiteral("formula")).toString().isEmpty()
+                    ? newLabel : ti.elmt->actualLabel();
+            proposed_labels_.insert(terminal_element_->realTerminal().data(),
+                                    effective_label_);
+        }
+
         // Create an undo command only if the label actually changes
         if (oldInfo != newInfo) {
             new ChangeElementInformationCommand(ti.elmt, oldInfo, newInfo, macro);
@@ -312,6 +323,11 @@ QUndoCommand* TerminalNumberingDialog::getUndoCommand(QETProject *project) const
     }
 
     // 5. Return the macro if it contains changes, otherwise delete and return null
+    m_conflicts = TerminalNumbering::duplicateLabels(project, proposed_labels_);
+    if (!m_conflicts.isEmpty()) {
+        delete macro;
+        return nullptr;
+    }
     if (macro->childCount() > 0) {
         return macro;
     } else {

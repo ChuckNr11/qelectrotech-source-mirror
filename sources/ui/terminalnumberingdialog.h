@@ -4,6 +4,8 @@
 #include <QDialog>
 #include <QMap>
 
+#include <TerminalNavigator/terminalnumbering.h>
+
 class QETProject;
 class QUndoCommand;
 class QCheckBox;
@@ -31,10 +33,13 @@ public:
     QStringList excludedStrips() const;
 
     QUndoCommand* getUndoCommand(QETProject *project) const;
+        ///Conflicts found by the last getUndoCommand() call
+    QVector<TerminalNumbering::LabelConflict> labelConflicts() const { return m_conflicts; }
 
 private:
     Ui::TerminalNumberingDialog *ui;
     QMap<QString, QCheckBox*> m_stripCheckboxes;
+    mutable QVector<TerminalNumbering::LabelConflict> m_conflicts;
 };
 
 #endif // TERMINALNUMBERINGDIALOG_H

@@ -44,6 +44,7 @@
 #include "customelementinfopartwidget.h"
 #include "elementinfopartwidget.h"
 #include "placesuggestions.h"
+#include <TerminalNavigator/terminalnumbering.h>
 
 namespace {
 const QString kMultiValuePlaceholder = QStringLiteral("...");
@@ -307,6 +308,25 @@ QUndoCommand* ElementInfoWidget::associatedUndo() const
 {
 	auto new_info = currentInfo();
 	const auto old_info = m_element -> elementInformations();
+
+		//A terminal's label may not be used twice in its terminal group
+	if (m_element
+		&& old_info.value(QStringLiteral("label")).toString()
+				!= new_info.value(QStringLiteral("label")).toString())
+	{
+		QHash<Element *, QString> proposed_;
+		proposed_.insert(m_element.data(),
+						 new_info.value(QStringLiteral("label")).toString());
+		QString suggestion_;
+		const auto conflicts_ = TerminalNumbering::duplicateLabelsForElementChanges(
+			proposed_, &suggestion_);
+		if (!conflicts_.isEmpty()) {
+			QMessageBox::warning(
+				parentWidget(), tr("Duplicate terminal label"),
+				TerminalNumbering::duplicateLabelMessage(conflicts_, suggestion_));
+			return nullptr;
+		}
+	}
 
 	const bool was_frozen = m_element->isFreezeLabel();
 	const bool want_frozen = m_freeze_cb ? m_freeze_cb->isChecked() : was_frozen;

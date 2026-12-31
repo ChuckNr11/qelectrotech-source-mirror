@@ -37,6 +37,7 @@
 #include "diagramevent/diagrameventaddcable.h"
 #include "diagramevent/diagrameventadddimension.h"
 #include "diagramevent/diagrameventaddelement.h"
+#include "diagramevent/diagrameventaddterminals.h"
 #include "diagramevent/diagrameventinterface.h"
 #include "diagramposition.h"
 #include "factory/elementfactory.h"
@@ -1451,7 +1452,10 @@ bool Diagram::toolTookLastPress() const
 Element *Diagram::pendingElement() const
 {
 	auto *placing = qobject_cast<DiagramEventAddElement *>(m_event_interface);
-	return placing && placing->isRunning() ? placing->pendingElement() : nullptr;
+	if (placing && placing->isRunning())
+		return placing->pendingElement();
+	auto *terminals = qobject_cast<DiagramEventAddTerminals *>(m_event_interface);
+	return terminals && terminals->isRunning() ? terminals->pendingElement() : nullptr;
 }
 
 /**

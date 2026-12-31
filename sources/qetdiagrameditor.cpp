@@ -172,6 +172,12 @@
 #include "undocommand/rotatetextscommand.h"
 #include "diagram.h"
 #include "TerminalStrip/ui/terminalstripeditorwindow.h"
+#include "TerminalNavigator/ui/terminalnavigatordockwidget.h"
+#include "TerminalNavigator/ui/terminaldeletedialog.h"
+#include "TerminalNavigator/terminalnavigator.h"
+#include "TerminalNavigator/terminalnumbering.h"
+#include "TerminalNavigator/UndoCommand/detachterminalcommand.h"
+#include "TerminalNavigator/UndoCommand/removeterminalcommand.h"
 #include "TerminalStrip/physicalterminal.h"
 #include "TerminalStrip/realterminal.h"
 #include "formatpainter.h"
@@ -401,6 +407,7 @@ QETDiagramEditor::QETDiagramEditor(const QStringList &files, QWidget *parent) :
 	setUpPlcNavigatorDock();
 	setUpCheckPanelDock();
 	setUpCabinetLayoutDock();
+	setUpTerminalNavigatorDock();
 
 	setUpActions();
 	setUpToolBar();
@@ -712,6 +719,33 @@ void QETDiagramEditor::updateCabinetLayoutDock()
 	m_cabinet_layout_dock->setProject(currentProject());
 	DiagramView *dv = currentDiagramView();
 	m_cabinet_layout_dock->setActiveFolio(dv ? dv->diagram() : nullptr);
+}
+
+/**
+	@brief QETDiagramEditor::setUpTerminalNavigatorDock
+	The terminal navigator: a dock of its own, hidden until the Display
+	menu asks for it, working on the same project data as the terminal
+	block manager.
+*/
+void QETDiagramEditor::setUpTerminalNavigatorDock()
+{
+	m_terminal_navigator_dock = new TerminalNavigatorDockWidget(this);
+	m_terminal_navigator_dock->setAllowedAreas(Qt::LeftDockWidgetArea
+											   | Qt::RightDockWidgetArea);
+	m_terminal_navigator_dock->setFeatures(
+		QDockWidget::DockWidgetClosable
+		| QDockWidget::DockWidgetMovable
+		| QDockWidget::DockWidgetFloatable);
+	addDockWidget(Qt::LeftDockWidgetArea, m_terminal_navigator_dock);
+	tabifyDockWidget(qdw_pa, m_terminal_navigator_dock);
+	m_terminal_navigator_dock->hide();
+
+	connect(m_terminal_navigator_dock, &QDockWidget::visibilityChanged, this,
+			[this](bool visible) {
+		if (visible && m_terminal_navigator_dock) {
+			m_terminal_navigator_dock->setProject(currentProject());
+		}
+	});
 }
 
 /**
@@ -3252,6 +3286,9 @@ void QETDiagramEditor::setUpMenu()
 		m_cabinet_layout_dock->toggleViewAction()->setStatusTip(
 			tr("Show or hide the devices to drag onto a cabinet layout"));
 	}
+	if (m_terminal_navigator_dock) {
+		m_terminal_navigator_dock->toggleViewAction()->setStatusTip(tr("Show or hide the terminal navigator"));
+	}
 
 
 	// menu Affichage
@@ -3287,6 +3324,9 @@ void QETDiagramEditor::setUpMenu()
 	}
 	if (m_cabinet_layout_dock) {
 		menu_affichage -> addAction(m_cabinet_layout_dock->toggleViewAction());
+	}
+	if (m_terminal_navigator_dock) {
+		menu_affichage -> addAction(m_terminal_navigator_dock->toggleViewAction());
 	}
 	menu_affichage -> addSeparator();
 	menu_affichage -> addActions(m_zoom_actions_group.actions());
@@ -4152,6 +4192,9 @@ bool QETDiagramEditor::addProject(QETProject *project, bool update_panel)
 		if (m_check_panel_dock && m_check_panel_dock->isVisible()) {
 			m_check_panel_dock->setProject(project);
 		}
+		if (m_terminal_navigator_dock && m_terminal_navigator_dock->isVisible()) {
+			m_terminal_navigator_dock->setProject(project);
+		}
 	}
 
 	return(true);
@@ -4643,6 +4686,121 @@ void QETDiagramEditor::selectionGroupTriggered(QAction *action)
 
         if (value == "delete_selection")
         {
+				//A selected terminal on a sheet: ask whether only its drawing
+				//goes or the terminal itself, before anything is changed
+			if (!dc.m_terminal_elements.isEmpty())
+			{
+				QList<TerminalElement *> selected_terminals_;
+				bool can_drawing_only_ = false;
+				for (const auto &terminal_ : std::as_const(dc.m_terminal_elements)) {
+					if (!terminal_) {
+						continue;
+					}
+					selected_terminals_ << terminal_;
+					const auto real_ = terminal_->realTerminal();
+					if (real_ && real_->parentStrip()) {
+						can_drawing_only_ = true;
+					}
+				}
+				const auto choice_ = DeleteTerminalDialog::ask(
+					this, selected_terminals_.size(), can_drawing_only_);
+				if (choice_ == DeleteTerminalDialog::Choice::Cancel) {
+					return;
+				}
+
+				QList<QUndoCommand *> steps_;
+				QSet<Element *> handled_elements_;
+				if (choice_ == DeleteTerminalDialog::Choice::DrawingOnly)
+				{
+					for (TerminalElement *terminal_ : std::as_const(selected_terminals_))
+					{
+						const auto real_ = terminal_->realTerminal();
+						const auto strip_ = real_ ? real_->parentStrip() : nullptr;
+						const auto block_ = real_ ? real_->physicalTerminal()
+												  : QSharedPointer<PhysicalTerminal>();
+						if (!strip_ || !block_ || real_->isSpare()) {
+							continue;
+						}
+							//A further drawing, or a level which another drawing
+							//still draws, is removed by the ordinary delete
+							//command, which keeps the level in its block
+						if (block_->isJoinedDrawing(real_)
+							|| !block_->joinedDrawingsOf(real_).isEmpty()) {
+							continue;
+						}
+						handled_elements_.insert(terminal_);
+						steps_ << new DetachDrawingCommand(strip_, real_);
+					}
+				}
+				else
+				{
+						//Delete terminal: every physical terminal of the selection
+						//leaves its group with all its drawings, on every folio
+					QVector<QSharedPointer<PhysicalTerminal>> blocks_;
+					for (TerminalElement *terminal_ : std::as_const(selected_terminals_))
+					{
+						const auto real_ = terminal_->realTerminal();
+						const auto strip_ = real_ ? real_->parentStrip() : nullptr;
+						const auto block_ = real_ ? real_->physicalTerminal()
+												  : QSharedPointer<PhysicalTerminal>();
+						if (!strip_ || !block_ || blocks_.contains(block_)) {
+							continue;
+						}
+						blocks_ << block_;
+						steps_ << new RemoveTerminalCommand(strip_, block_);
+					}
+					for (const auto &block_ : std::as_const(blocks_)) {
+						for (Element *drawing_ : TerminalNavigator::drawingsOf(block_)) {
+							if (drawing_) {
+								handled_elements_.insert(drawing_);
+							}
+						}
+					}
+				}
+
+					//What stays selected is deleted the ordinary way: the
+					//other drawings, free terminals, non-terminal symbols,
+					//cable lines and bridge lines
+				for (Element *element_ : std::as_const(handled_elements_)) {
+					if (element_ && element_->diagram() == diagram) {
+						element_->setSelected(false);
+					}
+				}
+
+				DiagramContent rest_(diagram, true);
+				QList<CablePart *> cable_parts_;
+				QList<BridgePart *> bridge_parts_;
+				for (QGraphicsItem *item_ : diagram->selectedItems()) {
+					if (auto *part_ = qgraphicsitem_cast<CablePart *>(item_)) {
+						cable_parts_ << part_;
+					}
+					if (auto *part_ = qgraphicsitem_cast<BridgePart *>(item_)) {
+						bridge_parts_ << part_;
+					}
+				}
+				diagram->clearSelection();
+
+				if (rest_.hasDeletableItems()) {
+					steps_ << new DeleteQGraphicsItemCommand(diagram, rest_);
+				}
+				if (!cable_parts_.isEmpty()) {
+					steps_ << new RemoveCableCommand(diagram, cable_parts_);
+				}
+				if (!bridge_parts_.isEmpty()) {
+					steps_ << new RemoveBridgeCommand(bridge_parts_);
+				}
+
+				if (!steps_.isEmpty()) {
+					if (steps_.size() == 1) {
+						diagram->undoStack().push(steps_.first());
+					} else {
+						diagram->undoStack().push(new BatchCommand(steps_, tr("Delete")));
+					}
+				}
+				dv->adjustSceneRect();
+				return;
+			}
+
 				//A terminal held back by a bridge goes when the reader
 				//says so: the message is the one it always was, with
 				//the question added, and the bridges lose the terminal
@@ -5693,6 +5851,31 @@ void QETDiagramEditor::pasteElementInformations()
 	if (changes.isEmpty())
 		return;
 
+		//A terminal's label may not be used twice in its terminal group
+	QHash<Element *, QString> proposed_labels_;
+	for (auto it_ = changes.cbegin() ; it_ != changes.cend() ; ++it_) {
+		Element *element_ = it_.key().data();
+		if (!element_) {
+			continue;
+		}
+		const QString old_label_ = it_.value().first.value(QStringLiteral("label")).toString();
+		const QString new_label_ = it_.value().second.value(QStringLiteral("label")).toString();
+		if (old_label_ != new_label_) {
+			proposed_labels_.insert(element_, new_label_);
+		}
+	}
+	if (!proposed_labels_.isEmpty()) {
+		QString suggestion_;
+		const auto conflicts_ = TerminalNumbering::duplicateLabelsForElementChanges(
+			proposed_labels_, &suggestion_);
+		if (!conflicts_.isEmpty()) {
+			QMessageBox::warning(
+				this, tr("Duplicate terminal label"),
+				TerminalNumbering::duplicateLabelMessage(conflicts_, suggestion_));
+			return;
+		}
+	}
+
 	auto *undo = new ChangeElementInformationCommand(changes);
 	undo->setText(tr("Paste element information"));
 	dv->diagram()->undoStack().push(undo);
@@ -6486,6 +6669,9 @@ void QETDiagramEditor::subWindowActivated(QMdiSubWindow *subWindows)
 		m_check_panel_dock->setProject(currentProject());
 	}
 	updateCabinetLayoutDock();
+	if (m_terminal_navigator_dock && m_terminal_navigator_dock->isVisible()) {
+		m_terminal_navigator_dock->setProject(currentProject());
+	}
 	updateLiveCheck();
 }
 
@@ -6880,8 +7066,36 @@ void QETDiagramEditor::slot_terminalNumbering() {
 		// Fetch the generated undo command from the dialog logic
 		QUndoCommand *macro = dialog.getUndoCommand(project);
 
-		// If changes were made, push them to the global undo stack
-		if (macro) {
+			//No terminal label may be used twice in its terminal group
+		if (!macro && !dialog.labelConflicts().isEmpty()) {
+			QStringList lines_;
+			const auto conflicts_ = dialog.labelConflicts();
+			for (int i_ = 0 ; i_ < conflicts_.size() && i_ < 5 ; ++i_) {
+				const auto &conflict_ = conflicts_.at(i_);
+				QString suggestion_;
+				if (conflict_.strip) {
+					QString prefix_ = conflict_.label;
+					const int colon_ = prefix_.lastIndexOf(QLatin1Char(':'));
+					prefix_ = colon_ >= 0 ? prefix_.left(colon_ + 1) : QString();
+					if (!prefix_.isEmpty()) {
+						suggestion_ = QStringLiteral(" (")
+								+ tr("next free: %1").arg(
+									TerminalNumbering::suggestedFreeLabel(
+										conflict_.strip, prefix_))
+								+ QStringLiteral(")");
+					}
+				}
+				lines_ << tr("\"%1\" in terminal group \"%2\"%3")
+							  .arg(conflict_.label,
+								   conflict_.strip ? conflict_.strip->name() : QString(),
+								   suggestion_);
+			}
+			QMessageBox::warning(
+				this, tr("Duplicate terminal label"),
+				tr("Numbering would create duplicate labels:") + QStringLiteral("\n")
+					+ lines_.join(QLatin1Char('\n')));
+		} else if (macro) {
+				// If changes were made, push them to the global undo stack
 			undo_group.activeStack()->push(macro);
 		}
 	}

@@ -33,6 +33,7 @@
 #include "ui/cabinetlayoutdockwidget.h"
 #include "dataBase/projectdatabase.h"
 #include "QPropertyUndoCommand/qpropertyundocommand.h"
+#include "TerminalNavigator/terminalnavigator.h"
 #include "TerminalStrip/GraphicsItem/terminalstripitem.h"
 
 #include <QScopedValueRollback>
@@ -321,6 +322,8 @@ void DiagramView::dragEnterEvent(QDragEnterEvent *e) {
 	} else if (e -> mimeData() -> hasFormat(
 				   QString::fromLatin1(PlcEditService::ModelMimeType))) {
 		e -> acceptProposedAction();
+	} else if (e -> mimeData() -> hasFormat(TerminalNavigator::mimeType())) {
+		e -> acceptProposedAction();
 	} else if (e -> mimeData() -> hasText()) {
 		e -> acceptProposedAction();
 	} else {
@@ -341,6 +344,7 @@ void DiagramView::dragMoveEvent(QDragMoveEvent *e) {
 	}
 	else if (e -> mimeData() -> hasFormat(
 				 QString::fromLatin1(PlcEditService::ModelMimeType))) e -> acceptProposedAction();
+	else if (e -> mimeData() -> hasFormat(TerminalNavigator::mimeType())) e -> acceptProposedAction();
 	else if (e -> mimeData() -> hasFormat("text/plain")) e -> acceptProposedAction();
 	else e-> ignore();
 }
@@ -375,6 +379,8 @@ void DiagramView::dropEvent(QDropEvent *e) {
 	} else if (e -> mimeData() -> hasFormat(
 				   QString::fromLatin1(PlcEditService::ModelMimeType))) {
 		handlePlcModelDrop(e);
+	} else if (e -> mimeData() -> hasFormat(TerminalNavigator::mimeType())) {
+		handleTerminalDrop(e);
 	} else if (e -> mimeData() -> hasText()) {
 		handleTextDrop(e);
 	}
@@ -410,6 +416,31 @@ void DiagramView::handleCabinetLayoutDrop(QDropEvent *event)
 	event->acceptProposedAction();
 		//The keys (Escape) and the clicks go to the folio, not the dock
 	QTimer::singleShot(0, this, [this]() { setFocus(); });
+}
+
+/**
+	@brief DiagramView::handleTerminalDrop
+	Drop a terminal dragged from the terminal navigator: a reserve
+	terminal is drawn with its data, a drawn terminal gets another
+	drawing joined to it (one terminal, several drawings).
+*/
+void DiagramView::handleTerminalDrop(QDropEvent *event)
+{
+	if (!diagram() || diagram()->isReadOnly()) {
+		event->ignore();
+		return;
+	}
+	const auto uuids_ = TerminalNavigator::uuidsFromMimeData(event->mimeData());
+	if (uuids_.isEmpty()) {
+		event->ignore();
+		return;
+	}
+	const QPointF pos_ = mapToScene(event->position().toPoint());
+	if (TerminalNavigator::startTerminalPlacement(diagram(), uuids_, pos_)) {
+		event->acceptProposedAction();
+	} else {
+		event->ignore();
+	}
 }
 
 /**

@@ -213,6 +213,71 @@ void TerminalStrip::addAndGroupTerminals(const QVector<QVector<QSharedPointer<Re
 	}
 }
 
+/**
+ * @brief TerminalStrip::replaceRealTerminal
+ * Replace a real terminal of this strip by another one, keeping its
+ * place in its physical terminal and its stage, and making every bridge
+ * that held @p old_t hold @p new_t instead.
+ * @param old_t : a level (own terminal) of a physical terminal of this strip
+ * @param new_t : a terminal that belongs to no physical terminal yet
+ * @return true if @p old_t was replaced
+ */
+bool TerminalStrip::replaceRealTerminal(const QSharedPointer<RealTerminal> &old_t,
+										const QSharedPointer<RealTerminal> &new_t)
+{
+	if (!old_t || !new_t || old_t == new_t || old_t->parentStrip() != this) {
+		return false;
+	}
+	if (new_t->physicalTerminal()) {
+		return false;
+	}
+	const auto phy_t = old_t->physicalTerminal();
+	if (!phy_t || !m_physical_terminals.contains(phy_t)) {
+		return false;
+	}
+		//Only a level's own terminal is replaced here; a further
+		//drawing belongs to its level and leaves with the block
+	const int index_ = phy_t->m_real_terminal.indexOf(old_t);
+	if (index_ < 0) {
+		return false;
+	}
+
+		//The stage is the terminal's place in its block: it moves over
+		//to the new terminal unchanged
+	new_t->setStage(old_t->ownStage());
+	new_t->setPhysicalTerminal(phy_t);
+	phy_t->m_real_terminal[index_] = new_t;
+
+		//A further drawing of that level follows the terminal now
+	for (auto &joined_ : phy_t->m_joined) {
+		if (joined_.head == old_t) {
+			joined_.head = new_t;
+		}
+	}
+
+		//Every bridge holding the old terminal holds the new one
+	bool bridge_changed_ = false;
+	for (const auto &bridge_ : std::as_const(m_bridge)) {
+		if (!bridge_ || !bridge_->realTerminals().contains(old_t)) {
+			continue;
+		}
+		auto terminals_ = bridge_->realTerminals();
+		terminals_.replace(terminals_.indexOf(old_t), new_t);
+		bridge_->removeTerminals(bridge_->realTerminals());
+		bridge_->addTerminals(terminals_);
+		bridge_changed_ = true;
+	}
+
+	old_t->setPhysicalTerminal(QSharedPointer<PhysicalTerminal>());
+	phy_t->updateDrawingTexts();
+	if (bridge_changed_) {
+		emit bridgeChanged();
+	}
+	emit dataChanged();
+	emit orderChanged();
+	return true;
+}
+
 bool TerminalStrip::removeDeletedTerminal(QSharedPointer<RealTerminal> real_t)
 {
 	if (real_t->parentStrip() != this) {
